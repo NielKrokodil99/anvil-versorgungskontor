@@ -4,7 +4,9 @@
 
 Addresses the review of `73d7ad2`: the map's pointer handler no longer captures pointer events from the zoom controls, so mouse clicks on +, − and fit work again; a saved hash with an empty layer list (`l=`) or overlay list (`o=`) restores as an explicitly empty selection, while a hash without these keys keeps the defaults. The map frame now has a `main` landmark (axe best-practice `landmark-one-main`).
 
-`test/map-browser.mjs` is part of `npm run test:browser`: axe (WCAG 2.0–2.2 A/AA plus best-practice) on the Kontor page and the map frame at 390/1440px in DE/EN, real mouse clicks on all three zoom controls, *none* restored after a reload in the Kontor and from a standalone hash, defaults for a hash without a layer list, and a forged state message ignored. Locally the module passed against the real Node server with headless Microsoft Edge; the full `test:browser` suite was not run locally because its fixed port 5173 was occupied (CI runs it). A new map unit test covers the decoding of empty and missing selections.
+`test/map-browser.mjs` is part of `npm run test:browser`: axe (WCAG 2.0–2.2 A/AA plus best-practice) on the Kontor page and the map frame at 390/1440px in DE/EN, real mouse clicks on all three zoom controls, *none* restored after a reload in the Kontor and from a standalone hash, defaults for a hash without a layer list, and a forged state message ignored. A new map unit test covers the decoding of empty and missing selections.
+
+After merging `main` with release 0.5.0 (PR #12) into the branch: `npm run check` (generated-asset drift, 40 web tests with 39 passed and 1 skipped, root tests, typecheck, `Version 0.7.0 is consistent`) and `npm run build` passed on Node 24.17.0. The full browser suite ran against the disposable `test/start-server.mjs` with headless Microsoft Edge: **149 audits**, zero axe violations, overflow failures or runtime errors, including the 3D viewer checks from 0.5.0 and the new map checks; exit 0. As in earlier records it ran from a temporary copy that only converts screenshot paths with `fileURLToPath` for Windows. Not run locally: `test:api`, `test:worker`, `test:d1`, Docker (CI covers them).
 
 ## World map filters, `feature/map-filters` (2026-11-04)
 
@@ -19,6 +21,43 @@ Local `npm run check` (generated-asset drift, 31 web tests with 30 passed and 1 
 The real Node HTTP server (test runtime, visitor access, port 5199 because 5173 was occupied) served the page, tiles (`image/webp`) and overlays and returned 404 for traversal and `worlds.json`. A focused Playwright run with local headless Microsoft Edge loaded the embedded sandboxed map frame in DE and EN at 1440px and DE at 390px with no runtime errors and no document overflow; axe (WCAG 2.0–2.2 A/AA tags) found no violations on the Kontor page or inside the map frame. World switching, layer toggles and keyboard zoom/pan worked. The full `npm run test:browser`, `test:api`, `test:worker`, `test:d1` and Docker checks were not run for this branch. The in-app preview browser of the agent blocks sandboxed iframes (also the existing planner), so it was not used for the embedded view.
 
 The map projection was validated against the game data: Calligo01 town sites match `RegionConfig` exactly; trees and fishing spots follow the coastlines; a least-squares fit of 103 area centroids from the zone mask gives 124.9 units/px against the game's `Scale` 125.
+## Review fixes for the 0.5.0 release PR (2026-11-04)
+
+Review of PR #12 found three viewer issues the suite missed: the waiting Image/3D tab bar was visible without models (`.tabs{display:flex}` overrode `hidden`), a slower older tier download could replace a newer selection, and the focusable canvas had no keyboard controls. All three are fixed.
+
+- New `test/model-viewer-browser.mjs` (part of `npm run test:browser`) serves generated fixture models through request interception and checks the goods dialog (DE/EN) and the sandboxed planner. Reverting each fix individually made its assertion fail ("tab bar stays hidden without models", "a slower, older tier download must not replace the selected tier", "ArrowLeft ArrowLeft changes the view"). In the planner the test pins and switches tabs by keyboard, because pointer clicks after scrolling the tall iframe intermittently missed.
+- Full browser suite against a disposable QA server (Edge headless, software WebGL as now configured for CI, Windows screenshot-path copy as before): **141 audits**, zero axe violations, overflow failures or runtime errors; exit 0. The standalone viewer check passed three consecutive runs.
+- `generated:check`, web unit tests (32 passed, PostgreSQL skipped), root release tests, `typecheck`, `version:check` (0.5.0) and `test/visitor-api-check.mjs` passed.
+- Not rerun locally after these fixes: production build, `test:worker`, D1, Docker (no server or build changes); CI covers them.
+
+## Goods images and 3D models in orders and the catalog (2026-11-04, unreleased)
+
+Checked on Windows 11 with Node 24.17.0 (Visual Studio bundle) and Microsoft Edge headless via the project's Playwright driver.
+
+- `npm run generated:check` (now including `public/model-viewer.js`), web unit tests (32 passed, PostgreSQL contract skipped), root release tests (2/2), `npm run typecheck` and `npm run version:check` passed. New `test/item-media.test.mjs` checks that every mapped good exists in the catalog, every icon is a committed PNG with no orphans, model codes exist as planner building sites, and the rendered thumbnails, image panel and hidden Image/3D tab bar. The planner test now checks that vendored add-ons differ from npm only by the rewritten `'three'` import and that no import map remains.
+- `test/visitor-api-check.mjs` and `test/local-api-check.mjs` passed against a disposable QA server (port 5182, `BETTER_AUTH_URL` set to match), including `/art/items/IconCookedBread.png`, a missing-icon 404 and `/model-viewer.js` with `Access-Control-Allow-Origin: *`.
+- The full browser suite passed **138 audits** with zero axe violations, overflow failures or runtime errors (catalog, item dialog, order list, order detail, order and request forms at 320–1440 px in DE/EN). As before, it ran from an uncommitted copy that converts screenshot paths with `fileURLToPath`. The final tab-bar refinement (no lone Image tab for goods without a model) was made afterwards and covered by unit tests and the focused check below.
+- A focused Edge check (SwiftShader WebGL) confirmed: the sandboxed planner (origin `null`) loads the shared viewer and renders a pinned gate; order rows, order-detail positions and material-plan lines show loaded icons; the order form icon follows the selected good; an English Iron Short Sword dialog shows only the image; the Siege Tower dialog reveals its tabs, renders the model, passes axe and supports arrow-key tab switching; no console errors.
+- Not run: `npm run build`, `npm run test:worker` (new icon and viewer assertions added), D1, Docker, Firefox/Safari, real phones.
+
+## Planner 3D structure models (2026-11-04, unreleased)
+
+Checked on Windows 11 with Node 24.17.0 (Visual Studio bundle), dependencies installed with `npm ci --ignore-scripts`.
+
+- `npm run generated:check`, web unit tests (28 passed, PostgreSQL contract skipped), root release tests (2/2), `npm run typecheck` and `npm run version:check` passed. New planner test covers the CSP, import map, copied three.js files and the tab markup.
+- Static serving was checked against the real `server/http.mjs` on a database-free local server: three.js and model files return 200 with correct types and `Access-Control-Allow-Origin: *`; `package.json`, missing models and `../` paths return 404.
+- Headless Edge (project Playwright driver, SwiftShader WebGL) loaded the planner in a sandboxed iframe (origin `null`): plan-graph wall with preselected T3, furnace, gate (from a skeletal mesh), grain mill and town keep (direct page) rendered with textures and no console errors; a structure without model shows the notice; English labels verified.
+- Not run: `npm run test:api` and the full browser suite (port 5173 was occupied by another task's server), `npm run build`, `npm run test:worker` (new assertion added), D1, Docker, Firefox/Safari, real phones.
+
+## Planner structure images (2026-11-04, unreleased)
+
+Checked on Windows 11 with Node 24.17.0 (Visual Studio bundle) and Microsoft Edge 156 headless via the project's Playwright driver. Dependencies were installed with `npm ci --ignore-scripts` because no C++ build tools were available for the native SQLite rebuild; CI remains the reference for a clean install.
+
+- Generated-source consistency, synchronized versions, TypeScript, root release tests (2/2) and all web unit tests passed (27 passed, the PostgreSQL contract skipped without `TEST_POSTGRES_URL`). New planner tests check that every mapped code exists in the imported planner data, every file is a referenced PNG with a safe name, the CSP allows `'self'` images, and the helper renders an image or a placeholder.
+- `test/visitor-api-check.mjs` and `test/local-api-check.mjs` passed against the disposable QA server, including the new `/art/structures/IconWall.png` (`image/png`) and missing-file 404 checks.
+- The full headless browser suite passed **138 audits** with zero axe violations, document-overflow failures or runtime errors. It was run from an uncommitted copy that only converted screenshot paths with `fileURLToPath`; the committed script's `URL.pathname` screenshot path does not work on Windows (pre-existing, Linux CI unaffected).
+- A focused Edge check confirmed that the sandboxed planner iframe (origin `null`) loads the icons under `img-src data: 'self'` in DE and EN without console errors, and that lazily loaded icons appear on a 320px viewport once scrolled into view. Search results, build list, plan graph, full graph (283 icons, 52 placeholders) and the detail panel were inspected visually.
+- Not run locally: `npm run build`, `npm run test:worker` (new icon assertion added), `npm run test:d1`, Docker, Firefox/Safari. Whether Safari honors `'self'` inside the sandboxed iframe is unverified; a failed load falls back to the placeholder.
 
 ## Startup recovery and loading performance, patch 0.4.1 (2026-11-04)
 

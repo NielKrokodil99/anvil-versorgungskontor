@@ -2,6 +2,7 @@ import { checkUpdates, checkVersionLayout } from './update-browser-check.mjs';
 import { checkStartup } from './startup-browser.mjs';
 import { checkRequesters } from './requester-browser.mjs';
 import { checkDeniedAccess } from './denied-access-browser.mjs';
+import { checkModelViewer } from './model-viewer-browser.mjs';
 import { checkMap } from './map-browser.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
@@ -19,7 +20,8 @@ const executablePath = process.env.CHROME_BIN || [
 assert.ok(executablePath, 'Install Chrome/Chromium or set CHROME_BIN.');
 const out = new URL('../test-output/', import.meta.url);
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ executablePath, headless: true });
+// Software WebGL keeps the 3D viewer checks working on GPU-less CI runners and makes canvas screenshots deterministic.
+const browser = await chromium.launch({ executablePath, headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const report = { browser: browser.version(), checks: [], errors: [] };
 const failures = [];
 
@@ -121,6 +123,7 @@ try {
   await checkUpdates(browser, base, audit);
   await checkDeniedAccess(browser, base, audit);
   await checkRequesters(browser, base, audit);
+  await checkModelViewer(browser, base, audit);
   await checkMap(browser, base, audit);
   const authContext = await browser.newContext();
   const authPage = await authContext.newPage();
