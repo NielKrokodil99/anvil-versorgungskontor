@@ -6,6 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ### Added
 
+- Publish verified main/release container images to GHCR with source/SemVer tags, pinned actions, build provenance, and SBOM; document image deployment and GitHub Pages limitations.
+
 - Better Auth Discord OAuth with encrypted tokens, persisted sessions, and fresh community guild/role authorization on protected requests.
 - Shared D1, standalone SQLite, and optional PostgreSQL adapters, auth migrations, and persistence/auth contract tests.
 - Docker image and Compose services with environment-based secrets, persistent storage, optional PostgreSQL and gateway bot.

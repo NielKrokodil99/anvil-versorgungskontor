@@ -2,6 +2,8 @@
 
 Run these commands from the repository root with Docker Engine and Docker Compose v2. The image uses Node.js 24, runs as a non-root user, and serves the shared generated UI and API. SQLite data persists in the `kontor-data` volume at `/data/kontor.sqlite`. Migrations run transactionally at startup, once per migration. Use one web instance for SQLite and a local disk volume.
 
+Prebuilt GHCR images can also be used without a local build; see [container publishing and image deployment](github-hosting.md).
+
 ## Configure and start
 
 ```sh

@@ -15,7 +15,9 @@ Conventional Commit subjects make history readable; they do not automatically de
 2. Run `npm run release:prepare -- patch` (or `minor`, `major`, an explicit higher SemVer). It updates all version fields and dates the Unreleased notes. It refuses empty notes, invalid versions, and downgrades. It does not commit, tag, or push.
 3. Run the documented checks and browser/API suite; review the generated diff and migration notes.
 4. Commit as `chore(release): vX.Y.Z` and merge through review.
-5. From the reviewed clean release commit, create an annotated `vX.Y.Z` tag and push it deliberately. The tag workflow verifies version agreement and runs CI; it does not publish or deploy.
-6. Publish a release/deploy through the chosen hosting process after CI passes. Never move an existing release tag. Record deployment and database migration results separately.
+5. From the reviewed clean release commit, create an annotated `vX.Y.Z` tag and push it deliberately. The tag workflow verifies version agreement and runs CI, then publishes the matching GHCR container image when all checks pass. It does not deploy an application server.
+6. Publish release notes and deploy the verified image or Worker through the chosen hosting process after CI passes. Never move an existing release tag. Record deployment and database migration results separately.
 
 Releases should include the migration/rollback instructions and verification scope. Retain third-party notices; project licensing still needs an explicit owner decision, so this refactor does not invent a license.
+
+Container tags and digest-based deployment are documented in [GitHub hosting](github-hosting.md). Main pushes publish the moving `main` image only after verification; numbered tags require an explicit matching SemVer release.

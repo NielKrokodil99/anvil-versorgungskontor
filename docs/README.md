@@ -2,6 +2,7 @@
 
 - [Development and commands](development.md)
 - [Architecture and source map](architecture.md)
+- [GitHub container publishing and Pages limits](github-hosting.md)
 - [Deployment choices and free-tier costs](deployment-options.md)
 - [Cloudflare deployment runbook](deploy-cloudflare.md)
 - [Docker / SQLite / PostgreSQL runbook](deploy-docker.md)

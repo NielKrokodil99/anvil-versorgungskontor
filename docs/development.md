@@ -39,6 +39,6 @@ For the production Node entrypoint outside Docker, generate assets first, fill a
 | `npm run build:cloudflare` / `cloudflare:dry-run` | Selected direct Worker build/local deployment package validation |
 | `npm run release:prepare -- minor` | Prepare version/changelog changes; no automatic commit/tag/push |
 
-PostgreSQL tests use a new database, create schema, and write test accounts/orders. CI provisions PostgreSQL 17, runs the shared tests, builds the Worker, runs D1 and headless checks, and then checks the Docker image. It never deploys. The Docker check creates a unique Compose project/image and removes its own test volumes. Retained [Sites tooling](sites-runtime.md) is not the authentication boundary.
+PostgreSQL tests use a new database, create schema, and write test accounts/orders. CI provisions PostgreSQL 17, runs the shared tests, builds the Worker, runs D1 and headless checks, and then checks the Docker image. After successful verification, main/version-tag pushes publish the container to GHCR; no application host is deployed automatically. The Docker check creates a unique Compose project/image and removes its own test volumes. Retained [Sites tooling](sites-runtime.md) is not the authentication boundary.
 
 The root package orchestrates commands without npm workspace hoisting. `npm run lint --prefix apps/web` remains a separate audit; inherited code is not lint-clean. Deployment inputs, secrets, backups, and live smoke checks are documented for [Docker](deploy-docker.md) and [Cloudflare](deploy-cloudflare.md).

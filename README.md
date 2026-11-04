@@ -44,6 +44,6 @@ Zwei Wege verwenden dieselbe Discord-Anmeldung mit Better Auth und serverseitige
 - [Cloudflare Workers + D1](docs/deploy-cloudflare.md): Wrangler-Build, Migrationen und Secrets; innerhalb der Free-Kontingente kostenlos möglich.
 - [Self-hosted Docker Compose](docs/deploy-docker.md): SQLite auf persistentem Volume, optional PostgreSQL und Discord-Bot als zusätzlicher Dienst.
 
-[Kostenvergleich](docs/deployment-options.md) · [Discord-Zugriff und Bot-Alternativen](docs/discord-auth-and-bot.md) · [Prüfergebnisse und Grenzen](docs/verification.md).
+[GitHub-Container und GitHub-Pages-Grenzen](docs/github-hosting.md) · [Kostenvergleich](docs/deployment-options.md) · [Discord-Zugriff und Bot-Alternativen](docs/discord-auth-and-bot.md) · [Prüfergebnisse und Grenzen](docs/verification.md).
 
 Vor einem Live-Start sind OAuth-Anwendung, Community-Server-ID, erlaubte Rollen und Zieladresse zu konfigurieren. `.env.example` beschreibt die Variablen; Zugangsdaten gehören ausschließlich in die lokale Umgebung bzw. Cloudflare Secrets.

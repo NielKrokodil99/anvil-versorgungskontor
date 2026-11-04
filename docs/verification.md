@@ -40,3 +40,7 @@ Manual screen-reader testing, real mobile devices, 200%/400% zoom, text spacing,
 SQLite, D1, and PostgreSQL run the same assertions: anonymous/forged-cookie/spoofed-Sites denial, allowed role access, immediate role revocation, pending membership denial, Discord outage failure, expired access tokens without refresh credentials, oversized requests, cross-origin writes, concurrent acceptance conflicts, export redaction, bridge key/operation checks, persisted OAuth state and redirect scope, invalid callback state, and logout invalidation. Missing guild membership and malformed/rate-limited responses are also checked. Successful live OAuth callback/refresh is not simulated or claimed.
 
 The Cloudflare dry-run reported approximately 1.51 MiB total upload (435 KiB gzipped) for the tested build. This is packaging evidence, not a production CPU/performance measurement. Both runtimes retain the existing single revisioned domain state record; SQL normalization has not been implemented.
+
+## Container workflow integration (2026-11-04)
+
+`actionlint` 1.7.7 passed for the verification and reusable GHCR workflows. YAML parsing, documentation file links, `npm run check`, and Git whitespace checks passed. Official action tags were resolved to pinned commit SHAs. Publication is gated by the existing tests and Docker smoke check; only main/version-tag pushes can publish. No remote Actions run or GHCR image publication is claimed. GitHub fetch was blocked by missing HTTPS credentials in the agent environment during this change.

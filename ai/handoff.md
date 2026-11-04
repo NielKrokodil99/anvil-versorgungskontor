@@ -2,7 +2,7 @@
 
 Updated: 2026-11-04
 
-Working branch: `dev/refactor`. Starting commit: `561d6bd` on `main`. The initial working tree was clean.
+Integration target: `main` (owner authorized merging `dev/refactor` on 2026-11-04). Starting commit: `561d6bd` on `main`. The initial working tree was clean.
 
 The repository has moved from `website/` to `apps/web/`. Framework/runtime integrations remain inside that app; root scripts orchestrate commands without npm workspaces. Project docs are in `docs/`, durable agent notes in `ai/`.
 
@@ -23,3 +23,7 @@ Implementation milestone: `83e9c82` adds the dual runtimes, Discord roles, migra
 Temporary local tooling: Node 24.22.2 under `/tmp/kontor-node24-runtime/node_modules/node-linux-x64/bin`, PostgreSQL test binaries under `/tmp/kontor-postgres-check`. These are not project dependencies. Test-only cookies/reports stay ignored. Production native SQLite requires Node 24 and approved dependency lifecycle scripts.
 
 Final validation also exercises the actual built Worker (`npm run test:worker`), which caught and now guards a Vinext Request-wrapper/workerd compatibility issue in OAuth POST handling. The final Node browser run passed all 96 audits plus intercepted Discord redirect and server-side logout. SQLite online backup/integrity/reopen checks pass. Compose/CI YAML and documentation links were checked; container execution remains a CI/host follow-up.
+
+Container workflow milestone (2026-11-04): CI now calls `.github/workflows/container.yml` only after verification succeeds on main/version-tag pushes. GHCR publication uses the job token, pinned actions, full-SHA/main/SemVer tags, and linux/amd64. PR/dev runs build and test without publishing. `docs/github-hosting.md` explains image pulls and why Pages cannot host the shared SQLite/API/auth service. No Pages deployment was configured.
+
+Workflow validation: actionlint 1.7.7, YAML parsing, documentation links, `npm run check`, and Git whitespace checks passed. Docker/remote Actions were not run locally. Git fetch failed for lack of HTTPS credentials; neither `gh` nor its login configuration was visible to the agent after the user's first retry. A local main merge is authorized; fetch current remote main before pushing once credentials are available, preserve remote changes, and never force-push to bypass divergence or branch protections.
