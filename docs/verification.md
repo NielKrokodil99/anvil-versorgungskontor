@@ -1,5 +1,11 @@
 # Verification record
 
+## World map review fixes, PR #13 (2026-11-04)
+
+Addresses the review of `73d7ad2`: the map's pointer handler no longer captures pointer events from the zoom controls, so mouse clicks on +, − and fit work again; a saved hash with an empty layer list (`l=`) or overlay list (`o=`) restores as an explicitly empty selection, while a hash without these keys keeps the defaults. The map frame now has a `main` landmark (axe best-practice `landmark-one-main`).
+
+`test/map-browser.mjs` is part of `npm run test:browser`: axe (WCAG 2.0–2.2 A/AA plus best-practice) on the Kontor page and the map frame at 390/1440px in DE/EN, real mouse clicks on all three zoom controls, *none* restored after a reload in the Kontor and from a standalone hash, defaults for a hash without a layer list, and a forged state message ignored. Locally the module passed against the real Node server with headless Microsoft Edge; the full `test:browser` suite was not run locally because its fixed port 5173 was occupied (CI runs it). A new map unit test covers the decoding of empty and missing selections.
+
 ## World map filters, `feature/map-filters` (2026-11-04)
 
 Local `npm run check` (generated-asset drift, 33 web tests with 32 passed and 1 skipped, root tests, typecheck, version check) and `npm run build` passed on Node 24.17.0. The six map tests now also verify the eight-field point format and area indexes, that every requested filter type is a layer or listed as missing from the game data (with English texts), and that the Kontor only stores plain, bounded map hashes from its own frame. The map data was regenerated with the extraction pipeline; tiles and overlays are byte-identical to the previous import.

@@ -43,7 +43,8 @@ h2 .mini button{min-height:24px;min-width:24px;padding:1px 7px;font-size:11px}
 .note.warn{background:#3a3424;border-color:#9b8a5a66;border-left-color:#d9b776}
 .note p{margin:0 0 6px}.note p:last-child{margin:0}
 .meta{font-size:10px;color:var(--muted);line-height:1.6}
-.map{position:relative;overflow:hidden;background:#0d1512;touch-action:none;cursor:grab;outline:none}
+main{position:relative;min-width:0;min-height:0}
+.map{position:absolute;inset:0;overflow:hidden;background:#0d1512;touch-action:none;cursor:grab;outline:none}
 .map.dragging{cursor:grabbing}
 .stage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 .stage img{position:absolute;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none;image-rendering:auto}
@@ -85,6 +86,7 @@ canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none
  <div class="note warn" id="missing-note"><p><strong>Erze, Minen und Höhleneingänge</strong> erzeugt der Server zur Laufzeit; sie stehen nicht in den Client-Daten.</p><p>Minen mit Eisen, Kupfer, Zinn, Kohle und Stein gibt es in den Höhlen (Unterwelt). Laut Vorlage können Höhleneingänge an den Spawnpunkten für Beeren &amp; Äste entstehen.</p></div>
  <div class="meta" id="meta"></div>
 </aside>
+<main>
 <div class="map" id="map" tabindex="0" role="application" aria-label="Interaktive Weltkarte. Ziehen oder Pfeiltasten zum Verschieben, Mausrad oder Plus/Minus zum Zoomen.">
  <div class="stage" id="stage"></div>
  <canvas id="canvas"></canvas>
@@ -92,6 +94,7 @@ canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none
  <div class="readout" id="readout" aria-live="off"></div>
  <div class="tip" id="tip" hidden></div>
 </div>
+</main>
 <script>
 const DATA=/*__MAP_DATA__*/null;
 const EN=/*__MAP_EN__*/{};
@@ -124,7 +127,8 @@ function encode(){
 }
 function decode(hash){
  const p=new URLSearchParams(hash.replace(/^#/,''));if(!p.has('w'))return null;
- const list=k=>Object.fromEntries((p.get(k)||'').split('.').filter(Boolean).map(id=>[id,true]));
+ // Fehlt l/o, gilt die Vorgabe; ein leeres l=/o= ist eine bewusst leere Auswahl.
+ const list=k=>p.has(k)?Object.fromEntries((p.get(k)||'').split('.').filter(Boolean).map(id=>[id,true])):null;
  return {w:p.get('w'),layers:list('l'),overlays:list('o'),region:p.get('r')||'',zone:p.get('z')||'',q:(p.get('q')||'').slice(0,80)};
 }
 function persist(){
@@ -270,7 +274,7 @@ function applySearch(value){
 function init(){
  defaults();
  let saved=decode(location.hash);if(!saved){try{saved=decode(localStorage.getItem(STORE)||'');}catch{}}
- if(saved&&DATA.worlds[saved.w]){if(Object.keys(saved.layers).length)state.layers=Object.fromEntries(DATA.layers.map(l=>[l.id,!!saved.layers[l.id]]));for(const k of Object.keys(state.overlays))state.overlays[k]=!!saved.overlays[k];state.region=saved.region;state.zone=saved.zone;state.q=saved.q;}
+ if(saved&&DATA.worlds[saved.w]){if(saved.layers)state.layers=Object.fromEntries(DATA.layers.map(l=>[l.id,!!saved.layers[l.id]]));if(saved.overlays)for(const k of Object.keys(state.overlays))state.overlays[k]=!!saved.overlays[k];state.region=saved.region;state.zone=saved.zone;state.q=saved.q;}
  $('worlds').innerHTML=Object.keys(DATA.worlds).map(id=>`<button type="button" data-world="${id}" aria-pressed="false">${esc(DATA.worlds[id].title)}</button>`).join('');
  $('worlds').addEventListener('click',e=>{const b=e.target.closest('button[data-world]');if(b&&b.dataset.world!==worldId){focus=null;setWorld(b.dataset.world,false);persist();}});
  document.addEventListener('change',e=>{const el=e.target;
@@ -284,7 +288,8 @@ function init(){
  $('layers-all').addEventListener('click',()=>{for(const l of DATA.layers)state.layers[l.id]=true;changed();});
  $('layers-none').addEventListener('click',()=>{for(const l of DATA.layers)state.layers[l.id]=false;changed();});
  let drag=null;const pointers=new Map();
- map.addEventListener('pointerdown',e=>{map.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false};map.classList.add('dragging');});
+ // Bedienelemente (Zoom-Buttons) behalten ihre Klicks; nur die Kartenfläche startet Ziehen/Pointer-Capture.
+ map.addEventListener('pointerdown',e=>{if(e.target.closest('.controls'))return;map.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false};map.classList.add('dragging');});
  map.addEventListener('pointermove',e=>{const r=map.getBoundingClientRect();
   if(pointers.has(e.pointerId)&&pointers.size===2){const prev=[...pointers.values()];pointers.set(e.pointerId,[e.clientX,e.clientY]);const now=[...pointers.values()];
    const dist=a=>Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);const f=dist(now)/Math.max(1,dist(prev));const cx=(now[0][0]+now[1][0])/2-r.left,cy=(now[0][1]+now[1][1])/2-r.top;zoomAt(f,cx,cy);drag=null;return;}
