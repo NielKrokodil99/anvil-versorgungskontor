@@ -1,5 +1,11 @@
 # Verification record
 
+## Dependabot follow-ups (2026-11-04)
+
+The combined updates from #15/#16/#17/#18/#20 passed a strict install, `npm ls --all`, `npm run check` (including SQLite), `npm run build`, `npm run test:d1`, and `npm run test:worker` on Node 24.22.2. Dependabot/workflow YAML parses successfully. Generated release metadata was regenerated from the reconciled lockfile. ESLint >=10 and TypeScript >=7 are deferred because their current lint peers reject them; strict peer checks remain enabled.
+
+GitHub CI must verify the combined revision, including PostgreSQL, browser and actual Docker checks, before merging. The new login/build actions execute only in publication workflows, so PR CI alone cannot prove successful GHCR publication. Final run links/results belong in the replacement PR. No live Discord or production host deployment is claimed.
+
 ## Startup recovery and loading performance, patch 0.4.1 (2026-11-04)
 
 Local `npm run check`, `npm run build`, `npm run test:api`, `npm run test:worker`, `npm run test:d1`, and the shared PostgreSQL 18.6 contract passed on Node 24.22.2. Headless Chromium passed **138 audits** with zero axe violations, document-overflow failures or uncaught runtime errors. The mobile English loading screen was visually inspected. Documentation link targets and Git whitespace checks passed. [Release CI](https://github.com/NielKrokodil99/anvil-versorgungskontor/actions/runs/41856850200) passed, including actual Docker startup/persistence and GHCR publication. Anonymous `0.4.1` and `latest` manifests match `sha256:7bae4a27b9081f9b2b2badfe68c732db79a91df881c1f75d1ce7dcb4db3ba388`. No production host or live Discord verification is implied.

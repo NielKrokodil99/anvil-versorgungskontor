@@ -6,6 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ### Maintenance
 
+- Refresh React types, UI dependencies, form resolvers and Docker login/build actions; regenerate the build fingerprint for the combined lockfile. Explicitly defer ESLint >=10 and TypeScript >=7 in Dependabot until their lint peers support them.
+
 - Consolidate compatible Dependabot updates, align React's client/server packages, refresh pinned CI actions, and migrate the D1 test fixture to Miniflare 5.
 - Group related patch/minor dependency updates, keep Node type definitions on Node 24, and reject incompatible peer dependencies during installation. ESLint 10 and TypeScript 7 remain deferred until the lint stack supports them.
 
