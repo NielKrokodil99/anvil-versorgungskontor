@@ -14,6 +14,12 @@ Der Reiter **Crafting-Planer** integriert die bereitgestellte Datei `Bauplaner (
 
 Zeitangaben summieren die hinterlegten Herstellzeiten; Sammeln, Transport, Wartezeiten und parallele Fertigung werden nicht eingerechnet. Diese importierte Datengrundlage ist unabhängig vom Wiki-Startkatalog der Bestellverwaltung. Die Planung wird lokal im jeweiligen Browser gespeichert. DE/EN und die grüne Gestaltung sind integriert. Die eingebettete Planeransicht verwendet keine externen Schrift- oder Netzwerkdienste und erhält ausschließlich ihren eigenen Planungsstand.
 
+## Weltkarte
+
+Der Reiter **Weltkarte** zeigt beide Welten aus dem Playtest-Client (Stand 02.11.2026) auf den Kartentexturen des Spiels: Städte und Stadtgebäude, Banditenlager und -festungen, Werften, Spawnpunkte für Beeren & Äste, Beerenbüsche und Angelplätze, die Waldverteilung nach Baumtyp sowie benannte Orte (Calligo01) und Gebiete mit Grenzen (Calligo02). Ebenen lassen sich ein- und ausblenden, Orte und Gebiete suchen; der Tooltip zeigt Typ, Region, Weltkoordinaten und Rasterfeld.
+
+Erzminen, Erzvorkommen an der Oberfläche und Höhleneingänge stehen nicht in den Client-Daten; der Server erzeugt sie zur Laufzeit. Minen gibt es in den Höhlen. Die Karte weist darauf hin. Herkunft, Abbildung und Dateien beschreibt [Weltkarte](world-map.md).
+
 ## Den Discord-Bot im eigenen Kanal testen
 
 1. Auf der Website **Discord & Einrichtung** öffnen.

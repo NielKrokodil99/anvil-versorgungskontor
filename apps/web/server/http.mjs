@@ -7,7 +7,9 @@ import release from '../lib/release.json' with { type: 'json' };
 import markup from '../lib/shell-markup.json' with { type: 'json' };
 
 const publicRoot = fileURLToPath(new URL('../public/', import.meta.url));
-const types = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.html': 'text/html; charset=utf-8' };
+const types = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.html': 'text/html; charset=utf-8', '.webp': 'image/webp' };
+// World map: page, tile pyramid and overlay images imported from the game client.
+const mapAsset = /^\/map\/(index\.html|tiles\/[A-Za-z0-9]+\/\d{1,2}\/\d{1,3}_\d{1,3}\.webp|overlays\/[A-Za-z0-9_-]+\.webp)$/;
 const shell = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pagans · Kontor der Heiden</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css?v=${release.buildId}"><link rel="modulepreload" href="/app.js?v=${release.buildId}"><link rel="modulepreload" href="/i18n.js?v=${release.buildId}"><link rel="modulepreload" href="/update-notice.js?v=${release.buildId}"></head><body>${markup}<script type="module" src="/app.js?v=${release.buildId}"></script></body></html>`;
 
 export function createHttpServer(runtime, env) {
@@ -37,7 +39,7 @@ export function createHttpServer(runtime, env) {
       } else if (url.pathname === '/') response = new Response(shell, { headers: { 'Content-Type': types['.html'], 'Cache-Control': 'no-store' } });
       else {
         const path = decodeURIComponent(url.pathname);
-        const allowed = ['/update-notice.js', '/app.js', '/style.css', '/i18n.js', '/favicon.svg', '/planner/index.html'].includes(path) || /^\/art\/[a-z0-9-]+\.svg$/i.test(path);
+        const allowed = ['/update-notice.js', '/app.js', '/style.css', '/i18n.js', '/favicon.svg', '/planner/index.html'].includes(path) || /^\/art\/[a-z0-9-]+\.svg$/i.test(path) || mapAsset.test(path);
         const filename = resolve(publicRoot, `.${path}`);
         if (!allowed || !filename.startsWith(publicRoot + (publicRoot.endsWith(sep) ? '' : sep))) response = new Response('Not found', { status: 404 });
         else {

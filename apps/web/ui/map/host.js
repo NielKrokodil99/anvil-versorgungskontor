@@ -1,0 +1,4 @@
+function renderMap(){
+ const url=`/map/index.html?lang=${language}&v=${APP_RELEASE.buildId}`;
+ $('#main').innerHTML=head('KARTE & RESSOURCEN','Wo liegt was?','Städte, Banditenlager, Werften, Spawnpunkte, Wald und Gebiete beider Welten auf der Spielkarte.')+`<div class="planner-notes map-notes"><p>Positionen aus dem Playtest-Client vom 02.11.2026: Weltdaten, Kartendefinition und Kartentexturen des Spiels.</p><p>Erzminen, Erzvorkommen an der Oberfläche und Höhleneingänge stehen nicht in den Spieldaten. Der Server erzeugt sie zur Laufzeit; Minen gibt es in den Höhlen.</p><small><a href="${url}" target="_blank" rel="noopener">Karte im eigenen Tab öffnen ↗</a></small></div><iframe id="map-frame" class="map-frame" src="${url}" title="Interaktive Weltkarte" sandbox="allow-scripts" loading="eager"></iframe>`;
+}

@@ -7,14 +7,14 @@ The web application has two runtimes: Vinext/React on Cloudflare Workers with D1
 ```text
 apps/web/
   app/           Worker routes, shell, API boundary
-  ui/            Authored interface, translations, planner integration
+  ui/            Authored interface, translations, planner and world map integration
   lib/           Domain rules, catalog, persistence, server helpers
   db/, drizzle/  D1 schema and ordered migrations
   server/        Node HTTP runtime, SQLite/PostgreSQL adapters and migrations
   bot/           Discord gateway client and bridge distribution sources
   scripts/       Source generation and retained runtime integrations
   test/          Unit, API, and browser checks
-  resources/     Unmodified imported planner source
+  resources/     Unmodified imported planner source and world map data
   public/        Static assets and generated browser files
   worker/        Worker entrypoint
 docs/            Project and operator documentation
@@ -23,11 +23,11 @@ scripts/         Repository/release automation
 .github/         CI and pull-request template
 ```
 
-`prepare-source.mjs` reads `ui/`, `bot/`, and domain/catalog code. It writes `public/app.js`, `public/style.css`, `public/i18n.js`, `public/planner/index.html`, `public/update-notice.js`, `lib/release.json`, `lib/shell-markup.json`, and `lib/bot-bundle.json`. These generated artifacts remain tracked for compatibility with the existing publishing pipeline; generation is checked for drift. Edit their inputs.
+`prepare-source.mjs` reads `ui/`, `bot/`, and domain/catalog code. It writes `public/app.js`, `public/style.css`, `public/i18n.js`, `public/planner/index.html`, `public/map/index.html`, `public/update-notice.js`, `lib/release.json`, `lib/shell-markup.json`, and `lib/bot-bundle.json`. These generated artifacts remain tracked for compatibility with the existing publishing pipeline; generation is checked for drift. Edit their inputs.
 
 The API delegates business rules to `lib/domain.mjs`. The shared persistence layer uses initialize/read/compare-and-swap operations. D1, SQLite (WAL), and PostgreSQL store the same revisioned JSON payload in `kontor_state` and retry conflicts. Domain data is not yet normalized into SQL tables. Better Auth uses async transactions on PostgreSQL and the adapter’s sequential fallback on SQLite/D1; the synchronous better-sqlite3 transaction API cannot await OAuth callbacks. Multi-record auth writes on SQLite/D1 are therefore not wrapped in a database transaction. Auth uses separate relational tables; SQLite/D1 share migrations and PostgreSQL has dialect-specific migrations. SQLite startup uses a migration ledger; PostgreSQL also takes an advisory transaction lock; D1 uses Wrangler migrations.
 
-Public visitors can browse the catalog and planner. Administration uses Better Auth Discord sessions and a fresh guild-membership/role check on every protected request. Kontor roles grant administration; Member roles grant website requests and Discord claiming; active clan roles grant website requests only. Requester snapshots expose only their own orders and eligible clans. Sites headers and first-login owner claims grant nothing. OAuth tokens are encrypted server-side and token-management endpoints are not publicly routed. The gateway bot uses a separate application bridge key and uses the same Member/Kontor policy, fresh Discord membership and a message-bound claim/finish bridge. The planner stores its plan in browser local storage and exchanges a bounded state with a sandboxed iframe.
+Public visitors can browse the catalog, planner and [world map](world-map.md). Administration uses Better Auth Discord sessions and a fresh guild-membership/role check on every protected request. Kontor roles grant administration; Member roles grant website requests and Discord claiming; active clan roles grant website requests only. Requester snapshots expose only their own orders and eligible clans. Sites headers and first-login owner claims grant nothing. OAuth tokens are encrypted server-side and token-management endpoints are not publicly routed. The gateway bot uses a separate application bridge key and uses the same Member/Kontor policy, fresh Discord membership and a message-bound claim/finish bridge. The planner stores its plan in browser local storage and exchanges a bounded state with a sandboxed iframe.
 
 ## Startup and refresh
 

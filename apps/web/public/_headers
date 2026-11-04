@@ -8,3 +8,5 @@
   Cache-Control: no-cache
 /planner/*
   Cache-Control: no-cache
+/map/*
+  Cache-Control: no-cache
