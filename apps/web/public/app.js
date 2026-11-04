@@ -1,6 +1,6 @@
-import {installUpdateNotice} from '/update-notice.js?v=ea9c8d18f0df28c99d6e';
-const APP_RELEASE={"version":"0.6.0","buildId":"ea9c8d18f0df28c99d6e"};
-import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=ea9c8d18f0df28c99d6e';
+import {installUpdateNotice} from '/update-notice.js?v=24f31bd7d96a462588ba';
+const APP_RELEASE={"version":"0.6.0","buildId":"24f31bd7d96a462588ba"};
+import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=24f31bd7d96a462588ba';
 // itemThumb, itemSymbol, itemMedia and hydrateItemMedia come from ui/item-media.js (inserted by prepare-source.mjs).
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,14 +15,22 @@ const item = id => localCatalog().find(i => i.id === id);
 const code = o => ui `AE-${String(o.id).padStart(4, '0')}`;
 const badge = o => ui `<span class="status ${esc(o.status)}"><span class="dot"></span>${esc(t(state.statuses[o.status]))}</span>${o.support?.active ? uiText("<span class=\"status\">\u26A0 Hilfe angefordert</span>") : ''}`;
 function toast(message, error = false) { clearTimeout(toastTimer); $('#toast').textContent = t(message); $('#toast').className = ui `toast${error ? ' error-toast' : ''}`; toastTimer = setTimeout(() => $('#toast').classList.add('hidden'), 6000); }
+let bootstrapRetryAt = 0, bootstrapRetryError;
 async function api(path, method = 'GET', data, options = {}) {
+    if (path.startsWith('/bootstrap') && Date.now() < bootstrapRetryAt)
+        throw Object.assign(Error(bootstrapRetryError.message), { status: bootstrapRetryError.status, code: bootstrapRetryError.code, retryAfter: bootstrapRetryAt - Date.now() });
     const r = await fetch(ui `/api${path}`, { method, headers: data ? { 'Content-Type': 'application/json' } : {}, body: data ? JSON.stringify(data) : undefined, ...options });
     const result = await r.json().catch(() => null);
     if (!r.ok || !result) {
         const error = Error(result?.error || uiText("Die Verbindung zum Kontor ist gerade nicht verf\u00FCgbar."));
         error.status = r.ok ? 502 : r.status;
+        error.code = result?.code;
         const retry = r.headers.get('retry-after');
         error.retryAfter = retry ? (Number.isFinite(Number(retry)) ? Number(retry) * 1000 : Date.parse(retry) - Date.now()) : 0;
+        if ([429, 503].includes(error.status) && Number.isFinite(error.retryAfter) && error.retryAfter > 0 && Date.now() + error.retryAfter > bootstrapRetryAt) {
+            bootstrapRetryAt = Date.now() + error.retryAfter;
+            bootstrapRetryError = error;
+        }
         throw error;
     }
     return result;
@@ -495,7 +503,6 @@ document.addEventListener('submit', async (e) => {
             toast(error.message, true);
         if (form.id === 'bot-prepare-form') {
             submit.textContent = uiText("Bot pr\u00FCfen & Einladung erstellen \u2192");
-            await refresh(false);
         }
     }
     finally {
@@ -608,7 +615,7 @@ async function startKontor() {
             startupAttempts++;
             const delay = Math.min(1000 * 2 ** Math.min(startupAttempts - 1, 5), 30000) + Math.floor(Math.random() * 250);
             startupNext = Date.now() + Math.max(delay, Number.isFinite(error.retryAfter) ? Math.max(0, Math.min(error.retryAfter, 2147480000)) : 0);
-            startupMessage(uiText("Die Verbindung dauert l\u00E4nger. Wir versuchen es automatisch erneut \u2026"));
+            startupMessage(typeof error.code === 'string' && error.code.startsWith('DISCORD_') ? error.message : uiText("Die Verbindung dauert l\u00E4nger. Wir versuchen es automatisch erneut \u2026"));
         }
     }
     finally {

@@ -4,6 +4,12 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+### Fixed
+
+- Honor Discord membership rate-limit delays during initial loading and background refreshes, while keeping permission checks fresh after recovery.
+- Distinguish Discord rate limits, timeouts, connection failures and invalid responses in loading messages and credential-free diagnostics.
+- Avoid a second failing refresh and uncaught browser error after failed bot setup.
+
 ## [0.6.0] - 2026-11-04
 
 ### Fixed

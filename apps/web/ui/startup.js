@@ -27,7 +27,7 @@ async function startKontor(){
    startupAttempts++;
    const delay=Math.min(1000*2**Math.min(startupAttempts-1,5),30000)+Math.floor(Math.random()*250);
    startupNext=Date.now()+Math.max(delay,Number.isFinite(error.retryAfter)?Math.max(0,Math.min(error.retryAfter,2147480000)):0);
-   startupMessage('Die Verbindung dauert länger. Wir versuchen es automatisch erneut …');
+   startupMessage(typeof error.code==='string'&&error.code.startsWith('DISCORD_')?error.message:'Die Verbindung dauert länger. Wir versuchen es automatisch erneut …');
   }
  }finally{startupBusy=false;if(!startupDone&&!startupStopped)scheduleStartup();}
 }

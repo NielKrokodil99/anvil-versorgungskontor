@@ -1,5 +1,13 @@
 # Verification record
 
+## Membership-check 503 diagnosis and retry handling (2026-11-04)
+
+Live read-only checks confirmed version 0.6.0, healthy storage and anonymous bootstrap returning 200. The owner confirmed a credential-free request from the web container to Discord's public gateway endpoint returns 200. Authenticated failures take roughly 200–300 ms in the supplied screenshot, with the generic membership-check error. No authenticated live request or upstream response was available; a Discord rate limit remains a hypothesis, not a confirmed production diagnosis.
+
+Fixture reproduction demonstrated that rate limits with a retry delay, upstream 503s and timeouts all produced the same response without Retry-After. Added regressions distinguish these failures (including response-body timeouts), verify credential-free logs and delay rounding/fallback, and prove no private state is returned on failure and current roles are checked after recovery. Browser regressions cover cooldowns during startup and signed-in polling, role revocation on recovery, localized causes and failed bot setup without a second refresh/unhandled rejection.
+
+On Node 24.22.2, `npm run check`, `npm run build`, `npm run test:api`, `npm run test:d1` and `npm run test:worker` passed. The focused Chromium startup suite passed, including real request timeout, offline/hidden-tab recovery and the new polling/setup regressions. Its four DE/EN 320/1440px startup accessibility audits passed with no axe violations or overflow. An initial new message-rendering regression on numeric DOMException codes was caught by the real-timeout test and corrected before the successful rerun. The complete 149-audit suite, PostgreSQL and actual Docker were not rerun locally. No updated release image or live host deployment is claimed.
+
 ## Forum 0.6.0 release and Docker publication (2026-11-04)
 
 The owner authorized merging and publishing the forum release. PR #11 merged into main at `3f974f5e1ac7dc86bc9c80f8f629b7675707d4f7`; its tree matches the already verified PR head `9dc41cb`. The annotated `v0.6.0` tag points to this merge, and [release notes](https://github.com/NielKrokodil99/anvil-versorgungskontor/releases/tag/v0.6.0) are published.

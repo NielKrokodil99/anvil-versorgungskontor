@@ -23,7 +23,7 @@ export function discordFixture(env) {
       return Response.json({ user: { id: deniedDiscordUser }, roles: [], pending: false });
     }
     if (url !== `https://discord.com/api/v10/users/@me/guilds/${env.DISCORD_GUILD_ID}/member` || options.headers.Authorization !== 'Bearer test-access-token') throw new Error('Unexpected Discord request');
-    return Response.json({ user: { id: discordUser }, roles: state.roles, pending: state.pending }, { status: state.status });
+    return Response.json({ user: { id: discordUser }, roles: state.roles, pending: state.pending, ...(state.retryAfter ? {retry_after:state.retryAfter} : {}) }, { status: state.status });
   };
   return { state, fetcher, members };
 }

@@ -60,13 +60,13 @@ export async function checkStartup(browser,base,audit){
    assert.equal(await page.evaluate(()=>localStorage.getItem('startup-test-plan')),'keep');
   }finally{await context.close();}
  }
- for(const status of [401,403,404,429]){
+ for(const status of [401,403,404,429,503]){
   const context=await browser.newContext();
   try{
    const page=await context.newPage();await page.clock.install();let attempts=0;
    await page.route('**/api/bootstrap',route=>++attempts===1?route.fulfill({status,headers:{'Retry-After':'20'},json:{error:'Fixture'}}):route.continue());
    await page.goto(base);
-   if(status===429){
+   if([429,503].includes(status)){
     await page.waitForFunction(()=>document.querySelector('#startup-message').textContent.includes('automatisch erneut'));
     await page.clock.runFor(19000);assert.equal(attempts,1);
     await page.clock.runFor(1500);await page.waitForSelector('#shell:not(.hidden)');assert.equal(attempts,2);
@@ -76,6 +76,61 @@ export async function checkStartup(browser,base,audit){
     assert.equal(await page.locator('.loading-spinner').isVisible(),false);
     await page.clock.runFor(60000);assert.equal(attempts,1,'Permanent failures must not loop');
    }
+  }finally{await context.close();}
+ }
+ // Signed-in polling must honor the same Discord delay as initial loading.
+ {
+  const context=await browser.newContext();
+  try{
+   await context.addCookies([{name:fixture.name,value:fixture.value,url:base,httpOnly:true,sameSite:'Lax'}]);
+   await context.addInitScript(()=>localStorage.setItem('kontor-language','en'));
+   const page=await context.newPage(),errors=[];let attempts=0;
+   page.on('pageerror',error=>errors.push(error.message));
+   await page.clock.install();
+   await page.goto(base);await page.waitForSelector('#shell:not(.hidden)');
+   await page.route('**/api/bootstrap?catalog=0',route=>{
+    attempts++;
+    return attempts===1?route.fulfill({status:503,headers:{'Retry-After':'20'},json:{code:'DISCORD_RATE_LIMITED',error:'Discord begrenzt gerade die Berechtigungsprüfungen. Wir versuchen es nach der Wartezeit erneut.'}}):route.fulfill({json:{access:{authenticated:true,admin:false,requester:false,canClaim:false},state:{orders:[],clans:[],discord:{configured:false,state:'nicht eingerichtet'}}}});
+   });
+   const failed=page.waitForResponse(r=>r.url().endsWith('/api/bootstrap?catalog=0'));
+   await page.clock.runFor(8001);await (await failed).finished();
+   await page.clock.runFor(19000);assert.equal(attempts,1,'Background polls must not contact the server during Retry-After');
+   const recovered=page.waitForResponse(r=>r.url().endsWith('/api/bootstrap?catalog=0'));
+   await page.clock.runFor(6000);await recovered;
+   await page.waitForFunction(()=>document.querySelector('nav [data-page="settings"]').classList.contains('hidden'));
+   assert.equal(attempts,2);assert.deepEqual(errors,[]);
+  }finally{await context.close();}
+ }
+ // The startup screen identifies Discord rate limits in the selected language.
+ {
+  const context=await browser.newContext();
+  try{
+   await context.addInitScript(()=>localStorage.setItem('kontor-language','en'));
+   const page=await context.newPage();await page.clock.install();let attempts=0;
+   await page.route('**/api/bootstrap',route=>++attempts===1?route.fulfill({status:503,headers:{'Retry-After':'20'},json:{code:'DISCORD_RATE_LIMITED',error:'Discord begrenzt gerade die Berechtigungsprüfungen. Wir versuchen es nach der Wartezeit erneut.'}}):route.continue());
+   await page.goto(base);await page.waitForFunction(()=>document.querySelector('#startup-message').textContent.includes('rate-limiting'));
+   await page.clock.runFor(19000);assert.equal(attempts,1);
+   await page.clock.runFor(1500);await page.waitForSelector('#shell:not(.hidden)');assert.equal(attempts,2);
+  }finally{await context.close();}
+ }
+ // A failed bot setup does not trigger a second failing refresh from its catch handler.
+ {
+  const context=await browser.newContext();
+  try{
+   await context.addCookies([{name:fixture.name,value:fixture.value,url:base,httpOnly:true,sameSite:'Lax'}]);
+   await context.addInitScript(()=>localStorage.setItem('kontor-language','en'));
+   const page=await context.newPage(),errors=[];let bootstrapCalls=0,setupCalls=0;
+   page.on('pageerror',error=>errors.push(error.message));
+   page.on('request',request=>{if(new URL(request.url()).pathname==='/api/bootstrap')bootstrapCalls++;});
+   await page.clock.install();
+   await page.route('**/api/discord/prepare',route=>{setupCalls++;return route.fulfill({status:503,headers:{'Retry-After':'20'},json:{code:'DISCORD_RATE_LIMITED',error:'Discord begrenzt gerade die Berechtigungsprüfungen. Wir versuchen es nach der Wartezeit erneut.'}});});
+   await page.goto(`${base}/#settings`);await page.waitForSelector('#bot-prepare-form');
+   await page.locator('#bot-prepare-form input[name="token"]').fill('fixture-token-not-a-real-secret');
+   await page.locator('#bot-prepare-form button').click();
+   await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('rate-limiting'));
+   await page.clock.runFor(16000);
+   assert.equal(bootstrapCalls,1);assert.equal(setupCalls,1);assert.deepEqual(errors,[]);
+   assert.equal(await page.locator('#bot-prepare-form button').isEnabled(),true);
   }finally{await context.close();}
  }
  // Offline startup waits for reconnection, with no repeated requests.

@@ -10,10 +10,12 @@ const item=id=>state.catalog.find(i=>i.id===id);
 const code=o=>`AE-${String(o.id).padStart(4,'0')}`;
 const badge=o=>`<span class="status ${esc(o.status)}"><span class="dot"></span>${esc(state.statuses[o.status])}</span>${o.support?.active?'<span class="status">⚠ Hilfe angefordert</span>':''}`;
 function toast(message,error=false){clearTimeout(toastTimer);$('#toast').textContent=message;$('#toast').className=`toast${error?' error-toast':''}`;toastTimer=setTimeout(()=>$('#toast').classList.add('hidden'),6000);}
+let bootstrapRetryAt=0,bootstrapRetryError;
 async function api(path,method='GET',data,options={}){
+ if(path.startsWith('/bootstrap')&&Date.now()<bootstrapRetryAt)throw Object.assign(Error(bootstrapRetryError.message),{status:bootstrapRetryError.status,code:bootstrapRetryError.code,retryAfter:bootstrapRetryAt-Date.now()});
  const r=await fetch(`/api${path}`,{method,headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined,...options});
  const result=await r.json().catch(()=>null);
- if(!r.ok||!result){const error=Error(result?.error||'Die Verbindung zum Kontor ist gerade nicht verfügbar.');error.status=r.ok?502:r.status;const retry=r.headers.get('retry-after');error.retryAfter=retry?(Number.isFinite(Number(retry))?Number(retry)*1000:Date.parse(retry)-Date.now()):0;throw error;}
+ if(!r.ok||!result){const error=Error(result?.error||'Die Verbindung zum Kontor ist gerade nicht verfügbar.');error.status=r.ok?502:r.status;error.code=result?.code;const retry=r.headers.get('retry-after');error.retryAfter=retry?(Number.isFinite(Number(retry))?Number(retry)*1000:Date.parse(retry)-Date.now()):0;if([429,503].includes(error.status)&&Number.isFinite(error.retryAfter)&&error.retryAfter>0&&Date.now()+error.retryAfter>bootstrapRetryAt){bootstrapRetryAt=Date.now()+error.retryAfter;bootstrapRetryError=error;}throw error;}
  return result;
 }
 function showLogin(){$('#shell').classList.add('hidden');$('#login').classList.remove('hidden');state=null;$('#modal').close();$('#login-password').focus();}

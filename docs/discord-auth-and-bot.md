@@ -14,6 +14,22 @@ After Discord sign-in, a signed-in visitor without request permission sees a Ger
 
 Test successful membership, wrong guild, disallowed roles, revocation, session expiry/logout, direct API calls, token refresh failure, cross-origin writes, and Discord outages. Real OAuth completion still needs owner-controlled credentials and an authorized test member; mocks cannot verify the live Discord configuration.
 
+## Troubleshooting membership-check failures
+
+A 503 from `/api/bootstrap` can mean the app cannot verify the signed-in user's Discord membership. It does not by itself mean the account lacks an allowed role. Anonymous bootstrap can still work because it does not call Discord. A successful request to Discord's public `/gateway` endpoint from the web container confirms basic connectivity, but does not test the authenticated membership endpoint or its rate limit.
+
+The unreleased fix after 0.6.0 adds a `code` and, where available, `upstreamStatus` to the error response. Version 0.6.0 reports only the generic message. Updated builds also emit `Discord membership check failed` diagnostics in the web service logs containing the category, HTTP status, retry delay and recognized network error code. These diagnostics omit credentials, user/guild IDs and raw response bodies.
+
+| Code | Meaning |
+| --- | --- |
+| `DISCORD_RATE_LIMITED` | Discord returned 429; wait for the forwarded `Retry-After` delay. |
+| `DISCORD_TIMEOUT` | The membership request or response body exceeded its deadline. |
+| `DISCORD_UNREACHABLE` | The membership request or body failed at the network layer. |
+| `DISCORD_UPSTREAM_ERROR` | Discord returned another unexpected HTTP error; inspect `upstreamStatus`. |
+| `DISCORD_INVALID_RESPONSE` | Discord's successful response could not be parsed or did not contain the expected member identity and roles. |
+
+Rate-limit delays use Discord's `Retry-After` header or `retry_after` body field, rounded up to seconds; a missing/invalid delay falls back to 60 seconds. Startup and background bootstrap requests in that page wait until the deadline. Opening a new page resets that page's retry state. No successful permission result is cached, and recovery checks current roles again. Mutations are never automatically replayed. Other membership availability errors carry a short retry delay too. See [Discord's rate-limit guidance](https://docs.discord.com/developers/topics/rate-limits#exceeding-a-rate-limit).
+
 ## What replaces the Sites service token?
 
 Direct deployments now use a dedicated application bridge credential over HTTPS, validated by the app itself. Older bot installations may still send a Sites credential; the new bundle does not require or contain one. It is independent of human OAuth sessions. Retain the limited bridge-operation allowlist, request validation, and domain rules; never expose the credential to browser JavaScript or logs. Rotate it if a downloaded personal bot bundle is disclosed.

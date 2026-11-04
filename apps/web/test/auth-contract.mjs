@@ -48,7 +48,23 @@ export async function contract(runtime, env, fixture) {
   fixture.state.pending = false;
   fixture.state.status = 503;
   assert.equal((await call('/state')).status, 503, 'Discord outage cannot grant access');
+  fixture.state.status = 429;
+  fixture.state.retryAfter = 65.5;
+  for (const path of ['/bootstrap', '/bootstrap?catalog=0']) {
+    const limited = await call(path);
+    assert.equal(limited.status, 503);
+    assert.equal(limited.headers.get('retry-after'), '66', 'Forward Discord cooldown to startup and polling');
+    assert.equal(limited.headers.get('cache-control'), 'no-store');
+    const failure = await limited.json();
+    assert.equal(failure.code, 'DISCORD_RATE_LIMITED');
+    assert.equal(failure.upstreamStatus, 429);
+    assert.equal(Object.hasOwn(failure, 'state'), false, 'Rate limits must not expose cached private state');
+  }
+  delete fixture.state.retryAfter;
   fixture.state.status = 200;
+  fixture.state.roles = [];
+  assert.equal((await (await call('/bootstrap')).json()).access.admin, false, 'Recovery rechecks revoked roles');
+  fixture.state.roles = env.DISCORD_ALLOWED_ROLE_IDS.split(',');
   assert.equal((await call('/orders', 'POST', {}, { Origin: 'https://evil.example' })).status, 403);
   const created = await call('/orders', 'POST', { clan_id: 1, buyer_name: 'Contract test', lines: [{ item: 'Barrel', quantity: 2 }], mode: 'pickup', market: 'Test' });
   assert.equal(created.status, 201, await created.clone().text());

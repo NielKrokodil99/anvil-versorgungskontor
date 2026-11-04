@@ -19,6 +19,20 @@ export function createAuth(env, database, schema, provider = 'sqlite', transacti
   });
 }
 
+const membershipErrors = {
+  DISCORD_RATE_LIMITED: 'Discord begrenzt gerade die Berechtigungsprüfungen. Wir versuchen es nach der Wartezeit erneut.',
+  DISCORD_TIMEOUT: 'Discord antwortet nicht rechtzeitig auf die Berechtigungsprüfung. Wir versuchen es erneut.',
+  DISCORD_UNREACHABLE: 'Discord ist für die Berechtigungsprüfung nicht erreichbar. Wir versuchen es erneut.',
+  DISCORD_UPSTREAM_ERROR: 'Discord meldet einen Fehler bei der Berechtigungsprüfung. Wir versuchen es erneut.',
+  DISCORD_INVALID_RESPONSE: 'Discord hat eine ungültige Antwort auf die Berechtigungsprüfung gesendet.',
+};
+function membershipUnavailable(code, retryAfterSeconds = 10, upstreamStatus, networkCode) {
+  const error = Object.assign(new AppError(membershipErrors[code], 503), { code, retryAfterSeconds, upstreamStatus });
+  // Never log OAuth tokens, request/response bodies, user IDs or raw fetch errors.
+  console.warn('Discord membership check failed', JSON.stringify({ code, upstreamStatus, retryAfterSeconds, networkCode }));
+  return error;
+}
+
 export async function membership(config, accountId, accessToken, fetcher = fetch) {
   if (!snowflake(accountId) || !accessToken) throw new AppError('Discord-Anmeldung bitte erneuern.', 403);
   let response;
@@ -26,12 +40,26 @@ export async function membership(config, accountId, accessToken, fetcher = fetch
     response = await fetcher(`https://discord.com/api/v10/users/@me/guilds/${config.guildId}/member`, {
       headers: { Authorization: `Bearer ${accessToken}` }, signal: AbortSignal.timeout(8000), redirect: 'error',
     });
-  } catch { throw new AppError('Discord-Berechtigungen sind gerade nicht prüfbar.', 503); }
+  } catch (error) {
+    const networkCode = ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET'].includes(error?.cause?.code) ? error.cause.code : undefined;
+    throw membershipUnavailable(error?.name === 'TimeoutError' ? 'DISCORD_TIMEOUT' : 'DISCORD_UNREACHABLE', 10, undefined, networkCode);
+  }
   if ([401, 403, 404].includes(response.status)) return false;
-  if (!response.ok) throw new AppError('Discord-Berechtigungen sind gerade nicht prüfbar.', 503);
-  const member = await response.json().catch(() => null);
+  if (response.status === 429) {
+    const body = await response.json().catch(() => null);
+    const delays = [response.headers.get('Retry-After'), body?.retry_after]
+      .filter(value => typeof value === 'number' || (typeof value === 'string' && value.trim() !== ''))
+      .map(Number).filter(value => Number.isFinite(value) && value > 0);
+    const delay = delays.length ? Math.ceil(Math.max(...delays)) : 60;
+    throw membershipUnavailable('DISCORD_RATE_LIMITED', delay, 429);
+  }
+  if (!response.ok) throw membershipUnavailable('DISCORD_UPSTREAM_ERROR', 10, response.status);
+  const member = await response.json().catch(error => {
+    if (error?.name === 'SyntaxError') return null;
+    throw membershipUnavailable(error?.name === 'TimeoutError' ? 'DISCORD_TIMEOUT' : 'DISCORD_UNREACHABLE');
+  });
   if (!member || member.user?.id !== accountId || !Array.isArray(member.roles) || member.roles.some(role => !snowflake(role))) {
-    throw new AppError('Discord-Berechtigungen sind gerade nicht prüfbar.', 503);
+    throw membershipUnavailable('DISCORD_INVALID_RESPONSE', 30, response.status);
   }
   return member.pending === true ? false : member.roles;
 }

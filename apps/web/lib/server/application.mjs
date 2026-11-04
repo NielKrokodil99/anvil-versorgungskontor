@@ -10,7 +10,7 @@ import { catalog, recipes } from '../catalog.mjs';
 
 export function createApplication({env, store, getAuth, fetcher = fetch}) {
 const {readState, mutate} = persistence(store);
-const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
 async function body(req) {
   if (Number(req.headers.get('content-length') || 0) > 100_000) throw new AppError('Anfrage zu groß.', 413);
   const reader = req.body?.getReader(), chunks = []; let size = 0;
@@ -116,6 +116,10 @@ return async function route(req){
   }
   if(path==='/export'&&method==='GET'){const {state}=await readState();return new Response(JSON.stringify({exported_at:new Date().toISOString(),...new Domain(state).snapshot()},null,2),{headers:{'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="anvil-kontor-export.json"','Cache-Control':'no-store'}});}
   throw new AppError('Nicht gefunden.',404);
- }catch(e){return json({error:e instanceof AppError?e.message:'Die Aktion konnte nicht abgeschlossen werden. Bitte erneut versuchen.'},Number.isInteger(e.status)&&e.status>=400&&e.status<=599?e.status:500);}
+ }catch(e){
+  const known=e instanceof AppError;
+  const headers=known&&Number.isFinite(e.retryAfterSeconds)&&e.retryAfterSeconds>0?{'Retry-After':String(Math.ceil(e.retryAfterSeconds))}:{};
+  return json({error:known?e.message:'Die Aktion konnte nicht abgeschlossen werden. Bitte erneut versuchen.',...(known&&e.code?{code:e.code,upstreamStatus:e.upstreamStatus}:{})},Number.isInteger(e.status)&&e.status>=400&&e.status<=599?e.status:500,headers);
+ }
 }
 }
