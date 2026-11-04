@@ -4,6 +4,8 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-11-04
+
 ### Fixed
 
 - Replace the startup retry button with an accessible, localized loading indicator and automatic recovery from transient failures. Pause retries offline/in hidden tabs, respect rate limits, time out hung requests, and offer Discord sign-in when a session has expired.

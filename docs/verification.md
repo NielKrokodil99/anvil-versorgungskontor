@@ -1,5 +1,13 @@
 # Verification record
 
+## Startup recovery and loading performance, patch 0.4.1 (2026-11-04)
+
+Local `npm run check`, `npm run build`, `npm run test:api`, `npm run test:worker`, `npm run test:d1`, and the shared PostgreSQL 18.6 contract passed on Node 24.22.2. Headless Chromium passed **138 audits** with zero axe violations, document-overflow failures or uncaught runtime errors. The mobile English loading screen was visually inspected. Documentation link targets and Git whitespace checks passed. Release CI must still pass before image publication; no production host or live Discord verification is implied.
+
+The new startup cases cover visible loading before JavaScript, DE/EN at 320/1440px, reduced motion, exactly one bootstrap request, compact polling with retained catalog browsing, recovery after HTML proxy errors, a real 15-second hung-request timeout, Retry-After, offline and hidden-tab pauses, permanent-error/sign-in handling, and preserved document/local storage. Existing update, requester and denial interactions still pass. Shared storage tests verify one fresh Discord membership lookup per bootstrap, own-order isolation and immediate role revocation without exposing admin state. Node API tests verify strong/weak ETag revalidation, changed validators, and that bootstrap stays no-store.
+
+Performance evidence is structural: signed-in startup drops from three sequential membership checks to one, later refreshes omit unchanged public catalog/recipes, modules preload, and unchanged Node assets return 304. Production latency was not benchmarked. Existing manual accessibility and real-device limitations remain; automated checks do not certify full WCAG conformance. No environment variables or database migrations change.
+
 ## Member requests and Discord fulfilment, release 0.4.0 (2026-11-04)
 
 [Release CI](https://github.com/NielKrokodil99/anvil-versorgungskontor/actions/runs/41852020258) passed, including PostgreSQL 17 and actual Docker build/startup/restart checks. GHCR publication completed; anonymous manifest checks confirmed `0.4.0` and `latest` both resolve to `sha256:e03487b273747013ba7151598dc599f92f4f74ae2151a6407b6aeeab3e837f74`. The feature was merged through `dev` into `main`; the old refactor and completed feature branches were removed. This does not deploy the owner’s application host.
