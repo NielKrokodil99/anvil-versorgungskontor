@@ -25,10 +25,14 @@ export async function memberContract(runtime, env, fixture, admin) {
   assert.deepEqual(await (await call(partner,'/session')).json(), {authenticated:true,admin:false,requester:true,canClaim:false});
   assert.equal((await call(member,'/requests','POST',{...payload,clan_id:clan.id})).status,403,'Member cannot impersonate a partner clan');
   assert.equal((await call(partner,'/requests','POST',payload)).status,403,'Clan-only requester cannot use the member clan');
-  const created = await call(member,'/requests','POST',{...payload,buyer_name:'Forged buyer',buyer_id:other.member.id,admin:true});
+  const created = await call(member,'/requests','POST',{...payload,buyer_name:'Forged buyer',buyer_id:other.member.id,requester_id:other.member.id,admin:true});
   assert.equal(created.status,201,await created.clone().text());
   const order = await created.json();
   assert.equal(order.buyer_name,member.user.name);
+  assert.equal((await (await bridge('order',[order.id])).json()).requester_id,member.member.id,'Requester identity is server-owned');
+  const managed=await (await admin('/orders','POST',{...payload,buyer_name:'Other player',requester_id:member.member.id})).json();
+  assert.equal(managed.requester_id,null,'Admin payload cannot forge a self-service requester');
+  assert.equal(managed.buyer_name,'Other player');
   const partnerCreated = await call(partner,'/requests','POST',{...payload,clan_id:clan.id});
   assert.equal(partnerCreated.status,201);
   const partnerOrder = await partnerCreated.json();
@@ -39,7 +43,7 @@ export async function memberContract(runtime, env, fixture, admin) {
   assert.equal(bootstrap.access.admin,false);assert.equal(bootstrap.access.requester,true);
   assert.equal(Object.hasOwn(bootstrap.state,'settings'),false);
   for(const key of ['settings','discord','owner','encryptedToken']) assert.equal(Object.hasOwn(own,key),false);
-  for(const key of ['buyer_id','assignee_id','discord_channel_id','discord_message_id','discord_error']) assert.equal(Object.hasOwn(own.orders[0],key),false);
+  for(const key of ['buyer_id','requester_id','discord_retry','assignee_id','discord_channel_id','discord_message_id','discord_error']) assert.equal(Object.hasOwn(own.orders[0],key),false);
   assert.equal(Object.hasOwn(own.clans[0],'role_id'),false);
   assert.equal((await call(member,`/requests/${order.id}/plan`)).status,200);
   assert.equal((await call(other,`/requests/${order.id}/plan`)).status,404);
@@ -100,6 +104,13 @@ export async function memberContract(runtime, env, fixture, admin) {
   assert.equal(view.discord_url,`https://discord.com/channels/${env.DISCORD_GUILD_ID}/${threadId}`);
   assert.deepEqual(view.support,{active:true,reason:'Need a cart',by_name:partner.user.name});
   assert.equal(Object.hasOwn(view,'forum_ticket'),false);
+  const current=await (await bridge('order',[forumOrder.id])).json();
+  assert.equal((await bridge('markSyncError',[forumOrder.id,'Temporary Discord failure',current.version])).status,200);
+  const deferred=await (await bridge('order',[forumOrder.id])).json();
+  assert.equal(deferred.discord_retry.attempts,1);assert.equal(deferred.discord_retry.version,current.version);
+  assert.ok(deferred.discord_retry.next_at>Date.now(),'Retry deadline survives independent bridge calls/storage round trips');
+  assert.equal((await bridge('markSynced',[forumOrder.id,threadId,threadId,current.version])).status,200);
+  assert.equal((await (await bridge('order',[forumOrder.id])).json()).discord_retry,undefined);
   assert.equal((await call(partner,`/orders/${forumOrder.id}/retry-ticket`,'POST',{})).status,403);
 
 }

@@ -12,7 +12,7 @@ const forum={id:forumId,guild_id:guildId,type:15,available_tags:['Noch nicht erl
 const tags=forumTags(forum);
 function fixture(){
  const domain=new Domain(initialState());
- const order=domain.createOrder({clan_id:1,lines:[{item:'Barrel',quantity:3}],mode:'delivery',market:'Market',notes:'@everyone'},buyer);
+ const order=domain.createRequest({clan_id:1,lines:[{item:'Barrel',quantity:3}],mode:'delivery',market:'Market',notes:'@everyone'},buyer);
  const state={thread:null,messages:[],calls:[],loseCreate:false,loseNotice:false,failCreate:0};
  const store={settings:async()=>settings};
  for(const name of ['orders','order','markSynced','markSyncError','beginForumTicket','bindForumTicket','retryForumTicket','beginSupportNotice','finishSupportNotice','retrySupportNotice'])store[name]=async(...args)=>domain[name](...args);
@@ -78,26 +78,29 @@ test('Forum lifecycle keeps a stable post, mentions the requester once and synch
  assert.equal(domain.order(order.id).synced_version,domain.order(order.id).version);
 });
 
-test('Lost creation response is recovered after a bot restart without creating another ticket',async()=>{
+test('Lost creation response is recovered after a bot restart without creating another ticket',async t=>{
+ t.mock.timers.enable({apis:['Date']});
  const {domain,order,state,bot}=fixture();state.loseCreate=true;await bot().sync();
  assert.equal(domain.order(order.id).discord_channel_id,null);assert.ok(domain.order(order.id).forum_ticket.attempted);
  state.thread.thread_metadata.archived=true;
- await bot().sync();
+ t.mock.timers.tick(60000);await bot().sync();
  assert.equal(domain.order(order.id).discord_channel_id,threadId);
  assert.equal(state.thread.thread_metadata.archived,false,'An unfinished archived ticket is reopened for updates');
  assert.equal(state.calls.filter(c=>c.path.endsWith('/threads')&&c.method==='POST').length,1);
 });
 
-test('Lost support notification response is reconciled without a duplicate ping',async()=>{
+test('Lost support notification response is reconciled without a duplicate ping',async t=>{
+ t.mock.timers.enable({apis:['Date']});
  const {domain,order,state,bot}=fixture();const b=bot();await b.sync();domain.support(order.id,'help',buyer,'Question');state.loseNotice=true;await b.sync();
  assert.equal(domain.order(order.id).support.notice_done,false);assert.equal(state.messages.length,2);
- await bot().sync();assert.equal(state.messages.length,2);assert.equal(domain.order(order.id).support.notice_done,true);
+ t.mock.timers.tick(60000);await bot().sync();assert.equal(state.messages.length,2);assert.equal(domain.order(order.id).support.notice_done,true);
 });
 
-test('Known creation failures can retry, but ambiguous missing tickets require explicit recovery',async()=>{
+test('Known creation failures can retry, but ambiguous missing tickets require explicit recovery',async t=>{
+ t.mock.timers.enable({apis:['Date']});
  const {domain,order,state,bot}=fixture();state.failCreate=403;await bot().sync();
  assert.equal(domain.order(order.id).forum_ticket.attempted,false);
- state.failCreate=0;await bot().sync();assert.equal(domain.order(order.id).discord_channel_id,threadId);
+ state.failCreate=0;t.mock.timers.tick(60000);await bot().sync();assert.equal(domain.order(order.id).discord_channel_id,threadId);
  const f=fixture();f.domain.beginForumTicket(f.order.id,forumId,guildId);await f.bot().sync();
  assert.equal(f.state.thread,null);assert.match(f.domain.order(f.order.id).discord_error,/unbestätigt/);
  assert.throws(()=>f.domain.retryForumTicket(f.order.id,true),{status:409});
@@ -137,4 +140,76 @@ test('Long help text stays inside Discord embed limits and cannot enable mention
  const message=orderMessage(order,settings),e=message.embeds[0];
  assert.ok(e.fields.every(f=>f.value.length<=1024));assert.ok(e.description.length+e.title.length+e.footer.text.length+e.fields.reduce((n,f)=>n+f.name.length+f.value.length,0)<=6000);
  assert.deepEqual(message.allowed_mentions,{parse:[]});
+});
+
+
+test('Only server-verified self-service requesters are mentioned or get requester help rights',()=>{
+ const d=new Domain(initialState()),clanRole='777777777777777777';
+ const clan=d.saveClan({name:'Partner',role_id:clanRole,active:true});
+ const actor={id:buyer.id,name:'Admin',admin:true},formerAdmin={...actor,admin:false,roles:[clanRole]};
+ const input={clan_id:clan.id,buyer_name:'Someone else',requester_id:buyer.id,lines:[{item:'Barrel',quantity:1}],mode:'pickup',market:'Test'};
+ const managed=d.createOrder(input,actor);
+ assert.equal(managed.requester_id,null,'A payload cannot opt an admin-created order into requester identity');
+ assert.equal(managed.buyer_name,'Someone else');
+ assert.equal(orderMessage(managed,settings,{mention:true}).content,'');
+ assert.deepEqual(orderMessage(managed,settings,{mention:true}).allowed_mentions,{parse:[]});
+ assert.throws(()=>d.support(managed.id,'help',formerAdmin),{status:403},'Former admin authorship does not grant requester help rights');
+ const requested=d.createRequest({...input,requester_id:handler.id},formerAdmin);
+ assert.equal(requested.requester_id,formerAdmin.id);assert.equal(requested.buyer_name,formerAdmin.name);
+ assert.deepEqual(orderMessage(requested,settings,{mention:true}).allowed_mentions,{parse:[],users:[formerAdmin.id]});
+ assert.equal(d.support(requested.id,'help',formerAdmin).support.active,true);
+ delete d.data.orders.find(o=>o.id===requested.id).requester_id;
+ assert.equal(orderMessage(d.order(requested.id),settings,{mention:true}).content,'','Legacy buyer IDs are not proof of requester identity');
+});
+
+test('Unconfirmed tickets back off across restarts without Discord calls or database writes',async t=>{
+ t.mock.timers.enable({apis:['Date']});
+ const f=fixture();f.domain.beginForumTicket(f.order.id,forumId,guildId);
+ let writes=0;for(const name of ['beginForumTicket','markSyncError']){const original=f.store[name];f.store[name]=async(...args)=>{writes++;return original(...args);};}
+ await f.bot().sync();assert.equal(writes,2);
+ assert.equal(f.domain.order(f.order.id).discord_retry.next_at-Date.now(),60000);
+ const calls=f.state.calls.length;
+ for(let i=0;i<5;i++){t.mock.timers.tick(10000);await f.bot().sync();}
+ assert.equal(f.state.calls.length,calls);assert.equal(writes,2);
+ t.mock.timers.tick(10000);await f.bot().sync();assert.equal(writes,4);
+ assert.equal(f.domain.order(f.order.id).discord_retry.next_at-Date.now(),120000);
+ for(let i=0;i<6;i++){
+  t.mock.timers.tick(f.domain.order(f.order.id).discord_retry.next_at-Date.now());await f.bot().sync();
+ }
+ assert.equal(f.domain.order(f.order.id).discord_retry.next_at-Date.now(),900000,'Backoff caps at fifteen minutes');
+ f.domain.retryForumTicket(f.order.id,true);await f.bot().sync();
+ assert.ok(f.state.thread,'An explicit admin retry bypasses the old version cooldown');
+ assert.equal(f.domain.order(f.order.id).discord_retry,undefined);
+});
+
+test('Unconfirmed help notices do not rewrite embeds, tags or history during backoff',async t=>{
+ t.mock.timers.enable({apis:['Date']});const f=fixture(),b=f.bot();await b.sync();
+ f.domain.support(f.order.id,'help',buyer,'Question');f.domain.beginSupportNotice(f.order.id,1);
+ f.state.calls=[];let writes=0;for(const name of ['beginSupportNotice','markSyncError']){const original=f.store[name];f.store[name]=async(...args)=>{writes++;return original(...args);};}
+ await b.sync();const calls=f.state.calls.length;assert.equal(writes,2);
+ t.mock.timers.tick(10000);await f.bot().sync();assert.equal(f.state.calls.length,calls);assert.equal(writes,2);
+ t.mock.timers.tick(50000);await f.bot().sync();assert.equal(writes,4);
+ assert.equal(f.state.messages.length,1,'An ambiguous reservation never reposts a notice');
+ f.domain.support(f.order.id,'help_clear',{...handler,admin:true});await b.sync();
+ assert.equal(f.domain.order(f.order.id).synced_version,f.domain.order(f.order.id).version,'A real action bypasses backoff');
+ assert.equal(f.domain.order(f.order.id).discord_retry,undefined);
+});
+
+test('Stale sync results cannot delay or clear errors for a newer order version',()=>{
+ const {domain,order}=fixture();domain.transition(order.id,'accept',handler);
+ domain.markSyncError(order.id,'old failure',order.version);assert.equal(domain.order(order.id).discord_retry,undefined);
+ domain.markSyncError(order.id,'current failure',2);const retry=domain.order(order.id).discord_retry;
+ domain.markSynced(order.id,threadId,threadId,1);assert.deepEqual(domain.order(order.id).discord_retry,retry);
+ assert.equal(domain.order(order.id).discord_error,'current failure');
+});
+
+test('Startup refresh preserves an unchanged archived open ticket, including failed edits',async()=>{
+ for(const fail of [false,true]){
+  const f=fixture();await f.bot().sync();f.state.thread.thread_metadata.archived=true;
+  const b=f.bot();b.refreshIds.add(f.order.id);
+  if(fail){const request=b.request.bind(b);b.request=async(path,method,...args)=>{if(method==='PATCH'&&path.includes('/messages/'))throw Error('edit failed');return request(path,method,...args);};}
+  await b.sync();assert.equal(f.state.thread.thread_metadata.archived,true);
+  assert.equal(f.domain.order(f.order.id).version,1);
+  if(fail)assert.match(f.domain.order(f.order.id).discord_error,/edit failed/);
+ }
 });

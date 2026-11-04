@@ -17,7 +17,7 @@ export function orderMessage(order,settings,{mention=false}={}){
  if(order.status==='open')buttons.push({type:2,style:1,label:'Anfrage übernehmen',custom_id:`order:${order.id}:accept`});
  else if(!['completed','cancelled'].includes(order.status))buttons.push({type:2,style:3,label:'Als erledigt markieren',custom_id:`order:${order.id}:completed`});
  if(!['completed','cancelled'].includes(order.status))buttons.push({type:2,style:2,label:order.support?.active?'Hilfe auflösen':'Brauche Hilfe',custom_id:`order:${order.id}:${order.support?.active?'help_clear':'help'}`});
- const buyer=/^\d{17,20}$/.test(order.buyer_id||'')?order.buyer_id:null;
+ const buyer=/^\d{17,20}$/.test(order.requester_id||'')?order.requester_id:null;
  const body={content:buyer?`Anfrage von <@${buyer}>`:'',allowed_mentions:{parse:[],...(mention&&buyer?{users:[buyer]}:{})},embeds:[{
   title:`AE-${String(order.id).padStart(4,'0')} · ${statuses[order.status]}`,color:order.status==='completed'?0x6caa83:0xc9a768,
   description:order.lines.map(l=>`**${l.quantity.toLocaleString('de-DE')} × ${escape(itemMap.get(l.item)?.name||l.item)}**\n${escape(l.item)}`).join('\n').slice(0,3900),
@@ -48,7 +48,7 @@ export class DiscordBot {
    for(const command of commands)if(legacyCommands.has(command.name))await this.request(`/applications/${application.id}/guilds/${settings.guildId}/commands/${command.id}`,'DELETE');
    this.refreshIds=new Set((await this.store.orders()).filter(o=>!['completed','cancelled'].includes(o.status)).map(o=>o.id));
    if(generation!==this.generation)return;
-   const channel=await this.request(`/channels/${settings.channelId}`);if(channel.guild_id!==settings.guildId)throw new AppError('Der Auftragskanal gehört nicht zum eingerichteten Server.');if(![0,15].includes(channel.type))throw new AppError('Bitte einen Textkanal oder ein Forum als Auftragskanal verwenden.');if(channel.type===15)forumTags(channel);
+   const channel=await this.request(`/channels/${settings.channelId}`);if(channel.guild_id!==settings.guildId)throw new AppError('Der Auftragskanal gehört nicht zum eingerichteten Server.');if(![0,5,15].includes(channel.type))throw new AppError('Bitte einen Text-/Ankündigungskanal oder ein Forum als Auftragskanal verwenden.');if(channel.type===15)forumTags(channel);
    const gateway=await this.request('/gateway/bot');if(generation!==this.generation)return;
    this.applicationId=application.id;this.gatewayUrl=gateway.url;this.openGateway(generation);this.timer=setInterval(()=>this.sync(),10000);this.timer.unref?.();
   }catch(e){if(generation===this.generation){this.state='Fehler';this.error=e.message;this.stopping=true;}throw e;}
@@ -80,6 +80,9 @@ export class DiscordBot {
  async sync(){
   if(this.syncing||this.stopping||this.state!=='verbunden')return;this.syncing=true;const generation=this.generation;let failed=false;
   try{const pending=(await this.store.orders()).filter(o=>o.version>o.synced_version||this.refreshIds.has(o.id)||(o.support?.active&&!o.support.notice_done));for(const order of pending){if(this.stopping||generation!==this.generation)break;
+    // Persisted cooldown covers failed posts, reconciliation and startup refreshes.
+    // A real order change or an explicit admin retry increments version and bypasses it.
+    if(order.discord_retry?.version===order.version&&order.discord_retry.next_at>Date.now()){failed=true;this.error=order.discord_error;continue;}
     try{
      const settings=await this.store.settings();let channel=order.discord_channel_id||settings.channelId,messageId;
      // Existing messages retain their original channel; new requests follow configuration.
@@ -88,7 +91,7 @@ export class DiscordBot {
      if(order.forum_ticket||parent?.type===15){
       ({channel,messageId}=await syncForum(this,order,settings,parent,orderMessage));
      }else{
-      if(parent&&parent.type!==0)throw new AppError('Bitte einen Textkanal oder ein Forum als Auftragskanal verwenden.');
+      if(parent&&![0,5].includes(parent.type))throw new AppError('Bitte einen Text-/Ankündigungskanal oder ein Forum als Auftragskanal verwenden.');
       const body={...orderMessage(order,settings,{mention:true}),nonce:String(order.id),enforce_nonce:true};let response;
       if(order.discord_message_id){try{response=await this.request(`/channels/${channel}/messages/${order.discord_message_id}`,'PATCH',orderMessage(order,settings));}catch(e){if(e.discordCode!==10008)throw e;response=await this.request(`/channels/${channel}/messages`,'POST',body);}}
       else response=await this.request(`/channels/${channel}/messages`,'POST',body);
@@ -97,7 +100,7 @@ export class DiscordBot {
       await syncSupportNotice(this,{...order,discord_channel_id:channel},settings);
      }
      await this.store.markSynced(order.id,messageId,channel,order.version);this.refreshIds.delete(order.id);
-    }catch(e){failed=true;await this.store.markSyncError(order.id,e.message);this.error=e.message;}
+    }catch(e){failed=true;await this.store.markSyncError(order.id,e.message,order.version);this.error=e.message;}
    }
    if(!failed)this.error=null;
   }finally{this.syncing=false;}

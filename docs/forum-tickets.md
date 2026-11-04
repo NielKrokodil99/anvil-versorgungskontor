@@ -2,9 +2,11 @@
 
 New website requests can become individual Discord forum posts. The starter message lists the items, mentions the requester once, and provides claim, completion and support buttons. The website links to the ticket and shows its help flag. The database owns request state; reactions and manually edited tags never grant claims or complete requests.
 
+Only self-service requests created through `/api/requests` carry a verified requester identity. Admin-created orders retain their free-text buyer name but never identify or ping the creating admin as the buyer. Older records without requester provenance are not retroactively treated as verified: they receive no buyer mention, and clan-only requester help rights require a verified requester. Member and Kontor permissions remain available. No identity is inferred from a display name.
+
 ## Setup
 
-1. Create a **Forum** channel in the configured community server. In the admin portal, save its ID as the order channel. A regular text channel remains supported; existing messages stay in their original channel when this setting changes. Restart the bot after changing the channel.
+1. Create a **Forum** channel in the configured community server. In the admin portal, save its ID as the order channel. Regular text and announcement channels remain supported (Discord types 0 and 5); existing messages stay in their original channel when this setting changes. Restart the bot after changing the channel.
 2. Create these tags exactly once, with these names. Emoji are optional and separate:
 
    | Tag | Applied when |
@@ -43,11 +45,13 @@ Button/modal submissions fetch fresh Discord membership. The bridge derives priv
 
 Forum creation has no message-nonce deduplication parameter. Before posting, the app saves a unique ticket key and atomically reserves creation. The key appears at the end of the thread title; keep it intact until creation is confirmed. Thread/message IDs are saved before further edits. After an ambiguous timeout or storage failure, the bot searches active and archived posts owned by this bot instead of blindly creating another post.
 
+Failed synchronization uses a persisted per-order cooldown: one minute, then two, four, eight, and up to fifteen minutes between attempts. Restarts preserve the deadline. During the cooldown the bot performs no per-order Discord lookups/edits or retry-state writes. A real order change or explicit admin ticket retry bypasses the old-version cooldown; successful synchronization clears it. This applies to ticket creation, ambiguous help notices and other synchronization errors.
+
 If no post can be confirmed, the stored request displays a synchronization error. After at least one minute, a Kontor admin can use **Allow ticket creation again** in its website details. Check active and archived posts first; proceed only if the ticket does not exist. The bot searches again before an explicitly authorized retry. Definite Discord client failures can retry after permissions/configuration are fixed. A deleted bound ticket is not automatically replaced; investigate or create a replacement request deliberately.
 
 Support notices use a separate persisted reservation and footer marker. After a lost response, the bot checks message history before acknowledging delivery. An unresolved ambiguous attempt is not automatically re-sent. Check the thread; if necessary, resolve and request help again after the cooldown. Do not delete notification markers during recovery.
 
-Unlocked archived tickets reopen when they need updates; an already archived closed request is re-archived afterward. The bot never automatically unlocks moderator-locked threads. Errors remain visible until synchronization succeeds.
+A startup refresh temporarily opens an unlocked archived ticket and restores its archived state, including if message/tag editing fails. An actual change to an unfinished request may reopen it for discussion; already archived closed requests are re-archived afterward. The bot never automatically unlocks moderator-locked threads. Errors remain visible until synchronization succeeds.
 
 Back up the database before upgrading. To roll back to software without forum support, stop the bot and restore the matching pre-upgrade database/image together; older code cannot maintain forum/help state. Do not reset the live volume.
 

@@ -61,12 +61,17 @@ export async function syncForum(bot,order,settings,forum,message){
  if(thread.type!==11||thread.parent_id!==forum.id||thread.guild_id!==settings.guildId)throw new AppError('Das gespeicherte Ticket gehört nicht zum eingerichteten Forum.');
  if(thread.thread_metadata?.locked)throw new AppError('Das Forum-Ticket ist gesperrt. Bitte zuerst in Discord entsperren.');
  const archived=thread.thread_metadata?.archived===true;
+ const restoreArchive=archived&&(order.version<=order.synced_version||['completed','cancelled'].includes(order.status));
  if(archived)await bot.request(`/channels/${channel}`,'PATCH',{archived:false});
- const body=message(order,settings);body.embeds[0].footer.text+=` · ${ticketMarker(ticket)}`;
- await bot.request(`/channels/${channel}/messages/${messageId}`,'PATCH',body);
- await bot.request(`/channels/${channel}`,'PATCH',{applied_tags:ticketTags(order,forum,thread.applied_tags||[])});
- await syncSupportNotice(bot,{...order,discord_channel_id:channel},settings);
- if(archived&&['completed','cancelled'].includes(order.status))await bot.request(`/channels/${channel}`,'PATCH',{archived:true});
+ try{
+  const body=message(order,settings);body.embeds[0].footer.text+=` · ${ticketMarker(ticket)}`;
+  await bot.request(`/channels/${channel}/messages/${messageId}`,'PATCH',body);
+  await bot.request(`/channels/${channel}`,'PATCH',{applied_tags:ticketTags(order,forum,thread.applied_tags||[])});
+  await syncSupportNotice(bot,{...order,discord_channel_id:channel},settings);
+ }finally{
+  // A startup refresh must not revive an unchanged ticket, even if an edit fails.
+  if(restoreArchive)await bot.request(`/channels/${channel}`,'PATCH',{archived:true});
+ }
  return {channel,messageId};
 }
 export async function syncSupportNotice(bot,order,settings){

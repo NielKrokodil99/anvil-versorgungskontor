@@ -4,6 +4,12 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+### Fixed
+
+- Mention only verified self-service requesters; admin-entered buyer names no longer cause a ping to the creating admin.
+- Persist bounded per-order synchronization backoff, preserving duplicate-safe ticket/help recovery across bot restarts.
+- Preserve archived open tickets during unchanged startup refreshes, and retain announcement-channel support.
+
 ### Added
 
 - Forum tickets for new website requests, requester mentions, Member claim/finish buttons, synchronized German status tags, and optional in-progress/cancelled tags. Existing text-channel messages stay supported.

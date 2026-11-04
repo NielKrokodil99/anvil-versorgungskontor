@@ -1,5 +1,13 @@
 # Verification record
 
+## Forum PR #11 review fixes (2026-11-04)
+
+Local `npm run check`, `npm run build`, `npm run test:worker`, `npm run test:d1`, and the shared PostgreSQL 18.6 contract passed on Node 24.22.2. SQLite passed within `check`; all three storage providers exercised the new server-owned requester identity and persistent retry-deadline assertions. Git whitespace checks passed.
+
+Regression fixtures cover admin/legacy orders without requester mentions, rejected forged requester identities, version-scoped exponential backoff across bot restarts, no per-order Discord calls or retry writes during cooldowns, explicit recovery and real changes bypassing old deadlines, stale sync results, restored archive state after successful/failed startup edits, and announcement-channel startup/post/edit compatibility.
+
+No UI behavior changed; browser results in the original feature record below were not rerun for this revision. Updated-head remote CI and Docker verification remain pending. Discord calls are fixtures; no live server actions or release occurred. The forum merge hold remains in effect.
+
 ## Forum tickets, feature branch for reserved 0.6.0 (2026-11-04)
 
 Implementation milestone `5563262` is on `feature/forum-tickets`. The owner explicitly requires **no merge or release until further instruction**. Package versions remain unchanged; 0.5.0 belongs to the separate 3D viewer. Feature CI may verify Docker, but this branch does not publish an image.

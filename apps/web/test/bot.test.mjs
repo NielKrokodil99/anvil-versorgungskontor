@@ -55,7 +55,8 @@ test('Button handler acknowledges privately, refreshes membership and calls the 
  assert.match(calls.at(-1).body.content,/Website/);
 });
 
-test('Bot edits existing embeds after transitions and retries failed notification posts',async()=>{
+test('Bot edits existing embeds after transitions and retries failed notification posts',async t=>{
+ t.mock.timers.enable({apis:['Date']});
  const domain=new Domain(initialState());
  const order=domain.createOrder({clan_id:1,lines:[{item:'Barrel',quantity:1}],mode:'pickup',market:'Test'}, {id:'buyer',name:'Buyer'});
  let fail=true;const writes=[];
@@ -68,7 +69,7 @@ test('Bot edits existing embeds after transitions and retries failed notificatio
  bot.stopping=false;bot.state='verbunden';
  await bot.sync();
  assert.equal(domain.order(order.id).synced_version,0);
- fail=false;await bot.sync();
+ fail=false;t.mock.timers.tick(60000);await bot.sync();
  assert.equal(domain.order(order.id).synced_version,1);
  assert.equal(writes.at(-1).body.enforce_nonce,true);
  domain.transition(order.id,'accept',{id:member.user.id,name:'Member',canClaim:true});
@@ -94,5 +95,25 @@ test('Startup removes only legacy Kontor commands and refreshes existing active 
   await bot.start('fixture-token');
   assert.deepEqual(calls.filter(c=>c.method==='DELETE').map(c=>c.url.split('/').at(-1)),['old']);
   assert.deepEqual([...bot.refreshIds],[1]);
+ }finally{bot.stop();}
+});
+
+
+test('Announcement channels remain supported for startup, posting and edits',async()=>{
+ const domain=new Domain(initialState()),writes=[];
+ const order=domain.createRequest({clan_id:1,lines:[{item:'Barrel',quantity:1}],mode:'pickup',market:'Test'}, {id:member.user.id,name:'Member',member:true});
+ class Socket{close(){}}
+ const store={settings:async()=>settings,orders:async()=>domain.orders(),markSynced:(...args)=>domain.markSynced(...args),markSyncError:(...args)=>domain.markSyncError(...args)};
+ const bot=new DiscordBot(store,{Socket,fetcher:async(url,options)=>{
+  if(url.endsWith('/oauth2/applications/@me'))return Response.json({id:'111111111111111111'});
+  if(url.endsWith('/commands'))return Response.json([]);
+  if(url.endsWith('/gateway/bot'))return Response.json({url:'wss://gateway.example.test'});
+  if(options.method==='GET')return Response.json({id:settings.channelId,guild_id:settings.guildId,type:5});
+  writes.push(options.method);return Response.json({id:'121212121212121212'});
+ }});
+ try{
+  await bot.start('fixture-token');bot.state='verbunden';await bot.sync();
+  domain.transition(order.id,'accept',{id:member.user.id,name:'Member',canClaim:true});await bot.sync();
+  assert.deepEqual(writes,['POST','PATCH']);assert.equal(domain.order(order.id).synced_version,2);
  }finally{bot.stop();}
 });
