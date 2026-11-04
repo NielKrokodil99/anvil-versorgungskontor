@@ -4,6 +4,8 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-11-04
+
 ### Fixed
 
 - Fix Discord OAuth account creation on Docker/SQLite by disabling incompatible async Better Auth transactions for the synchronous better-sqlite3 driver. PostgreSQL retains async auth transactions; SQLite migration transactions are unchanged.
