@@ -13,9 +13,10 @@ export function testEnv(overrides = {}) {
   };
 }
 export function discordFixture(env) {
-  const state = { roles: env.DISCORD_ALLOWED_ROLE_IDS.split(','), status: 200, pending: false };
+  const state = { roles: env.DISCORD_ALLOWED_ROLE_IDS.split(','), status: 200, pending: false, membershipChecks: 0 };
   const members = new Map();
   const fetcher = async (url, options) => {
+    state.membershipChecks++;
     const custom = members.get(options.headers.Authorization?.replace('Bearer ', ''));
     if (custom && url === `https://discord.com/api/v10/users/@me/guilds/${env.DISCORD_GUILD_ID}/member`) return Response.json({ user: { id: custom.id }, roles: custom.roles, pending: custom.pending || false });
     if (url === `https://discord.com/api/v10/users/@me/guilds/${env.DISCORD_GUILD_ID}/member` && options.headers.Authorization === 'Bearer test-denied-access-token') {

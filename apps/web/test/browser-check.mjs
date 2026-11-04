@@ -1,4 +1,5 @@
 import { checkUpdates, checkVersionLayout } from './update-browser-check.mjs';
+import { checkStartup } from './startup-browser.mjs';
 import { checkRequesters } from './requester-browser.mjs';
 import { checkDeniedAccess } from './denied-access-browser.mjs';
 import assert from 'node:assert/strict';
@@ -114,6 +115,7 @@ try {
     }
     await context.close();
   }
+  await checkStartup(browser, base, audit);
   await checkVersionLayout(browser, base, audit);
   await checkUpdates(browser, base, audit);
   await checkDeniedAccess(browser, base, audit);

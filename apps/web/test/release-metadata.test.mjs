@@ -40,3 +40,16 @@ test('version endpoint exposes only release metadata without calling auth or sto
   assert.deepEqual(await response.json(), release);
   assert.deepEqual(releaseMetadata(), release);
 });
+
+
+test('anonymous startup needs no domain storage and exposes no private state', async()=>{
+ const unavailable=()=>{throw Error('Unexpected private access');};
+ const handler=createApplication({env:{},store:{read:unavailable,initialize:unavailable},getAuth:unavailable});
+ const response=await handler(new Request('http://localhost/api/bootstrap'));
+ assert.equal(response.status,200);
+ const data=await response.json();
+ assert.deepEqual(data.access,{authenticated:false,admin:false,requester:false,canClaim:false});
+ assert.deepEqual(data.state.orders,[]);assert.deepEqual(data.state.clans,[]);
+ assert.equal(Object.hasOwn(data.state,'settings'),false);
+ assert.ok(data.state.catalog.length);
+});

@@ -21,6 +21,17 @@ export async function contract(runtime, env, fixture) {
   assert.equal((await anon({ Cookie: 'better-auth.session_token=forged' })).status, 401);
   assert.deepEqual(await (await call('/session')).json(), { authenticated: true, admin: true, requester: true, canClaim: true });
   assert.equal((await call('/auth/get-access-token', 'POST', { providerId: 'discord' })).status, 404);
+  const beforeBootstrap=fixture.state.membershipChecks;
+  const bootstrapResponse=await call('/bootstrap');
+  assert.equal(bootstrapResponse.headers.get('cache-control'),'no-store');
+  const bootstrap=await bootstrapResponse.json();
+  assert.equal(fixture.state.membershipChecks-beforeBootstrap,1,'Bootstrap performs one fresh Discord check');
+  assert.equal(bootstrap.access.admin,true);
+  assert.ok(bootstrap.state.settings && bootstrap.state.catalog.length);
+  const compact=await (await call('/bootstrap?catalog=0')).json();
+  assert.equal(Object.hasOwn(compact.state,'catalog'),false);
+  assert.equal(Object.hasOwn(compact.state,'recipes'),false);
+  assert.equal(compact.access.admin,true);
   const ctx = await runtime.auth.$context;
   const [account] = await runtime.auth.api.listUserAccounts({ headers: new Headers({ Cookie: cookie }) });
   await ctx.internalAdapter.updateAccount(account.id, { accessTokenExpiresAt: new Date(0) });
@@ -28,6 +39,8 @@ export async function contract(runtime, env, fixture) {
   await ctx.internalAdapter.updateAccount(account.id, { accessTokenExpiresAt: new Date(Date.now() + 3_600_000) });
   assert.equal((await call('/orders', 'POST', { notes: 'x'.repeat(100_001) })).status, 413);
   fixture.state.roles = [];
+  const revoked=await (await call('/bootstrap?catalog=0')).json();
+  assert.equal(revoked.access.admin,false);assert.deepEqual(revoked.state.orders,[]);assert.equal(Object.hasOwn(revoked.state,'settings'),false);
   assert.equal((await call('/state')).status, 403, 'Role revocation applies to the very next request');
   fixture.state.roles = env.DISCORD_ALLOWED_ROLE_IDS.split(',');
   fixture.state.pending = true;

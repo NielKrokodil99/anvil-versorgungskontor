@@ -18,7 +18,6 @@ app=app.replace("state.discord.state!=='verbunden'","!state.discord.live||state.
 app=app.replace('Verbinde den Auftragskanal und schalte Partnerclans frei. Lokale Aufträge kannst du schon jetzt anlegen.','Richte deinen Discord-Testkanal ein und probiere einen Testauftrag aus. Dein privates Auftragsbuch ist bereit.');
 app=app.replace('Alles für euren nächsten Zug.','Handwerk für euren Feldzug.').replace('Gemeinsam mehr bewegen.','Euer Bund. Eure Verbündeten.').replace('Termin, Qualität, Fraktion, Route oder Verkaufswünsche','Pagan-Ausrüstung, Qualität, Termin, Route oder Verkaufswünsche');
 write('./public/app.js',app);write('./public/style.css',read('./ui/base-style.css')+'\n'+read('./ui/pagan-theme.css'));
-app=app.replace("catch{showLogin();$('#login-error').textContent='Das Kontor ist nicht erreichbar. Bitte das Programm neu starten.';}",`catch(error){console.error('Kontor konnte nicht geladen werden.',error);$('#shell').classList.add('hidden');$('#login').classList.remove('hidden');$('#login-form').innerHTML='<h1>Dein Kontor lädt noch.</h1><p>Die Verbindung zum Auftragsbuch konnte gerade nicht hergestellt werden.</p><a class="export-link" href="/">Erneut öffnen →</a>';}`);
 app=app.replaceAll("toLocaleString('de-DE')","toLocaleString(locale())").replaceAll("toLocaleString('de-DE',","toLocaleString(locale(),").replaceAll("toLocaleDateString('de-DE',","toLocaleDateString(locale(),");
 app=app.replaceAll('state.catalog','localCatalog()');
 app=app.replace("const item=id=>", "const localCatalog=()=>state.catalog.map(i=>({...i,name:language==='en'?i.id:i.name}));\nconst item=id=>");
@@ -37,15 +36,19 @@ app=app.replace("page!=='settings'","page!=='settings'&&page!=='planner'");
 app=app.replace('function modal(',read('./ui/planner/host.js')+'\nfunction modal(');
 // Public visitors can plan and browse; the existing API still authorizes administration.
 app=app.replace("if(r.status===401&&path!=='/login')showLogin();",'');
-app=app.replace("state=await api('/state');","access=await api('/session');state=access.admin?await api('/state'):access.requester?{...await api('/requests'),discord:{state:'nicht eingerichtet',configured:false}}:{...await api('/catalog'),orders:[],clans:[],discord:{state:'nicht eingerichtet',configured:false}};");
+app=app.replace("state=await api('/state');","const payload=await api(state?.catalog?'/bootstrap?catalog=0':'/bootstrap','GET',undefined,{signal:AbortSignal.timeout(15000)});const previous=access;access=payload.access;state={catalog:state?.catalog,recipes:state?.recipes,...payload.state};if(previous.admin!==access.admin||previous.requester!==access.requester){$('#modal').close();render=true;}");
 app=app.replace('if(render)renderPage();else if(page===\'settings\')updateConnectionStatus();',"updateAccessChrome();if(render)renderPage();else if(access.admin&&page==='settings')updateConnectionStatus();");
 app=app.replace('function renderPage(){if(!state)return;',"function renderPage(){if(!state)return;updateAccessChrome();");
 app=app.replace('({orders:renderOrders,',"if(!access.admin&&!['catalog','planner'].includes(page)){if(access.requester)renderRequests();else renderVisitor();return;}({orders:renderOrders,");
 app=app.replace('function newOrder(selected){',"function newOrder(selected){if(!access.requester){visitorOrder();return;}");
 app=app.replace('>Artikel bestellen →</button>',">${t(access.requester?'Artikel bestellen':'Anfragen auf der Website')} →</button>");
 app=app.replace("case'new-order':", "case'login':await showLogin();break;case'new-order':");
-app=app.replace('if(!state||polling)return;',"if(!state||!access.authenticated||document.hidden||polling)return;");
-app=app.replace("if(session.authenticated){page=pageNames[location.hash.slice(1)]?location.hash.slice(1):'orders';await refresh();}else showLogin();", "access=session;page=pageNames[location.hash.slice(1)]?location.hash.slice(1):'orders';await refresh();showAccessDenied();");
+app=app.replace('if(!state||polling)return;',"if(!state||!access.authenticated||document.hidden||polling||refreshing)return;");
+const bootStart=app.indexOf("try{const session=await api('/session');");
+if(bootStart<0)throw Error('Startup entrypoint missing');
+app=app.slice(0,bootStart)+read('./ui/startup.js');
+// Serialize refreshes so background polling cannot race a user-triggered update.
+app=app.replace('async function refresh(render=true){','let refreshing=null;\nasync function refresh(render=true){while(refreshing)await refreshing.catch(()=>{});const operation=refreshData(render);refreshing=operation;try{return await operation;}finally{if(refreshing===operation)refreshing=null;}}\nasync function refreshData(render=true){');
 app=app.replace('function modal(',()=>read('./ui/visitors.js')+'\nfunction modal(');
 app=app.replace('function localizeChrome(){','function localizeChrome(){if(state)updateAccessChrome();');
 app=app.replace("if(state){$('#breadcrumb')", "if(access.admin&&state){$('#breadcrumb')");
