@@ -15,6 +15,11 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 - **Upgrade notes:** no environment, database or secret changes are required. The map images (about 8 MB of WebP tiles and overlays) are part of the repository and the container image. Node serves only `/map/index.html`, tiles and overlays matching a strict pattern; Cloudflare `_headers` revalidates `/map/*`. The map frame stores its filter state in the visitor's browser only. Rollback: deploy the previous release; no data migration is involved.
 
+### Maintenance
+
+- Consolidate compatible Dependabot updates, align React's client/server packages, refresh pinned CI actions, and migrate the D1 test fixture to Miniflare 5.
+- Group related patch/minor dependency updates, keep Node type definitions on Node 24, and reject incompatible peer dependencies during installation. ESLint 10 and TypeScript 7 remain deferred until the lint stack supports them.
+
 ## [0.4.1] - 2026-11-04
 
 ### Fixed
