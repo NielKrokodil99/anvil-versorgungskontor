@@ -4,6 +4,10 @@ Die Gestaltung ist auf die **Pagans (Heiden)** abgestimmt: ein eigenes Langschif
 
 Die Website ist zunächst nur für die Kontorleitung freigegeben. Der Zugang erfolgt über die Anmeldung des Hostingdienstes mit dem eigenen ChatGPT-Konto. Aufträge, Partnerclans und Einstellungen werden gemeinsam in der Online-Datenbank gespeichert, nicht im Browser.
 
+## Sprache
+
+Oben in der Website lässt sich zwischen **DE** und **EN** wechseln. Die Auswahl wird als lokale Anzeigeeinstellung gespeichert. Englisch umfasst Navigation, Auftragsbuch, Bestellformulare, Waren und Rezepte, Partnerverwaltung und Discord-Einrichtung. Englische Artikelnamen verwenden die Spielbezeichnungen; Artikel-IDs und Datenwerte bleiben unverändert. Eigene Clan-Namen, Bestellhinweise und sonstige gespeicherte Eingaben werden nicht übersetzt. Nicht gespeicherte Eingaben in der Einrichtung bleiben beim Sprachwechsel erhalten. Discord-Slash-Befehle behalten ihre bestehenden Namen.
+
 ## Den Discord-Bot im eigenen Kanal testen
 
 1. Auf der Website **Discord & Einrichtung** öffnen.

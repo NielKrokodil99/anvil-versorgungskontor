@@ -17,3 +17,7 @@ Der vollständige Quellcode liegt im Ordner [website](website). Die deutsche Ein
 5. Im Discord-Testkanal **/testauftrag** verwenden.
 
 Die Website und der Bot teilen sich das Online-Auftragsbuch. Der Bot muss für Discord laufen. Bot-Token, persönliche Bot-Pakete und Auftragsdaten gehören nicht in dieses Repository.
+
+## Sprache
+
+Die Website bietet **DE / EN** mit gespeicherter Sprachauswahl. Eigene Namen und Bestelltexte bleiben unverändert.

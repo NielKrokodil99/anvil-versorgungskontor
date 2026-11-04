@@ -1,4 +1,5 @@
 import {readFileSync,writeFileSync} from 'node:fs';
+import {localizeSource} from './scripts/localize-source.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8'),write=(p,s)=>writeFileSync(new URL(p,import.meta.url),s);
 let markup=read('./ui/base-index.html').split('<body>')[1].split('</body>')[0];markup=markup.replace('Lokales Kontor · Daten auf deinem Rechner','Privates Kontor · gemeinsam online gespeichert').replace('Verwaltung · Abmelden ↗','Privater Zugang · Abmelden ↗');write('./lib/shell-markup.json',JSON.stringify(markup));
 let app=read('./ui/base-app.js');
@@ -12,6 +13,20 @@ app=app.replace("state.discord.state!=='verbunden'","!state.discord.live||state.
 app=app.replace('Verbinde den Auftragskanal und schalte Partnerclans frei. Lokale Aufträge kannst du schon jetzt anlegen.','Richte deinen Discord-Testkanal ein und probiere einen Testauftrag aus. Dein privates Auftragsbuch ist bereit.');
 app=app.replace('Alles für euren nächsten Zug.','Handwerk für euren Feldzug.').replace('Gemeinsam mehr bewegen.','Euer Bund. Eure Verbündeten.').replace('Termin, Qualität, Fraktion, Route oder Verkaufswünsche','Pagan-Ausrüstung, Qualität, Termin, Route oder Verkaufswünsche');
 write('./public/app.js',app);write('./public/style.css',read('./ui/base-style.css')+'\n'+read('./ui/pagan-theme.css'));
-app=app.replace("catch{showLogin();$('#login-error').textContent='Das Kontor ist nicht erreichbar. Bitte das Programm neu starten.';}",`catch{$('#shell').classList.add('hidden');$('#login').classList.remove('hidden');$('#login-form').innerHTML='<h1>Dein Kontor lädt noch.</h1><p>Die Verbindung zum Auftragsbuch konnte gerade nicht hergestellt werden.</p><a class="export-link" href="/">Erneut öffnen →</a>';}`);write('./public/app.js',app);
+app=app.replace("catch{showLogin();$('#login-error').textContent='Das Kontor ist nicht erreichbar. Bitte das Programm neu starten.';}",`catch{$('#shell').classList.add('hidden');$('#login').classList.remove('hidden');$('#login-form').innerHTML='<h1>Dein Kontor lädt noch.</h1><p>Die Verbindung zum Auftragsbuch konnte gerade nicht hergestellt werden.</p><a class="export-link" href="/">Erneut öffnen →</a>';}`);
+app=app.replaceAll("toLocaleString('de-DE')","toLocaleString(locale())").replaceAll("toLocaleString('de-DE',","toLocaleString(locale(),").replaceAll("toLocaleDateString('de-DE',","toLocaleDateString(locale(),");
+app=app.replaceAll('state.catalog','localCatalog()');
+app=app.replace("const item=id=>", "const localCatalog=()=>state.catalog.map(i=>({...i,name:language==='en'?i.id:i.name}));\nconst item=id=>");
+app=app.replace("const item=id=>", "const quantityLabel=(n,de,one,many)=>language==='de'?de:n===1?one:many;\nconst item=id=>");
+app=app.replace('${items.length} Artikel',"${num(items.length)} ${quantityLabel(items.length,'Artikel','item','items')}");
+app=app.replace('${num(r.output)} Stück pro Durchgang',"${num(r.output)} ${quantityLabel(r.output,'Stück','item','items')} ${t('pro Durchgang')}");
+app=app.replace('${num(batches)} Durchgänge',"${num(batches)} ${quantityLabel(batches,'Durchgänge','batch','batches')}").replace('${num(batches*r.output)} Stück (',"${num(batches*r.output)} ${quantityLabel(batches*r.output,'Stück','item','items')} (").replace('${num(batches*r.output-quantity)} Stück Überschuss',"${num(batches*r.output-quantity)} ${quantityLabel(batches*r.output-quantity,'Stück Überschuss','extra item','extra items')}");
+for(const expression of ['state.statuses[o.status]','state.modes[o.mode]','i.category','v','e.action','m.reason','plan.note','r.note','d.state'])app=app.replaceAll(`esc(${expression})`,`esc(t(${expression}))`);
+app=app.replaceAll('>${esc(c)}</option>',' value="${esc(c)}">${esc(t(c))}</option>').replaceAll('label="${esc(c)}"','label="${esc(t(c))}"');
+app=app.replaceAll('.textContent=pageNames[page]','.textContent=t(pageNames[page])').replaceAll('.textContent=message;','.textContent=t(message);').replaceAll('.textContent=error.message','.textContent=t(error.message)').replaceAll('.textContent=e.message','.textContent=t(e.message)').replaceAll('.textContent=d.state+', '.textContent=t(d.state)+');
+app=app.replace("$('#side-status').textContent=state.discord.state==='verbunden'?'Discord verbunden':'Discord '+(state.discord.configured?'getrennt':'einrichten');", "$('#side-status').textContent=state.discord.state==='verbunden'?t('Discord verbunden'):state.discord.configured?t('Discord getrennt'):t('Discord einrichten');");
+app=app.replace('try{const session=await api(\'/session\');',read('./ui/i18n-controls.js')+"\ntry{const session=await api('/session');");
+write('./public/app.js',localizeSource(app));
+write('./public/i18n.js','const translations='+read('./ui/en.json')+';\n'+read('./ui/i18n-runtime.mjs'));
 const domain=read('./lib/domain.mjs').split('\n').filter(l=>l.startsWith('export class AppError')||l.startsWith('export const statuses=')||l.startsWith('export const modes=')).join('\n');
 const files={'bridge.mjs':read('./bot/bridge.mjs'),'discord.mjs':read('./bot/discord.mjs'),'catalog.mjs':read('./lib/catalog.mjs'),'store.mjs':domain,'Start-Bot.cmd':read('./bot/Start-Bot.cmd'),'ANLEITUNG.txt':read('./bot/ANLEITUNG.txt')};write('./lib/bot-bundle.json',JSON.stringify(files));console.log('Website und Bot-Paket vorbereitet (ohne Zugangsdaten im Quellcode).');
