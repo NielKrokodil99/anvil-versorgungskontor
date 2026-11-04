@@ -1,6 +1,6 @@
-import {installUpdateNotice} from '/update-notice.js?v=ca98b13a4b19ef4a3c78';
-const APP_RELEASE={"version":"0.4.0","buildId":"ca98b13a4b19ef4a3c78"};
-import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=ca98b13a4b19ef4a3c78';
+import {installUpdateNotice} from '/update-notice.js?v=118ec093a4de488eede5';
+const APP_RELEASE={"version":"0.4.1","buildId":"118ec093a4de488eede5"};
+import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=118ec093a4de488eede5';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Number(n).toLocaleString(locale());
@@ -14,11 +14,32 @@ const item = id => localCatalog().find(i => i.id === id);
 const code = o => ui `AE-${String(o.id).padStart(4, '0')}`;
 const badge = o => ui `<span class="status ${esc(o.status)}"><span class="dot"></span>${esc(t(state.statuses[o.status]))}</span>`;
 function toast(message, error = false) { clearTimeout(toastTimer); $('#toast').textContent = t(message); $('#toast').className = ui `toast${error ? ' error-toast' : ''}`; toastTimer = setTimeout(() => $('#toast').classList.add('hidden'), 6000); }
-async function api(path, method = 'GET', data) { const r = await fetch(ui `/api${path}`, { method, headers: data ? { 'Content-Type': 'application/json' } : {}, body: data ? JSON.stringify(data) : undefined }); const result = await r.json(); if (!r.ok) {
-    throw Error(result.error || uiText("Aktion fehlgeschlagen."));
-} return result; }
+async function api(path, method = 'GET', data, options = {}) {
+    const r = await fetch(ui `/api${path}`, { method, headers: data ? { 'Content-Type': 'application/json' } : {}, body: data ? JSON.stringify(data) : undefined, ...options });
+    const result = await r.json().catch(() => null);
+    if (!r.ok || !result) {
+        const error = Error(result?.error || uiText("Die Verbindung zum Kontor ist gerade nicht verf\u00FCgbar."));
+        error.status = r.ok ? 502 : r.status;
+        const retry = r.headers.get('retry-after');
+        error.retryAfter = retry ? (Number.isFinite(Number(retry)) ? Number(retry) * 1000 : Date.parse(retry) - Date.now()) : 0;
+        throw error;
+    }
+    return result;
+}
 async function showLogin() { const result = await api('/auth/sign-in/social', 'POST', { provider: 'discord', callbackURL: '/' }); location.assign(result.url); }
-async function refresh(render = true) { access = await api('/session'); state = access.admin ? await api('/state') : access.requester ? { ...await api('/requests'), discord: { state: 'nicht eingerichtet', configured: false } } : { ...await api('/catalog'), orders: [], clans: [], discord: { state: 'nicht eingerichtet', configured: false } }; $('#shell').classList.remove('hidden'); $('#login').classList.add('hidden'); $('#side-status').textContent = state.discord.state === 'verbunden' ? t('Discord verbunden') : state.discord.configured ? t('Discord getrennt') : t('Discord einrichten'); $('#side-dot').className = 'dot' + (state.discord.state === 'verbunden' ? ' green' : ''); $('#nav-count').textContent = state.orders.filter(o => !['completed', 'cancelled'].includes(o.status)).length; $('#today').textContent = new Date().toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }); updateAccessChrome(); if (render)
+let refreshing = null;
+async function refresh(render = true) { while (refreshing)
+    await refreshing.catch(() => { }); const operation = refreshData(render); refreshing = operation; try {
+    return await operation;
+}
+finally {
+    if (refreshing === operation)
+        refreshing = null;
+} }
+async function refreshData(render = true) { const payload = await api(state?.catalog ? '/bootstrap?catalog=0' : '/bootstrap', 'GET', undefined, { signal: AbortSignal.timeout(15000) }); const previous = access; access = payload.access; state = { catalog: state?.catalog, recipes: state?.recipes, ...payload.state }; if (previous.admin !== access.admin || previous.requester !== access.requester) {
+    $('#modal').close();
+    render = true;
+} $('#shell').classList.remove('hidden'); $('#login').classList.add('hidden'); $('#side-status').textContent = state.discord.state === 'verbunden' ? t('Discord verbunden') : state.discord.configured ? t('Discord getrennt') : t('Discord einrichten'); $('#side-dot').className = 'dot' + (state.discord.state === 'verbunden' ? ' green' : ''); $('#nav-count').textContent = state.orders.filter(o => !['completed', 'cancelled'].includes(o.status)).length; $('#today').textContent = new Date().toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }); updateAccessChrome(); if (render)
     renderPage();
 else if (access.admin && page === 'settings')
     updateConnectionStatus(); }
@@ -356,7 +377,7 @@ document.addEventListener('submit', async (e) => {
         submit.disabled = false;
     }
 });
-setInterval(async () => { if (!state || !access.authenticated || document.hidden || polling)
+setInterval(async () => { if (!state || !access.authenticated || document.hidden || polling || refreshing)
     return; polling = true; try {
     const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName);
     await refresh(!$('#modal').open && !typing && page !== 'settings' && page !== 'planner');
@@ -416,19 +437,69 @@ document.addEventListener('click', event => {
     }
 });
 localizeChrome();
-try {
-    const session = await api('/session');
-    access = session;
-    page = pageNames[location.hash.slice(1)] ? location.hash.slice(1) : 'orders';
-    await refresh();
-    showAccessDenied();
+let startupTimer, startupBusy = false, startupDone = false, startupStopped = false, startupAttempts = 0, startupNext = 0;
+function startupMessage(message) { $('#startup-message').textContent = t(message); }
+function scheduleStartup() {
+    clearTimeout(startupTimer);
+    if (startupDone || startupStopped || startupBusy)
+        return;
+    if (!navigator.onLine) {
+        startupMessage(uiText("Du bist offline. Sobald die Verbindung zur\u00FCck ist, geht es automatisch weiter."));
+        return;
+    }
+    if (document.hidden)
+        return;
+    startupTimer = setTimeout(startKontor, Math.max(0, startupNext - Date.now()));
 }
-catch (error) {
-    console.error('Kontor konnte nicht geladen werden.', error);
-    $('#shell').classList.add('hidden');
-    $('#login').classList.remove('hidden');
-    $('#login-form').innerHTML = uiText("<h1>Dein Kontor l\u00E4dt noch.</h1><p>Die Verbindung zum Auftragsbuch konnte gerade nicht hergestellt werden.</p><a class=\"export-link\" href=\"/\">Erneut \u00F6ffnen \u2192</a>");
+async function startKontor() {
+    if (startupDone || startupStopped || startupBusy)
+        return;
+    if (!navigator.onLine || document.hidden) {
+        scheduleStartup();
+        return;
+    }
+    startupBusy = true;
+    startupMessage(startupAttempts ? uiText("Die Verbindung wird erneut hergestellt \u2026") : uiText("Verbindung wird hergestellt \u2026"));
+    try {
+        page = pageNames[location.hash.slice(1)] ? location.hash.slice(1) : 'orders';
+        await refresh();
+        startupDone = true;
+        clearTimeout(startupTimer);
+        showAccessDenied();
+    }
+    catch (error) {
+        if (error.status === 401 || error.status === 403) {
+            startupStopped = true;
+            $('#login-form').dataset.stopped = 'true';
+            startupMessage(uiText("Deine Anmeldung ist abgelaufen. Bitte melde dich erneut mit Discord an."));
+            $('#startup-signin').classList.remove('hidden');
+        }
+        else if (error.status && error.status < 500 && ![408, 429].includes(error.status)) {
+            startupStopped = true;
+            $('#login-form').dataset.stopped = 'true';
+            startupMessage(uiText("Das Kontor konnte nicht geladen werden. Bitte informiere die Kontorleitung."));
+        }
+        else {
+            startupAttempts++;
+            const delay = Math.min(1000 * 2 ** Math.min(startupAttempts - 1, 5), 30000) + Math.floor(Math.random() * 250);
+            startupNext = Date.now() + Math.max(delay, Number.isFinite(error.retryAfter) ? Math.max(0, Math.min(error.retryAfter, 2147480000)) : 0);
+            startupMessage(uiText("Die Verbindung dauert l\u00E4nger. Wir versuchen es automatisch erneut \u2026"));
+        }
+    }
+    finally {
+        startupBusy = false;
+        if (!startupDone && !startupStopped)
+            scheduleStartup();
+    }
 }
+window.addEventListener('online', () => { if (!startupAttempts)
+    startupNext = 0; scheduleStartup(); });
+window.addEventListener('offline', () => { if (!startupDone && !startupStopped) {
+    clearTimeout(startupTimer);
+    startupMessage(uiText("Du bist offline. Sobald die Verbindung zur\u00FCck ist, geht es automatisch weiter."));
+} });
+document.addEventListener('visibilitychange', scheduleStartup);
+void startKontor();
 window.addEventListener('hashchange', () => navigate(location.hash.slice(1)));
 
 installUpdateNotice(APP_RELEASE);

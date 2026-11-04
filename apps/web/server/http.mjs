@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
@@ -7,7 +8,7 @@ import markup from '../lib/shell-markup.json' with { type: 'json' };
 
 const publicRoot = fileURLToPath(new URL('../public/', import.meta.url));
 const types = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.html': 'text/html; charset=utf-8' };
-const shell = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pagans · Kontor der Heiden</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css?v=${release.buildId}"></head><body>${markup}<script type="module" src="/app.js?v=${release.buildId}"></script></body></html>`;
+const shell = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pagans · Kontor der Heiden</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css?v=${release.buildId}"><link rel="modulepreload" href="/app.js?v=${release.buildId}"><link rel="modulepreload" href="/i18n.js?v=${release.buildId}"><link rel="modulepreload" href="/update-notice.js?v=${release.buildId}"></head><body>${markup}<script type="module" src="/app.js?v=${release.buildId}"></script></body></html>`;
 
 export function createHttpServer(runtime, env) {
   return createServer(async (incoming, outgoing) => {
@@ -41,7 +42,13 @@ export function createHttpServer(runtime, env) {
         if (!allowed || !filename.startsWith(publicRoot + (publicRoot.endsWith(sep) ? '' : sep))) response = new Response('Not found', { status: 404 });
         else {
           const body = await readFile(filename).catch(() => null);
-          response = body ? new Response(body, { headers: { 'Content-Type': types[extname(filename)], 'Cache-Control': 'no-cache' } }) : new Response('Not found', { status: 404 });
+          if(!body)response=new Response('Not found',{status:404});
+          else {
+            const etag=`"${createHash('sha256').update(body).digest('hex')}"`;
+            const validators=String(incoming.headers['if-none-match']||'').split(',').map(value=>value.trim().replace(/^W\//,''));
+            const unchanged=validators.includes(etag)||validators.includes('*');
+            response=new Response(unchanged?null:body,{status:unchanged?304:200,headers:{'Content-Type':types[extname(filename)],'Cache-Control':'no-cache','ETag':etag}});
+          }
         }
       }
       outgoing.statusCode = response.status;

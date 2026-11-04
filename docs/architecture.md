@@ -29,6 +29,14 @@ The API delegates business rules to `lib/domain.mjs`. The shared persistence lay
 
 Public visitors can browse the catalog and planner. Administration uses Better Auth Discord sessions and a fresh guild-membership/role check on every protected request. Kontor roles grant administration; Member roles grant website requests and Discord claiming; active clan roles grant website requests only. Requester snapshots expose only their own orders and eligible clans. Sites headers and first-login owner claims grant nothing. OAuth tokens are encrypted server-side and token-management endpoints are not publicly routed. The gateway bot uses a separate application bridge key and uses the same Member/Kontor policy, fresh Discord membership and a message-bound claim/finish bridge. The planner stores its plan in browser local storage and exchanges a bounded state with a sandboxed iframe.
 
+## Startup and refresh
+
+The shell contains a loading indicator before JavaScript arrives. `GET /api/bootstrap` returns the current access flags and the appropriate public, own-request, or admin snapshot together, using one fresh Discord membership check for signed-in users. Anonymous bootstrap does not read domain storage. Responses remain `no-store`; permissions and private data are never cached in the browser. Subsequent refreshes use `?catalog=0` and retain only the unchanged public catalog/recipes in page memory. The deployed-build notice prompts a reload when those assets change.
+
+Startup retries transient network/server failures with a 15-second request deadline and exponential backoff from about one to thirty seconds, honoring longer `Retry-After` values. Retries pause offline or in hidden tabs and resume automatically. Expired authorization asks for sign-in; other permanent client errors stop with an explanatory message. Recovery fetches data without navigating or clearing plans, preferences, or cookies. User-triggered refreshes are serialized, and polling skips an active refresh. Mutations are not automatically retried.
+
+Both shells preload the application modules. Node static files use content ETags with `no-cache` revalidation, returning 304 when unchanged; HTML and API responses remain `no-store`. This reduces redundant requests and transfer size without relaxing authorization. It is not a measured production latency guarantee.
+
 ## Boundaries to improve
 
 - Normalize domain data and add verified cross-provider import/export tooling.

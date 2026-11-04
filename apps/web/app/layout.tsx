@@ -18,7 +18,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="de">
-      <head><link rel="stylesheet" href={`/style.css?v=${release.buildId}`} /></head>
+      <head>
+        <link rel="stylesheet" href={`/style.css?v=${release.buildId}`} />
+        <link rel="modulepreload" href={`/app.js?v=${release.buildId}`} />
+        <link rel="modulepreload" href={`/i18n.js?v=${release.buildId}`} />
+        <link rel="modulepreload" href={`/update-notice.js?v=${release.buildId}`} />
+      </head>
       <body>{children}</body>
     </html>
   );

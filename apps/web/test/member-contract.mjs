@@ -34,6 +34,10 @@ export async function memberContract(runtime, env, fixture, admin) {
   const partnerOrder = await partnerCreated.json();
   const own = await (await call(member,'/requests')).json();
   assert.deepEqual(own.orders.map(o=>o.id),[order.id]);
+  const bootstrap=await (await call(member,'/bootstrap')).json();
+  assert.deepEqual(bootstrap.state.orders,own.orders);
+  assert.equal(bootstrap.access.admin,false);assert.equal(bootstrap.access.requester,true);
+  assert.equal(Object.hasOwn(bootstrap.state,'settings'),false);
   for(const key of ['settings','discord','owner','encryptedToken']) assert.equal(Object.hasOwn(own,key),false);
   for(const key of ['buyer_id','assignee_id','discord_channel_id','discord_message_id','discord_error']) assert.equal(Object.hasOwn(own.orders[0],key),false);
   assert.equal(Object.hasOwn(own.clans[0],'role_id'),false);

@@ -68,24 +68,31 @@ return async function route(req){
   let access={authenticated:false,admin:false,actor:null};
   // Missing deployment configuration never enables a fallback identity.
   if(env.BETTER_AUTH_SECRET)access=await identity(getAuth(),env,req,fetcher);
-  const {state:accessState}=await readState();
-  const requester=new Domain(accessState).canRequest(access.actor);
-  if(path==='/session'&&method==='GET')return json({authenticated:access.authenticated,admin:access.admin,requester,canClaim:!!access.actor?.canClaim});
+  const accessState=access.actor?(await readState()).state:null;
+  const domain=accessState?new Domain(accessState):null;
+  const requester=domain?.canRequest(access.actor)||false;
+  const session={authenticated:access.authenticated,admin:access.admin,requester,canClaim:!!access.actor?.canClaim};
+  if(path==='/session'&&method==='GET')return json(session);
+  if(path==='/bootstrap'&&method==='GET'){
+   const snapshot=access.admin?domain.snapshot():requester?domain.requesterSnapshot(access.actor):{orders:[],clans:[],catalog,recipes};
+   if(url.searchParams.get('catalog')==='0'){delete snapshot.catalog;delete snapshot.recipes;}
+   return json({access:session,state:{discord:{state:'nicht eingerichtet',configured:false},...snapshot}});
+  }
   if(!access.authenticated)throw new AppError('Bitte mit deinem Discord-Konto anmelden.',401);
-  if(path==='/requests'&&method==='GET')return json(new Domain(accessState).requesterSnapshot(access.actor));
+  if(path==='/requests'&&method==='GET'){if(!requester)throw new AppError('Deine Discord-Rollen sind nicht für Anfragen freigegeben.',403);return json(domain.requesterSnapshot(access.actor));}
   if(path==='/requests'&&method==='POST'){
    const data=await body(req);return json(await mutate(d=>d.requestView(d.createRequest(data,access.actor))),201);
   }
   const requestPlan=/^\/requests\/(\d+)\/plan$/.exec(path);
   if(requestPlan&&method==='GET'){
-   const domain=new Domain(accessState),order=domain.order(Number(requestPlan[1]));
+   const order=domain?.order(Number(requestPlan[1]));
    if(!requester||!order||order.buyer_id!==access.actor?.id)throw new AppError('Anfrage nicht gefunden.',404);
    return json(domain.plan(order.id));
   }
   if(!access.admin)throw new AppError('Deine Discord-Rollen sind nicht für dieses Kontor freigegeben.',403);
   const actor=access.actor;
   
-  if(path==='/state'&&method==='GET'){const {state}=await readState();return json(new Domain(state).snapshot());}
+  if(path==='/state'&&method==='GET')return json(domain.snapshot());
   if(path==='/orders'&&method==='POST'){const data=await body(req);return json(await mutate(d=>d.createOrder(data,actor)),201);}
   let match=/^\/orders\/(\d+)\/action$/.exec(path);if(match&&method==='POST'){const data=await body(req);return json(await mutate(d=>d.transition(Number(match[1]),data.action,actor)));}
   match=/^\/orders\/(\d+)\/plan$/.exec(path);if(match&&method==='GET'){const {state}=await readState();return json(new Domain(state).plan(Number(match[1])));}

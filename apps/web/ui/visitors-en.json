@@ -71,5 +71,14 @@
  "Der Bot muss denselben Community-Server wie die Anmeldung verwenden.": "The bot must use the same community server as sign-in.",
  "Nur Mitglieder können Aufträge annehmen.": "Only members can claim requests.",
  "Als erledigt markieren": "Mark as finished",
- "Anfragen": "Requests"
+ "Anfragen": "Requests",
+ "Dein Kontor wird geladen.": "Loading your supply hall.",
+ "Verbindung wird hergestellt …": "Connecting to your supply hall …",
+ "Die Verbindung wird erneut hergestellt …": "Reconnecting to your supply hall …",
+ "Die Verbindung dauert länger. Wir versuchen es automatisch erneut …": "The connection is taking longer. We will retry automatically …",
+ "Du bist offline. Sobald die Verbindung zurück ist, geht es automatisch weiter.": "You are offline. Loading will resume automatically when you reconnect.",
+ "Deine Anmeldung ist abgelaufen. Bitte melde dich erneut mit Discord an.": "Your sign-in has expired. Please sign in with Discord again.",
+ "Das Kontor konnte nicht geladen werden. Bitte informiere die Kontorleitung.": "Unable to load the supply hall. Please contact a supply manager.",
+ "Die Verbindung zum Kontor ist gerade nicht verfügbar.": "The connection to the supply hall is currently unavailable.",
+ "Bitte JavaScript aktivieren, um das Kontor zu verwenden.": "Please enable JavaScript to use the supply hall."
 }

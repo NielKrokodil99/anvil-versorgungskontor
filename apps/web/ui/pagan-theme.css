@@ -65,3 +65,12 @@ body{background:radial-gradient(ellipse at 100% 0%,#354c3545,transparent 48%),va
 .update-notice p{font-size:14px;line-height:1.5;margin:10px 0}
 .update-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
 .update-actions button{min-height:44px;flex:1}
+
+/* Visible before JavaScript and throughout recoverable startup failures. */
+.startup-card{width:min(440px,calc(100vw - 32px));box-sizing:border-box}
+#startup-status{display:flex;align-items:center;gap:16px;margin-top:24px}
+#startup-status p{margin:0;min-width:0}
+.loading-spinner{display:inline-block;flex:0 0 28px;width:28px;height:28px;border:3px solid #496140;border-top-color:#b3d89c;border-radius:50%;animation:kontor-loading 1s linear infinite}
+.startup-card[data-stopped] .loading-spinner{display:none}
+@keyframes kontor-loading{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.loading-spinner{animation:none}}
