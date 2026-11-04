@@ -6,6 +6,44 @@ The combined updates from #15/#16/#17/#18/#20 passed a strict install, `npm ls -
 
 GitHub CI must verify the combined revision, including PostgreSQL, browser and actual Docker checks, before merging. The new login/build actions execute only in publication workflows, so PR CI alone cannot prove successful GHCR publication. Final run links/results belong in the replacement PR. No live Discord or production host deployment is claimed.
 
+## Review fixes for the 0.5.0 release PR (2026-11-04)
+
+Review of PR #12 found three viewer issues the suite missed: the waiting Image/3D tab bar was visible without models (`.tabs{display:flex}` overrode `hidden`), a slower older tier download could replace a newer selection, and the focusable canvas had no keyboard controls. All three are fixed.
+
+- New `test/model-viewer-browser.mjs` (part of `npm run test:browser`) serves generated fixture models through request interception and checks the goods dialog (DE/EN) and the sandboxed planner. Reverting each fix individually made its assertion fail ("tab bar stays hidden without models", "a slower, older tier download must not replace the selected tier", "ArrowLeft ArrowLeft changes the view"). In the planner the test pins and switches tabs by keyboard, because pointer clicks after scrolling the tall iframe intermittently missed.
+- Full browser suite against a disposable QA server (Edge headless, software WebGL as now configured for CI, Windows screenshot-path copy as before): **141 audits**, zero axe violations, overflow failures or runtime errors; exit 0. The standalone viewer check passed three consecutive runs.
+- `generated:check`, web unit tests (32 passed, PostgreSQL skipped), root release tests, `typecheck`, `version:check` (0.5.0) and `test/visitor-api-check.mjs` passed.
+- Not rerun locally after these fixes: production build, `test:worker`, D1, Docker (no server or build changes); CI covers them.
+
+## Goods images and 3D models in orders and the catalog (2026-11-04, unreleased)
+
+Checked on Windows 11 with Node 24.17.0 (Visual Studio bundle) and Microsoft Edge headless via the project's Playwright driver.
+
+- `npm run generated:check` (now including `public/model-viewer.js`), web unit tests (32 passed, PostgreSQL contract skipped), root release tests (2/2), `npm run typecheck` and `npm run version:check` passed. New `test/item-media.test.mjs` checks that every mapped good exists in the catalog, every icon is a committed PNG with no orphans, model codes exist as planner building sites, and the rendered thumbnails, image panel and hidden Image/3D tab bar. The planner test now checks that vendored add-ons differ from npm only by the rewritten `'three'` import and that no import map remains.
+- `test/visitor-api-check.mjs` and `test/local-api-check.mjs` passed against a disposable QA server (port 5182, `BETTER_AUTH_URL` set to match), including `/art/items/IconCookedBread.png`, a missing-icon 404 and `/model-viewer.js` with `Access-Control-Allow-Origin: *`.
+- The full browser suite passed **138 audits** with zero axe violations, overflow failures or runtime errors (catalog, item dialog, order list, order detail, order and request forms at 320–1440 px in DE/EN). As before, it ran from an uncommitted copy that converts screenshot paths with `fileURLToPath`. The final tab-bar refinement (no lone Image tab for goods without a model) was made afterwards and covered by unit tests and the focused check below.
+- A focused Edge check (SwiftShader WebGL) confirmed: the sandboxed planner (origin `null`) loads the shared viewer and renders a pinned gate; order rows, order-detail positions and material-plan lines show loaded icons; the order form icon follows the selected good; an English Iron Short Sword dialog shows only the image; the Siege Tower dialog reveals its tabs, renders the model, passes axe and supports arrow-key tab switching; no console errors.
+- Not run: `npm run build`, `npm run test:worker` (new icon and viewer assertions added), D1, Docker, Firefox/Safari, real phones.
+
+## Planner 3D structure models (2026-11-04, unreleased)
+
+Checked on Windows 11 with Node 24.17.0 (Visual Studio bundle), dependencies installed with `npm ci --ignore-scripts`.
+
+- `npm run generated:check`, web unit tests (28 passed, PostgreSQL contract skipped), root release tests (2/2), `npm run typecheck` and `npm run version:check` passed. New planner test covers the CSP, import map, copied three.js files and the tab markup.
+- Static serving was checked against the real `server/http.mjs` on a database-free local server: three.js and model files return 200 with correct types and `Access-Control-Allow-Origin: *`; `package.json`, missing models and `../` paths return 404.
+- Headless Edge (project Playwright driver, SwiftShader WebGL) loaded the planner in a sandboxed iframe (origin `null`): plan-graph wall with preselected T3, furnace, gate (from a skeletal mesh), grain mill and town keep (direct page) rendered with textures and no console errors; a structure without model shows the notice; English labels verified.
+- Not run: `npm run test:api` and the full browser suite (port 5173 was occupied by another task's server), `npm run build`, `npm run test:worker` (new assertion added), D1, Docker, Firefox/Safari, real phones.
+
+## Planner structure images (2026-11-04, unreleased)
+
+Checked on Windows 11 with Node 24.17.0 (Visual Studio bundle) and Microsoft Edge 156 headless via the project's Playwright driver. Dependencies were installed with `npm ci --ignore-scripts` because no C++ build tools were available for the native SQLite rebuild; CI remains the reference for a clean install.
+
+- Generated-source consistency, synchronized versions, TypeScript, root release tests (2/2) and all web unit tests passed (27 passed, the PostgreSQL contract skipped without `TEST_POSTGRES_URL`). New planner tests check that every mapped code exists in the imported planner data, every file is a referenced PNG with a safe name, the CSP allows `'self'` images, and the helper renders an image or a placeholder.
+- `test/visitor-api-check.mjs` and `test/local-api-check.mjs` passed against the disposable QA server, including the new `/art/structures/IconWall.png` (`image/png`) and missing-file 404 checks.
+- The full headless browser suite passed **138 audits** with zero axe violations, document-overflow failures or runtime errors. It was run from an uncommitted copy that only converted screenshot paths with `fileURLToPath`; the committed script's `URL.pathname` screenshot path does not work on Windows (pre-existing, Linux CI unaffected).
+- A focused Edge check confirmed that the sandboxed planner iframe (origin `null`) loads the icons under `img-src data: 'self'` in DE and EN without console errors, and that lazily loaded icons appear on a 320px viewport once scrolled into view. Search results, build list, plan graph, full graph (283 icons, 52 placeholders) and the detail panel were inspected visually.
+- Not run locally: `npm run build`, `npm run test:worker` (new icon assertion added), `npm run test:d1`, Docker, Firefox/Safari. Whether Safari honors `'self'` inside the sandboxed iframe is unverified; a failed load falls back to the placeholder.
+
 ## Startup recovery and loading performance, patch 0.4.1 (2026-11-04)
 
 Local `npm run check`, `npm run build`, `npm run test:api`, `npm run test:worker`, `npm run test:d1`, and the shared PostgreSQL 18.6 contract passed on Node 24.22.2. Headless Chromium passed **138 audits** with zero axe violations, document-overflow failures or uncaught runtime errors. The mobile English loading screen was visually inspected. Documentation link targets and Git whitespace checks passed. [Release CI](https://github.com/NielKrokodil99/anvil-versorgungskontor/actions/runs/41856850200) passed, including actual Docker startup/persistence and GHCR publication. Anonymous `0.4.1` and `latest` manifests match `sha256:7bae4a27b9081f9b2b2badfe68c732db79a91df881c1f75d1ce7dcb4db3ba388`. No production host or live Discord verification is implied.

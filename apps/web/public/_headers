@@ -8,3 +8,12 @@
   Cache-Control: no-cache
 /planner/*
   Cache-Control: no-cache
+# The sandboxed planner has an opaque origin: three.js modules and models are fetched cross-origin.
+/model-viewer.js
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache
+/vendor/three/*
+  Access-Control-Allow-Origin: *
+/models/structures/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache

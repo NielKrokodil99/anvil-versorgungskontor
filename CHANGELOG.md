@@ -4,6 +4,18 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-04
+
+### Added
+
+- Show each good's icon from the [Anvil Empires Wiki](https://anvilempires.wiki.gg) in the goods catalog, the item dialog (with recipe ingredients), the order and request lists, order details with their material plan, and next to every position of the order form. All 125 catalog goods have an icon, served locally from `/art/items/`; `apps/web/scripts/fetch-item-images.mjs` refreshes them. Vehicles and siege engines additionally get Image/3D-model tabs in the item dialog when a structure model is installed. See [docs/item-images.md](docs/item-images.md).
+- Pinned structures in the crafting planner's plan graph and full graph show two tabs: the wiki image and an interactive 3D model (rotate, zoom and pan by mouse, touch or keyboard; tier selection with the build-list tier preselected). three.js is served locally from `/vendor/three/`; models come from an optional local import (`apps/web/scripts/import-structure-models.mjs`) into `public/models/structures/`, which is not committed. Without models the tab says so. See [docs/structure-models.md](docs/structure-models.md).
+- Show each structure's icon from the [Anvil Empires Wiki structures page](https://anvilempires.wiki.gg/wiki/Structures) in the crafting planner's search results, build list, plan and full graphs, individual trees and detail panel. 283 of 335 building sites match a wiki structure by in-game code name; the remaining ones show a neutral placeholder. The icons are served locally from `/art/structures/`, the planner sandbox now allows same-origin images, and `apps/web/scripts/fetch-structure-images.mjs` refreshes them after planner data updates.
+
+### Changed
+
+- **Upgrade notes:** no environment, database or secret changes are required. The planner sandbox CSP now allows same-origin scripts and connections plus `'wasm-unsafe-eval'`; Node and Cloudflare `_headers` serve `/model-viewer.js`, `/vendor/three/*` and `/models/structures/*` with `Access-Control-Allow-Origin: *`. The extracted 3D models are **not** part of this release or its container image: until `apps/web/public/models/structures/` is provided at build time, the planner's 3D tab reports that no models are installed and goods show only their image. Rollback: deploy 0.4.1; no data migration is involved.
+
 ### Maintenance
 
 - Refresh React types, UI dependencies, form resolvers and Docker login/build actions; regenerate the build fingerprint for the combined lockfile. Explicitly defer ESLint >=10 and TypeScript >=7 in Dependabot until their lint peers support them.
