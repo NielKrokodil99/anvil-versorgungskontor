@@ -1,6 +1,6 @@
-import {installUpdateNotice} from '/update-notice.js?v=57cf0682cfe6592c0251';
-const APP_RELEASE={"version":"0.7.0","buildId":"57cf0682cfe6592c0251"};
-import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=57cf0682cfe6592c0251';
+import {installUpdateNotice} from '/update-notice.js?v=45fb8ebe308fe3f17be4';
+const APP_RELEASE={"version":"0.7.0","buildId":"45fb8ebe308fe3f17be4"};
+import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=45fb8ebe308fe3f17be4';
 // itemThumb, itemSymbol, itemMedia and hydrateItemMedia come from ui/item-media.js (inserted by prepare-source.mjs).
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

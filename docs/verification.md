@@ -21,6 +21,13 @@ Local `npm run check` (generated-asset drift, 31 web tests with 30 passed and 1 
 The real Node HTTP server (test runtime, visitor access, port 5199 because 5173 was occupied) served the page, tiles (`image/webp`) and overlays and returned 404 for traversal and `worlds.json`. A focused Playwright run with local headless Microsoft Edge loaded the embedded sandboxed map frame in DE and EN at 1440px and DE at 390px with no runtime errors and no document overflow; axe (WCAG 2.0–2.2 A/AA tags) found no violations on the Kontor page or inside the map frame. World switching, layer toggles and keyboard zoom/pan worked. The full `npm run test:browser`, `test:api`, `test:worker`, `test:d1` and Docker checks were not run for this branch. The in-app preview browser of the agent blocks sandboxed iframes (also the existing planner), so it was not used for the embedded view.
 
 The map projection was validated against the game data: Calligo01 town sites match `RegionConfig` exactly; trees and fishing spots follow the coastlines; a least-squares fit of 103 area centroids from the zone mask gives 124.9 units/px against the game's `Scale` 125.
+
+## Dependabot follow-ups (2026-11-04)
+
+The combined updates from #15/#16/#17/#18/#20 passed a strict install, `npm ls --all`, `npm run check` (including SQLite), `npm run build`, `npm run test:d1`, and `npm run test:worker` on Node 24.22.2. Dependabot/workflow YAML parses successfully. Generated release metadata was regenerated from the reconciled lockfile. ESLint >=10 and TypeScript >=7 are deferred because their current lint peers reject them; strict peer checks remain enabled.
+
+GitHub CI must verify the combined revision, including PostgreSQL, browser and actual Docker checks, before merging. The new login/build actions execute only in publication workflows, so PR CI alone cannot prove successful GHCR publication. Final run links/results belong in the replacement PR. No live Discord or production host deployment is claimed.
+
 ## Review fixes for the 0.5.0 release PR (2026-11-04)
 
 Review of PR #12 found three viewer issues the suite missed: the waiting Image/3D tab bar was visible without models (`.tabs{display:flex}` overrode `hidden`), a slower older tier download could replace a newer selection, and the focusable canvas had no keyboard controls. All three are fixed.
