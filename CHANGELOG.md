@@ -10,6 +10,17 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 - Distinguish Discord rate limits, timeouts, connection failures and invalid responses in loading messages and credential-free diagnostics.
 - Avoid a second failing refresh and uncaught browser error after failed bot setup.
 
+## [0.7.0] - 2026-11-04
+
+### Added
+
+- Add a public **World map** page with an embedded, dependency-free viewer for both playtest worlds (Calligo02 and Calligo01): game map textures as WebP tiles, area borders and names, named places, towns, bandit camps/fortresses, shipyards, berry/branch/berry-bush/fishing spawn points and forest density by tree type, with layer toggles, search, zoom/pan, grid and tooltips. Ore mines, surface ore deposits and cave entrances are documented as absent from the client data. See [world map](docs/world-map.md).
+- Add world map filters: every object type toggles separately with match counts, search by place, area or type, region and area filters, lore sites (statues, cairns), and the saved filter state (URL hash and browser storage, also inside the Kontor). Ore types, ore mines and cave entrances are listed as not available from the game data.
+
+### Changed
+
+- **Upgrade notes:** no environment, database or secret changes are required. The map images (about 8 MB of WebP tiles and overlays) are part of the repository and the container image. Node serves only `/map/index.html`, tiles and overlays matching a strict pattern; Cloudflare `_headers` revalidates `/map/*`. The map frame stores its filter state in the visitor's browser only. Rollback: deploy the previous release; no data migration is involved.
+
 ## [0.6.0] - 2026-11-04
 
 ### Fixed
