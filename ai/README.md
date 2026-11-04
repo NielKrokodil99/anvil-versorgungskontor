@@ -12,6 +12,7 @@ Read [project architecture](../docs/architecture.md), [development](../docs/deve
 
 ## Branching workflow
 
+- Check [version reservations](version-reservations.md) and fetch published feature branches before preparing a release during concurrent development.
 - Use `dev` for general development, maintenance, and integration. Keep `main` as the stable branch; do not develop directly on it.
 - Start every additional feature in its own `feature/<feature-name>` branch from the current `dev`, for example `feature/order-notifications`. Do not combine unrelated features in one branch or reuse a completed feature branch.
 - Merge completed feature branches into `dev` after review and the applicable checks. Integrate and validate changes on `dev`, then merge `dev` into `main` when ready for release.
