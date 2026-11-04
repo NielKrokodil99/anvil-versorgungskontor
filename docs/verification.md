@@ -1,5 +1,15 @@
 # Verification record
 
+## Goods images and 3D models in orders and the catalog (2026-11-04, unreleased)
+
+Checked on Windows 11 with Node 24.17.0 (Visual Studio bundle) and Microsoft Edge headless via the project's Playwright driver.
+
+- `npm run generated:check` (now including `public/model-viewer.js`), web unit tests (32 passed, PostgreSQL contract skipped), root release tests (2/2), `npm run typecheck` and `npm run version:check` passed. New `test/item-media.test.mjs` checks that every mapped good exists in the catalog, every icon is a committed PNG with no orphans, model codes exist as planner building sites, and the rendered thumbnails, image panel and hidden Image/3D tab bar. The planner test now checks that vendored add-ons differ from npm only by the rewritten `'three'` import and that no import map remains.
+- `test/visitor-api-check.mjs` and `test/local-api-check.mjs` passed against a disposable QA server (port 5182, `BETTER_AUTH_URL` set to match), including `/art/items/IconCookedBread.png`, a missing-icon 404 and `/model-viewer.js` with `Access-Control-Allow-Origin: *`.
+- The full browser suite passed **138 audits** with zero axe violations, overflow failures or runtime errors (catalog, item dialog, order list, order detail, order and request forms at 320–1440 px in DE/EN). As before, it ran from an uncommitted copy that converts screenshot paths with `fileURLToPath`. The final tab-bar refinement (no lone Image tab for goods without a model) was made afterwards and covered by unit tests and the focused check below.
+- A focused Edge check (SwiftShader WebGL) confirmed: the sandboxed planner (origin `null`) loads the shared viewer and renders a pinned gate; order rows, order-detail positions and material-plan lines show loaded icons; the order form icon follows the selected good; an English Iron Short Sword dialog shows only the image; the Siege Tower dialog reveals its tabs, renders the model, passes axe and supports arrow-key tab switching; no console errors.
+- Not run: `npm run build`, `npm run test:worker` (new icon and viewer assertions added), D1, Docker, Firefox/Safari, real phones.
+
 ## Planner 3D structure models (2026-11-04, unreleased)
 
 Checked on Windows 11 with Node 24.17.0 (Visual Studio bundle), dependencies installed with `npm ci --ignore-scripts`.

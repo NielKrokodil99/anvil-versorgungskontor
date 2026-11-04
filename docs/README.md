@@ -3,6 +3,7 @@
 - [Development and commands](development.md)
 - [Architecture and source map](architecture.md)
 - [3D structure models in the planner](structure-models.md)
+- [Goods images and 3D models in orders and the catalog](item-images.md)
 - [GitHub container publishing and Pages limits](github-hosting.md)
 - [Deployment choices and free-tier costs](deployment-options.md)
 - [Cloudflare deployment runbook](deploy-cloudflare.md)

@@ -80,3 +80,24 @@ body{background:radial-gradient(ellipse at 100% 0%,#354c3545,transparent 48%),va
 .startup-card[data-stopped] .loading-spinner{display:none}
 @keyframes kontor-loading{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.loading-spinner{animation:none}}
+/* Goods icons from the wiki in the catalog, orders and order form; item detail with optional 3D model. */
+.item-thumb{width:28px;height:28px;object-fit:contain;flex-shrink:0;padding:2px;border-radius:4px;background:radial-gradient(circle at 50% 42%,#4f6648 0%,#2c3b2a 80%)}
+.good{display:flex;align-items:center;gap:9px}
+.item-card .item-symbol.item-pic{margin-bottom:14px;line-height:0}
+.item-card .item-pic .item-thumb{width:56px;height:56px;padding:4px}
+.detail-line .item-thumb{width:34px;height:34px}
+.plan li strong.good{display:inline-flex;gap:7px;vertical-align:middle}
+.plan li .item-thumb{width:20px;height:20px;padding:1px}
+.recipe-ingredients .good{gap:8px}
+.line-pick{display:flex;align-items:center;gap:8px}
+.line-thumb{display:grid;place-items:center;width:38px;height:38px;flex-shrink:0}
+.line-thumb .item-thumb{width:38px;height:38px}
+.imedia{display:grid;gap:10px;margin:0 0 22px;min-width:0}
+.imedia-panel{min-width:0}
+.imedia-img{display:block;width:min(100%,180px);height:auto;max-height:180px;object-fit:contain;padding:10px;border:1px solid #5d7550;border-radius:5px;background:radial-gradient(circle at 50% 42%,#62785a 0%,#3a4d34 78%)}
+.imodel{display:grid;gap:8px;min-width:0}
+.imodel-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.imodel-view{position:relative;width:100%;height:clamp(240px,45vh,400px);border:1px solid #67717666;border-radius:5px;overflow:hidden;background:#17271e;touch-action:none}
+.imodel-view canvas{display:block;width:100%;height:100%;cursor:grab}
+.imodel-view canvas:active{cursor:grabbing}
+@media(max-width:760px){.item-card .item-symbol.item-pic{display:block;margin-bottom:10px}.item-card .item-pic .item-thumb{width:44px;height:44px}.line-thumb,.line-thumb .item-thumb{width:32px;height:32px}}

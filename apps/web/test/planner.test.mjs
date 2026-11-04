@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync}from'node:fs';
 import vm from 'node:vm';
-import {preparePlanner,THREE_FILES}from'../scripts/prepare-planner.mjs';
+import {preparePlanner,THREE_FILES,THREE_MODULE}from'../scripts/prepare-planner.mjs';
 const original=readFileSync(new URL('../resources/planner-original.html',import.meta.url),'utf8').replaceAll('\r\n','\n');
 const script=original.split('<script>')[1].split('</script>')[0];
 function calculation(list){const prefix=script.slice(0,script.indexOf('/* Darstellung: Bauliste */'));return vm.runInNewContext(prefix+`;S.list=${JSON.stringify(list)};S.choice={};S.raw=[];S.opts.round=true;const result=plan();JSON.stringify({base:[...result.base],steps:result.steps.map(s=>({item:s.c,runs:s.runs,need:s.need,seconds:s.runs*s.r.t}))})`,{localStorage:{getItem:()=>null,setItem:()=>{}}});}
@@ -30,9 +30,17 @@ test('Structure details offer image and 3D-model tabs backed by same-origin thre
  const generated=readFileSync(new URL('../public/planner/index.html',import.meta.url),'utf8');
  assert.match(generated,/script-src 'unsafe-inline' 'self' 'wasm-unsafe-eval';/);
  assert.match(generated,/connect-src 'self';/);
- const importMap=JSON.parse(generated.match(/<script type="importmap">(.*?)<\/script>/)[1]);
- assert.deepEqual(importMap,{imports:{three:'/vendor/three/build/three.module.min.js','three/addons/':'/vendor/three/examples/jsm/'}});
- for(const file of THREE_FILES)assert.ok(readFileSync(new URL('../public/vendor/three/'+file,import.meta.url)).equals(readFileSync(new URL('../node_modules/three/'+file,import.meta.url))),file);
+ assert.ok(!generated.includes('importmap'),'the vendored add-ons import three.js by path, so no import map is needed');
+ for(const file of THREE_FILES){
+  const served=readFileSync(new URL('../public/vendor/three/'+file,import.meta.url)),source=readFileSync(new URL('../node_modules/three/'+file,import.meta.url));
+  if(!file.startsWith('examples/')){assert.ok(served.equals(source),file);continue;}
+  // Only the bare 'three' specifier differs from the npm package.
+  assert.equal(served.toString('utf8'),source.toString('utf8').replaceAll("from 'three';",`from '${THREE_MODULE}';`),file);
+  assert.ok(!/from ['"]three['"]/.test(served.toString('utf8')),file);
+ }
+ const viewer=readFileSync(new URL('../public/model-viewer.js',import.meta.url),'utf8');
+ assert.equal(viewer,readFileSync(new URL('../ui/model-viewer.mjs',import.meta.url),'utf8'));
+ for(const specifier of viewer.matchAll(/from '([^']+)'/g))assert.match(specifier[1],/^\/vendor\/three\/(build|examples\/jsm)\//);
  assert.equal(generated.split('structMedia(nd.s').length-1,2,'both graph inspectors show structure media');
  const helper=readFileSync(new URL('../ui/planner/structure-models.js',import.meta.url),'utf8');
  const context={document:{addEventListener(){},body:{}},MutationObserver:class{observe(){}},t:s=>s,STRUCTURE_IMAGES:{Wall:'IconWall.png'}};

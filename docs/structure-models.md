@@ -2,15 +2,18 @@
 
 When a structure is pinned in the planner's plan graph or full graph, its detail panel shows two tabs: **Image** (the wiki icon) and **3D model**. The 3D tab renders the structure with three.js; tier buttons switch between upgrade tiers, and in the plan graph the tier selected in the build list is preselected.
 
+Vehicles and siege engines in the goods catalog reuse these models in their item dialog; see [Goods images and 3D models](item-images.md).
+
 ## Runtime pieces
 
 | Piece | Location | Committed |
 | --- | --- | --- |
-| Viewer and tabs | `apps/web/ui/planner/structure-models.js`, styles in `ui/planner/theme.css` | yes |
-| three.js modules (pinned npm `three`) | copied by `npm run generate` to `apps/web/public/vendor/three/` | yes (generated) |
+| Planner tabs | `apps/web/ui/planner/structure-models.js`, styles in `ui/planner/theme.css` | yes |
+| Shared viewer (renderer, camera, controls, loader) | `apps/web/ui/model-viewer.mjs`, copied by `npm run generate` to `public/model-viewer.js` | yes (generated) |
+| three.js modules (pinned npm `three`) | copied by `npm run generate` to `apps/web/public/vendor/three/`; the add-ons' bare `'three'` import is rewritten to `/vendor/three/build/three.module.min.js`, so no import map is needed | yes (generated) |
 | Models, textures, manifest | `apps/web/public/models/structures/` (`*.gltf`, `*.bin`, `tex/*.jpg`, `index.json`) | **no** (`.gitignore`) |
 
-The planner runs in a sandboxed iframe with an opaque origin. Its CSP therefore allows `script-src 'self' 'wasm-unsafe-eval'` (three.js modules and the meshopt decoder), `connect-src 'self'` and `img-src data: blob: 'self'`, and both runtimes send `Access-Control-Allow-Origin: *` for `/vendor/three/*` and `/models/structures/*` (Node: `server/http.mjs`, Workers: `public/_headers`). The planner fetches `/models/structures/index.json` only when the 3D tab is first opened. Without models it shows "No 3D models are installed"; structures without a model show "There is no 3D model for this structure".
+The planner runs in a sandboxed iframe with an opaque origin. Its CSP therefore allows `script-src 'self' 'wasm-unsafe-eval'` (viewer and three.js modules and the meshopt decoder), `connect-src 'self'` and `img-src data: blob: 'self'`, and both runtimes send `Access-Control-Allow-Origin: *` for `/model-viewer.js`, `/vendor/three/*` and `/models/structures/*` (Node: `server/http.mjs`, Workers: `public/_headers`). The planner fetches `/models/structures/index.json` only when the 3D tab is first opened. Without models it shows "No 3D models are installed"; structures without a model show "There is no 3D model for this structure".
 
 ## Producing the models
 

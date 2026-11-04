@@ -30,11 +30,18 @@ const structureIcon=await fetch(base+'/art/structures/IconWall.png');
 assert.equal(structureIcon.status,200);
 assert.equal(structureIcon.headers.get('content-type'),'image/png');
 assert.equal((await fetch(base+'/art/structures/missing.png')).status,404);
+const itemIcon=await fetch(base+'/art/items/IconCookedBread.png');
+assert.equal(itemIcon.status,200);
+assert.equal(itemIcon.headers.get('content-type'),'image/png');
+assert.equal((await fetch(base+'/art/items/missing.png')).status,404);
 // The sandboxed planner (opaque origin) imports three.js and fetches optional models cross-origin.
 const threeModule=await fetch(base+'/vendor/three/build/three.module.min.js');
 assert.equal(threeModule.status,200);
 assert.equal(threeModule.headers.get('content-type'),'text/javascript; charset=utf-8');
 assert.equal(threeModule.headers.get('access-control-allow-origin'),'*');
+const viewerModule=await fetch(base+'/model-viewer.js');
+assert.equal(viewerModule.status,200);
+assert.equal(viewerModule.headers.get('access-control-allow-origin'),'*');
 assert.equal((await fetch(base+'/vendor/three/package.json')).status,404);
 assert.equal((await fetch(base+'/models/structures/Missing.gltf')).status,404);
 for(const [path,method] of [

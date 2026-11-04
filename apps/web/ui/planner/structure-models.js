@@ -1,6 +1,6 @@
 // Detail media for a selected structure: tab 1 shows the wiki icon, tab 2 an interactive 3D model.
-// Models are optional local assets in /models/structures/ (see docs/structure-models.md); three.js is
-// served from /vendor/three/ and loaded only when the 3D tab is first opened.
+// Models are optional local assets in /models/structures/ (see docs/structure-models.md); the shared
+// viewer (/model-viewer.js, three.js from /vendor/three/) is loaded only when the 3D tab is first opened.
 const MEDIA={tab:'img',tier:{}};
 let modelIndexRequest=null,viewer=null,viewerRequest=null;
 const mediaEscape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -28,7 +28,7 @@ async function mountModel(box){
   status.textContent=t('3D-Modell wird geladen …');
   const v=await loadViewer();
   if(!view.isConnected)return;
-  v.attach(view,t(media.closest('.inspect')?.querySelector('.ttl')?.textContent||code));
+  v.attach(view,t('3D-Modell')+': '+t(media.closest('.inspect')?.querySelector('.ttl')?.textContent||code));
   await v.show('/models/structures/'+tiers[key]);
   if(status.isConnected)status.textContent='';
  }catch{
@@ -36,45 +36,7 @@ async function mountModel(box){
  }
 }
 function loadViewer(){
- viewerRequest??=Promise.all([import('three'),import('three/addons/loaders/GLTFLoader.js'),import('three/addons/controls/OrbitControls.js'),import('three/addons/libs/meshopt_decoder.module.js')]).then(([THREE,{GLTFLoader},{OrbitControls},{MeshoptDecoder}])=>{
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const renderer=new THREE.WebGLRenderer({antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  const canvas=renderer.domElement;canvas.setAttribute('role','img');canvas.tabIndex=0;
-  const scene=new THREE.Scene();scene.background=new THREE.Color('#17271e');
-  scene.add(new THREE.HemisphereLight('#f3f0e2','#3b4a35',2.2));
-  const sun=new THREE.DirectionalLight('#fff4dc',2.4);sun.position.set(4,8,6);scene.add(sun);
-  const camera=new THREE.PerspectiveCamera(40,1,0.05,5000);
-  const controls=new OrbitControls(camera,canvas);controls.enableDamping=!reduced;controls.screenSpacePanning=true;
-  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  let model=null,grid=null,url='',home=null,frame=0,host=null;
-  const render=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{if(controls.update())render();renderer.render(scene,camera);});};
-  controls.addEventListener('change',render);
-  const resize=()=>{if(!host)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();render();};
-  const observer=new ResizeObserver(resize);
-  const dispose=object=>object?.traverse(o=>{o.geometry?.dispose();for(const m of [].concat(o.material||[])){for(const value of Object.values(m))if(value?.isTexture)value.dispose();m.dispose();}});
-  const frameModel=()=>{
-   const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
-   model.position.sub(new THREE.Vector3(center.x,box.min.y,center.z));
-   const radius=Math.max(size.length()/2,0.5);
-   if(grid){scene.remove(grid);grid.geometry.dispose();grid.material.dispose();}
-   const span=Math.ceil(Math.max(size.x,size.z)*1.6+2);grid=new THREE.GridHelper(span,Math.min(60,span),'#58704c','#2f4229');scene.add(grid);
-   // Look across the longer horizontal side so walls and bridges are seen from the side, not end-on.
-   const side=size.x>=size.z?new THREE.Vector3(0.9,0,2.4):new THREE.Vector3(2.4,0,0.9);
-   camera.near=radius/200;camera.far=radius*60;camera.position.set(side.x*radius,radius*0.9+size.y*0.35,side.z*radius);
-   controls.target.set(0,size.y*0.4,0);controls.update();home={position:camera.position.clone(),target:controls.target.clone()};camera.updateProjectionMatrix();
-  };
-  return {
-   attach(element,label){host=element;element.appendChild(canvas);canvas.setAttribute('aria-label',t('3D-Modell')+': '+label);observer.disconnect();observer.observe(element);resize();},
-   async show(next){
-    if(next===url&&model){render();return;}
-    const gltf=await loader.loadAsync(next);
-    if(model){scene.remove(model);dispose(model);}
-    model=gltf.scene;url=next;scene.add(model);frameModel();resize();
-   },
-   reset(){if(!home)return;camera.position.copy(home.position);controls.target.copy(home.target);controls.update();render();},
-  };
- });
+ viewerRequest??=import('/model-viewer.js').then(module=>module.createViewer());
  viewerRequest.then(v=>{viewer=v;},()=>{viewerRequest=null;});
  return viewerRequest;
 }

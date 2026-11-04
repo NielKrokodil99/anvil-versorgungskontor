@@ -1,11 +1,20 @@
-import {readFileSync,writeFileSync,mkdirSync,copyFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
 import {localizeSource} from './localize-source.mjs';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 // three.js modules for the 3D structure viewer, copied from the pinned npm package and served from /vendor/three/.
 export const THREE_FILES=['build/three.module.min.js','build/three.core.min.js','examples/jsm/loaders/GLTFLoader.js','examples/jsm/utils/BufferGeometryUtils.js','examples/jsm/controls/OrbitControls.js','examples/jsm/libs/meshopt_decoder.module.js','LICENSE'];
+export const THREE_MODULE='/vendor/three/build/three.module.min.js';
+// The add-ons import the bare specifier 'three'; pointing it at the served build makes them usable without an
+// import map, which the main page cannot add before its framework scripts load.
 function copyThree(){
  const root=new URL('../node_modules/three/',import.meta.url);
- for(const file of THREE_FILES){const target=new URL('../public/vendor/three/'+file,import.meta.url);mkdirSync(new URL('./',target),{recursive:true});copyFileSync(new URL(file,root),target);}
+ for(const file of THREE_FILES){
+  const target=new URL('../public/vendor/three/'+file,import.meta.url);mkdirSync(new URL('./',target),{recursive:true});
+  let source=readFileSync(new URL(file,root));
+  if(file.startsWith('examples/'))source=source.toString('utf8').replaceAll("from 'three';",`from '${THREE_MODULE}';`);
+  writeFileSync(target,source);
+ }
+ writeFileSync(new URL('../public/model-viewer.js',import.meta.url),read('ui/model-viewer.mjs'));
 }
 export function readPlanner(){
  const original=read('resources/planner-original.html').replaceAll('\r\n','\n');
@@ -68,9 +77,8 @@ new ResizeObserver(sendHeight).observe(document.body);sendHeight();
 }
 if(parent===self){let saved=null;try{saved=JSON.parse(localStorage.getItem('anvil-kontor-planner-v1')||'null');}catch{}startPlanner(saved);}else{window.addEventListener('message',event=>{if(event.source===parent&&event.data?.type==='kontor-planner-init')startPlanner(event.data.state);});parent.postMessage({type:'kontor-planner-ready'},'*');}
 `;
- // 'self' scripts and connections serve three.js and the optional models; meshopt decoding needs 'wasm-unsafe-eval'.
- const importMap=JSON.stringify({imports:{three:'/vendor/three/build/three.module.min.js','three/addons/':'/vendor/three/examples/jsm/'}});
- const document=`<!doctype html><html lang="de" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob: 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"><title>Anvil Empires Bauplaner</title><script type="importmap">${importMap}</script><style>${styles}\n${read('ui/planner/theme.css')}</style></head><body>${body}<script>${bootstrap.replaceAll('</script','<\\/script')}</script></body></html>`;
+ // 'self' scripts and connections serve the shared viewer, three.js and the optional models; meshopt decoding needs 'wasm-unsafe-eval'.
+ const document=`<!doctype html><html lang="de" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob: 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'"><title>Anvil Empires Bauplaner</title><style>${styles}\n${read('ui/planner/theme.css')}</style></head><body>${body}<script>${bootstrap.replaceAll('</script','<\\/script')}</script></body></html>`;
  mkdirSync(new URL('../public/planner/',import.meta.url),{recursive:true});writeFileSync(new URL('../public/planner/index.html',import.meta.url),document);
  copyThree();
  return {items:Object.keys(data.items).length,recipes:data.recipes.length,structures:data.structures.length,stamp:data.stamp};
