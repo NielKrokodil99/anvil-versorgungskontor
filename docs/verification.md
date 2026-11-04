@@ -58,3 +58,8 @@ Local release validation passed on Node 24.22.2 and headless Chromium 155: `npm 
 New behavioral checks cover visible SemVer, same-version build changes, focus preservation, Later/recheck, unsaved-form cancel/confirm, malformed version metadata, and reload preservation of saved planner data, language, and a real signed-in session. Node and built Worker checks verify public release metadata, non-stored HTML/version responses, and revalidated versioned assets. Cloudflare redirects the planner to `/planner/`; the static-header rule covers that redirected URL too. Release metadata tests verify deterministic hashing, CRLF normalization, and detection of source/version changes without reading auth or storage.
 
 GitHub's release workflow remains the gate for fresh PostgreSQL/D1/Docker execution and GHCR publication. Local results do not assert that the numbered image has been published or deployed; consult the workflow and release page for those subsequent results.
+
+
+## Stable container alias (2026-11-04)
+
+Workflow-only change: `actionlint` 1.7.7 and Git whitespace checks passed. The pinned Docker metadata-action implementation confirms `latest=auto` emits latest for stable SemVer tags and excludes prereleases, SHA and main/raw tags. The manual promotion workflow’s read-only selection step was executed against GitHub and accepted published release `v0.3.0` with successful tag CI at its current commit. The registry mutation and digest comparison run in the **Promote stable image** workflow using the job-scoped package credential; consult that workflow run for publication results. No application release bump or runtime change is required.

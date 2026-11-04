@@ -8,17 +8,20 @@ The registry is `ghcr.io/<lowercase-owner>/<lowercase-repository>`, currently `g
 
 | Tag | Meaning |
 | --- | --- |
+| `latest` | Most recently published stable SemVer image; prereleases and main builds never update it |
 | `main` | Latest successful main-branch build; mutable, not a numbered release |
 | `sha-<full commit SHA>` | Identifies the source commit |
 | `0.3.0` or `0.3.0-rc.1` | Example of an explicitly pushed matching `v0.3.0` / `v0.3.0-rc.1` release tag |
 
-No `latest` tag is emitted. Use the digest recorded in the Actions job summary for a fixed deployment; GitHub tags and image tags should not be treated as immutable storage. Only `linux/amd64` is built and smoke-tested. ARM64 support is not claimed.
+`latest` is emitted alongside stable version tags using Docker metadata-action’s `latest=auto` behavior. Tags such as `0.3.0-rc.1` retain their versioned tag without updating `latest`. Use the digest recorded in the Actions job summary for a fixed deployment; GitHub tags and image tags should not be treated as immutable storage. Only `linux/amd64` is built and smoke-tested. ARM64 support is not claimed.
 
 GHCR packages can be private. Check the package visibility and repository Actions access after the first successful publication; public source does not itself guarantee anonymous image pulls. For private packages authenticate Docker to GHCR with an appropriate read-only package credential on the deployment host. Never put that credential in the application image or `.env` committed to Git. [GHCR access](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
 
+For an existing release published before this policy, or to repair a missing alias, run **Promote stable image** from GitHub Actions on `main` (or `gh workflow run promote-stable.yml --ref main`). It selects GitHub’s latest published non-prerelease, requires a successful tag verification/publication run at the same commit, copies the existing registry manifest to `latest`, and checks that the digest is identical. It does not rebuild the image or move Git/version tags. Run this recovery workflow after the intended stable release has been published.
+
 ## Run a published image
 
-Keep the Compose files and configured, ignored `.env` on the host. Set `KONTOR_IMAGE` in `.env` to the desired `ghcr.io/...:tag` or `ghcr.io/...@sha256:...` value. Then:
+Keep the Compose files and configured, ignored `.env` on the host. Set `KONTOR_IMAGE` in `.env` to the desired `ghcr.io/...:tag` or `ghcr.io/...@sha256:...` value. To follow stable releases, use `KONTOR_IMAGE=ghcr.io/nielkrokodil99/anvil-versorgungskontor:latest`. Keep a numbered tag or digest when you want explicit version selection. Pulling and recreating the services is still required; `latest` does not update running containers automatically. Then:
 
 ```sh
 docker compose pull web

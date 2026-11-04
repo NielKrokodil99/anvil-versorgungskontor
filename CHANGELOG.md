@@ -4,6 +4,10 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+### Changed
+
+- Stable container releases also publish `latest`; prereleases and main builds keep their existing tags. Add a guarded manual workflow to promote an already verified stable image without rebuilding it.
+
 ## [0.3.0] - 2026-11-04
 
 ### Fixed

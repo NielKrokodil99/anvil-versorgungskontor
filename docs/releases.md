@@ -20,7 +20,7 @@ Conventional Commit subjects make history readable; they do not automatically de
 
 Releases should include the migration/rollback instructions and verification scope. Retain third-party notices; project licensing still needs an explicit owner decision, so this refactor does not invent a license.
 
-Container tags and digest-based deployment are documented in [GitHub hosting](github-hosting.md). Main pushes publish the moving `main` image only after verification; numbered tags require an explicit matching SemVer release.
+Container tags and digest-based deployment are documented in [GitHub hosting](github-hosting.md). Main pushes publish the moving `main` image only after verification; numbered tags require an explicit matching SemVer release. Stable releases also update `latest`; prereleases and main builds never do. The manual promotion workflow can backfill the alias from an existing verified stable release without rebuilding it.
 
 ## Version display and browser updates
 
