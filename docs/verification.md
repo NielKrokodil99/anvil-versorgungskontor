@@ -2,6 +2,8 @@
 
 ## Member requests and Discord fulfilment, release 0.4.0 (2026-11-04)
 
+[Release CI](https://github.com/NielKrokodil99/anvil-versorgungskontor/actions/runs/41852020258) passed, including PostgreSQL 17 and actual Docker build/startup/restart checks. GHCR publication completed; anonymous manifest checks confirmed `0.4.0` and `latest` both resolve to `sha256:e03487b273747013ba7151598dc599f92f4f74ae2151a6407b6aeeab3e837f74`. The feature was merged through `dev` into `main`; the old refactor and completed feature branches were removed. This does not deploy the owner’s application host.
+
 `npm run check`, `npm run build`, `npm run test:api`, `npm run test:worker`, and the shared SQLite/Miniflare-D1/PostgreSQL 18.6 contract passed locally on Node 24.22.2. A direct Cloudflare build with fixture account/database IDs preserved separate Kontor/Member role variables; Wrangler dry-run validates the package without uploading it. The workflow change passed actionlint, documentation links were checked, and Git whitespace checks passed.
 
 Headless Chromium passed **134 audits** in DE/EN with zero axe violations, document-overflow failures or uncaught runtime errors. The new Member and clan-only flows cover mobile/desktop submission, server-owned buyer identity, eligible clan selection, private lists, read-only details, keyboard focus and the absence of management controls. The existing anonymous/admin/planner/update/denial matrix remains covered. The English mobile request form and list were visually inspected. These automated checks do not constitute full WCAG conformance.
