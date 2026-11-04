@@ -4,6 +4,8 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-04
+
 ### Fixed
 
 - Avoid reusing stale HTTP connections across synchronous container restarts in the Docker smoke test.
