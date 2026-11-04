@@ -104,12 +104,14 @@ The default host binding is `127.0.0.1:3000`. Configure your HTTPS reverse proxy
 
 ### 3. Start the included bot
 
-Set `DISCORD_BOT_TOKEN` in `.env`. In **Discord & setup**, configure the bot's server and notification channel, and invite it to your server using the setup tools. Then run:
+Set `DISCORD_GUILD_ID`, `DISCORD_CHANNEL_ID` (the forum or text channel ID), and `DISCORD_BOT_TOKEN` in `.env`. The supplied Compose file passes server/channel configuration to web and the token only to bot. Then run:
 
 ```sh
 docker compose --profile bot pull
 docker compose --profile bot up --no-build --detach --wait
 ```
+
+After token validation, open the invitation printed by `docker compose logs bot` or shown under **Discord & setup**. The bot retries missing access automatically. Prepare the [forum tags and permissions](docs/forum-tickets.md); no token or IDs need entering again in the app. Existing stored channels remain a fallback when `DISCORD_CHANNEL_ID` is unset.
 
 Use a dedicated test channel. Submit a website request, claim its embed with the Member role, then mark it finished. The admin portal also has a test-order button. Web and bot share the order book through the internal API; the bot does not open the database directly.
 

@@ -44,7 +44,7 @@ The gateway refreshes guild membership when a button or support modal is submitt
 
    Include your PostgreSQL override on both commands if applicable. For separately hosted bots, update the bot files/package too. The new bridge intentionally rejects the old bot's create/transition operations.
 
-5. Keep the bot guild aligned with `DISCORD_GUILD_ID` and select the notification channel in the admin portal. On startup the bot removes its old `bestellen`, `auftrag`, `meine-auftraege` and `testauftrag` guild commands, preserving unrelated commands. Existing active request messages are refreshed with claim/finish buttons; legacy intermediate statuses can still be completed.
+5. Keep the bot guild aligned with `DISCORD_GUILD_ID` and set `DISCORD_CHANNEL_ID` in the web environment. On startup the bot removes its old `bestellen`, `auftrag`, `meine-auftraege` and `testauftrag` guild commands, preserving unrelated commands. Existing active request messages are refreshed with claim/finish buttons; legacy intermediate statuses can still be completed.
 6. Test one Member account, one clan-only account, one denied account and one Kontor admin. Submit through **My requests**, claim from Discord, reject completion by a different member, and complete as the claimant. Revoke roles/clan approval and verify access is removed. The admin portal still provides a marked test-order button.
 
 Existing orders remain intact. Requests previously entered by staff are owned by that staff account; this release does not guess or reassign their owners. Notification failures leave requests stored for retry. The bot remains a gateway process; Workers deployments still need a separate host for it.

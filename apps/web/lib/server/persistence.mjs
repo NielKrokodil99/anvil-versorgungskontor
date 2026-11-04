@@ -1,6 +1,6 @@
 import { Domain, initialState, AppError } from '../domain.mjs';
 
-export function persistence(store) {
+export function persistence(store, settingsOverride = {}) {
   async function readState() {
     await store.initialize(JSON.stringify(initialState()));
     const row = await store.read();
@@ -10,7 +10,7 @@ export function persistence(store) {
   async function mutate(operation) {
     for (let attempt = 0; attempt < 8; attempt++) {
       const { revision, state } = await readState();
-      const result = operation(new Domain(state));
+      const result = operation(new Domain(state, settingsOverride));
       const payload = JSON.stringify(state);
       if (new TextEncoder().encode(payload).length > 1_600_000) throw new AppError('Das Auftragsbuch ist zu groß. Bitte Daten exportieren und archivieren.', 409);
       if (await store.compareAndSwap(revision, payload)) return result;

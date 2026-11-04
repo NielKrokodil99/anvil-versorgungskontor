@@ -1,6 +1,7 @@
 import {forumTags,syncForum,syncSupportNotice} from './forum.mjs';
 import { itemMap } from './catalog.mjs';
 import { AppError, statuses, modes } from './store.mjs';
+import { botInviteUrl } from './setup.mjs';
 
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const escape=s=>String(s).replace(/[\\*_`~|>]/g,'\\$&').replaceAll('@','＠');
@@ -28,8 +29,8 @@ export function orderMessage(order,settings,{mention=false}={}){
  embed.description=embed.description.slice(0,Math.max(0,5900-other));return body;
 }
 export class DiscordBot {
- constructor(store,{fetcher=fetch,Socket=WebSocket}={}){this.store=store;this.fetcher=fetcher;this.Socket=Socket;this.state='nicht eingerichtet';this.error=null;this.token=null;this.stopping=true;this.generation=0;this.heartbeat=null;this.timer=null;this.reconnectTimer=null;this.sessionId=null;this.sequence=null;this.resumeUrl=null;this.syncing=false;this.refreshIds=new Set();}
- status(){return {state:this.state,error:this.error,configured:!!this.token,user:this.username||null,applicationId:this.applicationId||null};}
+ constructor(store,{fetcher=fetch,Socket=WebSocket,onValidated=async()=>{}}={}){this.store=store;this.fetcher=fetcher;this.Socket=Socket;this.onValidated=onValidated;this.state='nicht eingerichtet';this.error=null;this.token=null;this.stopping=true;this.generation=0;this.heartbeat=null;this.timer=null;this.reconnectTimer=null;this.sessionId=null;this.sequence=null;this.resumeUrl=null;this.syncing=false;this.refreshIds=new Set();}
+ status(){return {state:this.state,error:this.error,configured:!!this.applicationId,user:this.username||null,applicationId:this.applicationId||null};}
  async request(path,method='GET',body,auth=true){
   for(let attempt=0;attempt<4;attempt++){
    let response;try{response=await this.fetcher(`https://discord.com/api/v10${path}`,{method,headers:{'Content-Type':'application/json',...(auth?{Authorization:`Bot ${this.token}`}:{})},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});}catch{throw new AppError('Discord ist nicht erreichbar. Internetverbindung und DNS prüfen.',502);}
@@ -40,15 +41,20 @@ export class DiscordBot {
   }
  }
  async start(token){
-  this.stop();this.token=token;if(!token){this.state='nicht eingerichtet';return;}
-  const settings=await this.store.settings();if(!settings.guildId||!settings.channelId){this.state='Einrichtung unvollständig';return;}
+  this.stop();this.applicationId=null;this.username=null;this.token=token;if(!token){this.state='nicht eingerichtet';return;}
   this.stopping=false;this.state='verbindet';this.error=null;const generation=this.generation;
-  try{const application=await this.request('/oauth2/applications/@me');if(generation!==this.generation)return;this.applicationId=application.id;
+  try{const settings=await this.store.settings();
+   const application=await this.request('/oauth2/applications/@me');if(generation!==this.generation)return;
+   if(!/^\d{17,20}$/.test(application?.id||''))throw new AppError('Discord hat keine gültige Bot-Anwendungs-ID zurückgegeben.',502);
+   this.applicationId=application.id;
+   await this.onValidated({applicationId:application.id,inviteUrl:botInviteUrl(application.id,settings.guildId)});
+   if(generation!==this.generation)return;
+   if(!settings.guildId||!settings.channelId){this.state='Einrichtung unvollständig';this.error='DISCORD_GUILD_ID und DISCORD_CHANNEL_ID in der Web-Umgebung konfigurieren.';this.stopping=true;return;}
+   const channel=await this.request(`/channels/${settings.channelId}`);if(channel.guild_id!==settings.guildId)throw new AppError('Der Auftragskanal gehört nicht zum eingerichteten Server.');if(![0,5,15].includes(channel.type))throw new AppError('Bitte einen Text-/Ankündigungskanal oder ein Forum als Auftragskanal verwenden.');if(channel.type===15)forumTags(channel);
    const commands=await this.request(`/applications/${application.id}/guilds/${settings.guildId}/commands`);
    for(const command of commands)if(legacyCommands.has(command.name))await this.request(`/applications/${application.id}/guilds/${settings.guildId}/commands/${command.id}`,'DELETE');
    this.refreshIds=new Set((await this.store.orders()).filter(o=>!['completed','cancelled'].includes(o.status)).map(o=>o.id));
    if(generation!==this.generation)return;
-   const channel=await this.request(`/channels/${settings.channelId}`);if(channel.guild_id!==settings.guildId)throw new AppError('Der Auftragskanal gehört nicht zum eingerichteten Server.');if(![0,5,15].includes(channel.type))throw new AppError('Bitte einen Text-/Ankündigungskanal oder ein Forum als Auftragskanal verwenden.');if(channel.type===15)forumTags(channel);
    const gateway=await this.request('/gateway/bot');if(generation!==this.generation)return;
    this.applicationId=application.id;this.gatewayUrl=gateway.url;this.openGateway(generation);this.timer=setInterval(()=>this.sync(),10000);this.timer.unref?.();
   }catch(e){if(generation===this.generation){this.state='Fehler';this.error=e.message;this.stopping=true;}throw e;}

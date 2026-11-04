@@ -17,7 +17,9 @@ Fill `.env` locally. Generate **three independent values**, for example with `op
 | --- | --- |
 | `BETTER_AUTH_URL` | Canonical public HTTPS origin, no path, e.g. `https://kontor.example.org`; HTTP loopback is allowed for local testing |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Discord OAuth application credentials |
-| `DISCORD_GUILD_ID` | Official community server ID |
+| `DISCORD_GUILD_ID` | Official community server ID; shared by website authorization and bot |
+| `DISCORD_CHANNEL_ID` | Forum/text channel ID, passed to web; overrides the legacy stored channel |
+| `DISCORD_BOT_TOKEN` | Bot token, passed only to the bot service |
 | `DISCORD_ALLOWED_ROLE_IDS` | Comma-separated Kontor admin role IDs from that server |
 | `DISCORD_MEMBER_ROLE_IDS` | Comma-separated Member role IDs for website requests and Discord claiming |
 | `BETTER_AUTH_SECRET` | Random session/OAuth encryption secret, at least 32 characters |
@@ -43,7 +45,7 @@ For production, put a TLS reverse proxy in front of the loopback binding, preser
 
 ## Optional gateway bot
 
-Set `DISCORD_BOT_TOKEN` in `.env`. First use the management UI to save the bot's guild/channel and requester clan approvals, then:
+Set `DISCORD_GUILD_ID`, `DISCORD_CHANNEL_ID` and `DISCORD_BOT_TOKEN` in `.env`. For custom Compose files, pass `DISCORD_CHANNEL_ID: ${DISCORD_CHANNEL_ID:-}` to **web**. The bot receives server/channel settings through its authenticated bridge. Start both services:
 
 ```sh
 docker compose --profile bot up --detach --wait
@@ -51,7 +53,11 @@ docker compose --profile bot up --detach --wait
 
 The bot reaches `http://web:3000` over the private container network using `BRIDGE_KEY`; the explicit HTTP opt-in applies only to that internal connection. It does not mount or open the database. No Sites platform token is required. Keep Discord's Interactions Endpoint URL empty for this gateway implementation. Only run one gateway instance per configured bot.
 
-Forum tickets in the planned 0.6.0 release require extra thread permissions and named forum tags; see [forum setup](forum-tickets.md). Changing the channel only affects new requests.
+The bot validates its token first and prints an invitation with the required permissions before checking channel access. Find it with `docker compose logs bot` or on **Discord & setup**. The page shows read-only server/channel configuration, validation/connection status and the test-order button. No second token entry is needed for Docker. Missing configuration or access is retried about once per minute; the validated invite stays available. Invalid tokens do not produce an invite.
+
+If `DISCORD_CHANNEL_ID` is unset, an existing database channel remains active. New installations must set the variable. Environment values take precedence and cannot be overwritten by the settings API. Recreate web after environment changes and restart/recreate bot when changing its server/channel.
+
+Forum tickets require extra thread permissions and named forum tags; see [forum setup](forum-tickets.md). Changing the channel only affects new requests.
 
 ## Optional PostgreSQL service
 

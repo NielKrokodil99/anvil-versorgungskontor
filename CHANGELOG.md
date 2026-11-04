@@ -4,6 +4,14 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-11-04
+
+### Added
+
+- Configure the bot channel with `DISCORD_CHANNEL_ID` in the web environment. Server and channel are displayed in the app; existing stored channels remain a fallback.
+- Validate the environment bot token on startup and show a server-scoped invite in logs and the admin page before checking channel access. Missing access is retried automatically; Docker setup no longer needs a second token entry.
+- Allow explicit manual image publication from main after local validation, independently of the normal verification workflow.
+
 ### Fixed
 
 - Honor Discord membership rate-limit delays during initial loading and background refreshes, while keeping permission checks fresh after recovery.

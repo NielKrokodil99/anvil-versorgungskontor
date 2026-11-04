@@ -23,7 +23,7 @@ const localBindingConfig = {
   compatibility_flags: ["nodejs_compat"],
   ...(directCloudflare ? {
     account_id: process.env.CLOUDFLARE_ACCOUNT_ID,
-    vars: Object.fromEntries(["BETTER_AUTH_URL", "DISCORD_CLIENT_ID", "DISCORD_GUILD_ID", "DISCORD_ALLOWED_ROLE_IDS", "DISCORD_MEMBER_ROLE_IDS"].map(key => [key, process.env[key] || ""])),
+    vars: Object.fromEntries(["BETTER_AUTH_URL", "DISCORD_CLIENT_ID", "DISCORD_GUILD_ID", "DISCORD_ALLOWED_ROLE_IDS", "DISCORD_MEMBER_ROLE_IDS", "DISCORD_CHANNEL_ID"].map(key => [key, process.env[key] || ""])),
   } : {}),
   d1_databases: d1
     ? [

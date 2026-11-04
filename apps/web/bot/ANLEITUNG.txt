@@ -12,7 +12,8 @@ Nur Mitgliedsrollen erlauben das Uebernehmen in Discord. Die Kontor-Rolle
 hat Verwaltungsrechte. Allgemeine Discord-Administratorrechte reichen nicht.
 Alte Kontor-Slash-Befehle werden beim Start entfernt.
 Der Bot braucht die Rechte: Kanal ansehen, Nachrichten senden, Links einbetten,
-Nachrichtenverlauf anzeigen. Keine Administratorrechte fuer den Bot vergeben.
+Nachrichtenverlauf anzeigen, Nachrichten in Threads senden und Threads verwalten.
+Keine Administratorrechte fuer den Bot vergeben.
 Das Feld Interactions Endpoint URL im Developer Portal leer lassen.
 
 Dieses Paket enthaelt deine persoenlichen Zugangsdaten in bot.env.
@@ -21,5 +22,7 @@ Das Fenster muss fuer den Discord-Betrieb offen bleiben; die Website selbst
 bleibt auch ohne dieses Fenster erreichbar. Fuer 24/7-Botbetrieb kann derselbe
 Bot spaeter auf einem laufenden Server gestartet werden.
 
-Aenderungen an Server oder Auftragskanal: Bot beenden, Einrichtung auf der
-Website aktualisieren, neues Bot-Paket herunterladen und neu starten.
+Server und Auftragskanal kommen aus DISCORD_GUILD_ID und DISCORD_CHANNEL_ID
+in der Web-Umgebung. Nach Aenderungen Web neu erstellen und Bot neu starten.
+Nach erfolgreicher Token-Pruefung erscheint die Einladung im Bot-Protokoll
+und auf der Website. Fehlenden Serverzugriff prueft der Bot erneut.

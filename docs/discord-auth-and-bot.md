@@ -18,7 +18,7 @@ Test successful membership, wrong guild, disallowed roles, revocation, session e
 
 A 503 from `/api/bootstrap` can mean the app cannot verify the signed-in user's Discord membership. It does not by itself mean the account lacks an allowed role. Anonymous bootstrap can still work because it does not call Discord. A successful request to Discord's public `/gateway` endpoint from the web container confirms basic connectivity, but does not test the authenticated membership endpoint or its rate limit.
 
-The unreleased fix after 0.6.0 adds a `code` and, where available, `upstreamStatus` to the error response. Version 0.6.0 reports only the generic message. Updated builds also emit `Discord membership check failed` diagnostics in the web service logs containing the category, HTTP status, retry delay and recognized network error code. These diagnostics omit credentials, user/guild IDs and raw response bodies.
+Version 0.7.1 adds a `code` and, where available, `upstreamStatus` to the error response. Version 0.6.0 reports only the generic message. Updated builds also emit `Discord membership check failed` diagnostics in the web service logs containing the category, HTTP status, retry delay and recognized network error code. These diagnostics omit credentials, user/guild IDs and raw response bodies.
 
 | Code | Meaning |
 | --- | --- |
@@ -45,8 +45,10 @@ For that future path, persist interaction IDs for idempotency, share command aut
 The initial two-path deployment keeps the gateway bot to preserve current behavior. An HTTP-interactions rewrite can later remove its always-on hosting requirement.
 
 
-## Why the Discord settings page remains
+## Environment-based bot setup
 
-Bundling the gateway bot in the Docker image provides its executable and runtime. The settings page still stores the bot’s guild and notification channel, shows its connection status, and sends test orders. Kontor roles use `DISCORD_ALLOWED_ROLE_IDS`; Member roles use `DISCORD_MEMBER_ROLE_IDS`. Clan approvals in the portal grant requests only. The bot reads these operational settings through the shared application bridge.
+The web environment supplies `DISCORD_GUILD_ID` and `DISCORD_CHANNEL_ID`; bot receives these operational settings through its authenticated bridge. `DISCORD_CHANNEL_ID` takes precedence over the stored channel; existing installations with an unset variable keep their stored channel. The app displays the effective configuration and allows the Kontor name to be edited. Custom Compose files must pass the new channel variable to web. Workers builds include it in the public configuration variables as well.
 
-Docker operators start the included service with the Compose `bot` profile and provide `DISCORD_BOT_TOKEN` in their host environment. The UI’s token-check/invitation tool and the optional ZIP download remain available; the ZIP is an alternative for a separate host, including the Workers deployment path. It is no longer presented as the default Docker startup step. Restart the bot after changing its guild/channel; recreate it with Compose after changing its environment token.
+`DISCORD_BOT_TOKEN` stays in the gateway process environment. On startup the bot validates it, constructs an invite using the returned application ID, and prints the URL before checking channel access. It reports the application ID and validation state through the protected bridge so the admin page can construct the same invite. Tokens are not sent through heartbeat or stored in web data for this flow. Missing access/configuration is retried automatically; only one gateway process should run per bot.
+
+The setup page retains connection status, the invitation, forum setup instructions and a test-order button. The optional personal ZIP workflow remains inside a separate details section; that legacy option validates and encrypts a token in web storage for the downloaded package. Docker does not need it. After changing server/channel configuration, recreate web and restart bot; after changing the bot token, recreate bot. Keep Interactions Endpoint URL empty.

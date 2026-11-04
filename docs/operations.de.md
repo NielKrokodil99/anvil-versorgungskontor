@@ -24,15 +24,14 @@ Erzminen, Erzvorkommen (Eisen, Kupfer, Zinn, Kohle, Silber, Stein/Kalkstein) und
 
 ## Den Discord-Bot im eigenen Kanal testen
 
-1. Auf der Website **Discord & Einrichtung** öffnen.
-2. Im [Discord Developer Portal](https://discord.com/developers/applications) eine Anwendung erstellen und unter **Bot** den Token kopieren. **Interactions Endpoint URL** leer lassen; keine privilegierten Intents aktivieren.
-3. Als Kontorleitung anmelden, den Token unter **Discord & Einrichtung** eingeben und **Bot prüfen & Einladung erstellen** klicken. Der Token wird vor dem Speichern verschlüsselt.
-4. Den erzeugten Einladungslink öffnen und den Bot auf den eigenen Server einladen.
-5. Einen normalen Textkanal wie **#kontor-test** erstellen. Für den Bot Kanal ansehen, Nachrichten senden, Links einbetten und Nachrichtenverlauf anzeigen erlauben.
-6. In Discord den Entwicklermodus aktivieren. Server-ID und Kanal-ID per Rechtsklick kopieren, auf der Website eintragen und speichern. Für den Test die Mitgliedsrolle oder Kontor-Rolle verwenden.
-7. **Docker:** Der Bot ist im selben Image enthalten. `DISCORD_BOT_TOKEN` in `.env` setzen und `docker compose --profile bot up --build --detach --wait` ausführen. Website und Bot laufen gemeinsam auf demselben Server. **Optionaler Windows-Betrieb:** Das persönliche Bot-Paket herunterladen, entpacken und `Start-Bot.cmd` mit Node.js 24 oder neuer öffnen.
-8. Auf der Website eine Anfrage erstellen. In Discord „Anfrage übernehmen“ und „Als erledigt markieren“ testen. Die Website kann bei verbundenem Bot auch einen markierten Testauftrag per Knopfdruck erzeugen.
-9. Partnerclans auf der Website mit ihrer Discord-Rollen-ID freigeben. Diese Mitglieder können eigene Anfragen auf der Website stellen, aber nicht in Discord übernehmen. Das Auftragsbuch auf der Website und die Discord-Aufträge sind miteinander verbunden.
+1. Im [Discord Developer Portal](https://discord.com/developers/applications) eine Anwendung erstellen und den Bot-Token kopieren. **Interactions Endpoint URL** leer lassen.
+2. Ein Testforum erstellen und die [Tags und Berechtigungen](forum-tickets.md) vorbereiten.
+3. `DISCORD_GUILD_ID` und `DISCORD_CHANNEL_ID` in der Web-Umgebung setzen. `DISCORD_BOT_TOKEN` gehört in die Bot-Umgebung. Die mitgelieferte Compose-Datei übernimmt die Zuordnung aus `.env`.
+4. Beide Dienste mit `docker compose --profile bot up --no-build --detach --wait` erstellen. Der Bot prüft den Token und gibt danach die Einladung in `docker compose logs bot` aus, bevor er den Kanalzugriff prüft.
+5. Die Einladung im Protokoll oder auf **Discord & Einrichtung** öffnen. Fehlenden Zugriff prüft der Bot automatisch erneut. Im Docker-Betrieb ist keine zweite Token-Eingabe auf der Website nötig.
+6. Auf der Website eine Anfrage erstellen. In Discord Übernehmen, Hilfe, Auflösen und Abschluss testen. Bei verbundenem Bot steht auch der Testauftrag zur Verfügung.
+7. Partnerclans auf der Website freigeben. Clanrollen erlauben eigene Anfragen; die Mitgliedsrolle erlaubt zusätzlich das Übernehmen.
+8. Optionaler separater Bot: Unter **Alternative: persönliches Bot-Paket** einen Token prüfen, das Paket herunterladen und mit Node.js 24 oder neuer starten.
 
 Das persönliche Bot-Paket enthält seine Zugangsdaten in `bot.env`. Es gehört ausschließlich der Kontorleitung, nicht in ein öffentliches Repository. Nur beim Windows-Paket muss das Bot-Fenster offen bleiben. Im Docker-Betrieb läuft der Bot als Dienst zusammen mit der Website und startet gemäß Compose-Richtlinie neu; kein Windows-PC ist erforderlich.
 

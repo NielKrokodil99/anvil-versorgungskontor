@@ -2,10 +2,41 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DiscordBot,discordActor,commandDefinitions,orderMessage} from '../bot/discord.mjs';
 import {Domain,initialState} from '../lib/domain.mjs';
+import {botInviteUrl} from '../bot/setup.mjs';
 
 const settings={guildId:'222222222222222222',channelId:'131313131313131313',name:'Kontor',memberRoleIds:['666666666666666666'],adminRoleIds:['333333333333333333']};
 const member={user:{id:'888888888888888888',username:'Member'},roles:settings.memberRoleIds};
 const interaction={id:'191919191919191919',token:'fixture',type:3,guild_id:settings.guildId,channel_id:settings.channelId,member,message:{id:'121212121212121212'},data:{custom_id:'order:1:accept'}};
+
+test('Validated tokens provide a server-scoped invite before channel access, and invalid tokens clear it',async()=>{
+ const events=[];let valid=true;
+ const bot=new DiscordBot({settings:async()=>settings},{onValidated:async data=>events.push(data),fetcher:async url=>{
+  if(url.endsWith('/oauth2/applications/@me'))return valid?Response.json({id:'111111111111111111'}):Response.json({message:'Invalid token'},{status:401});
+  assert.equal(events.length,1,'Invite must be emitted before testing channel access');
+  return Response.json({code:50001},{status:403});
+ }});
+ await assert.rejects(bot.start('fixture-only-secret'));
+ assert.equal(bot.status().configured,true);
+ const invite=new URL(events[0].inviteUrl);
+ assert.equal(invite.searchParams.get('guild_id'),settings.guildId);
+ assert.equal(invite.searchParams.get('disable_guild_select'),'true');
+ const permissions=BigInt(invite.searchParams.get('permissions'));
+ for(const bit of [10n,11n,14n,16n,34n,38n])assert.ok(permissions&(1n<<bit));
+ assert.equal(permissions&8n,0n);
+ assert.equal(events[0].inviteUrl.includes('fixture-only-secret'),false);
+ valid=false;await assert.rejects(bot.start('invalid-fixture-secret'));
+ assert.equal(bot.status().configured,false);assert.equal(bot.status().applicationId,null);assert.equal(events.length,1);
+ assert.equal(botInviteUrl('invalid',settings.guildId),null);
+ bot.stop();
+});
+
+test('A valid token still produces an invite when the channel has not been configured',async()=>{
+ const invites=[];
+ const bot=new DiscordBot({settings:async()=>({...settings,channelId:''})},{onValidated:async data=>invites.push(data),fetcher:async()=>Response.json({id:'111111111111111111'})});
+ await bot.start('fixture-only-secret');
+ assert.equal(invites.length,1);assert.equal(bot.state,'Einrichtung unvollständig');assert.equal(bot.stopping,true);
+ assert.match(bot.error,/DISCORD_CHANNEL_ID/);bot.stop();
+});
 
 test('Discord permission bits and clan roles never grant Member or Kontor access',()=>{
  assert.equal(discordActor({...interaction,member:{...member,roles:[],permissions:'8'}},settings).canClaim,false);

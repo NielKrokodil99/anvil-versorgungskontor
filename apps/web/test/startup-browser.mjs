@@ -123,14 +123,17 @@ export async function checkStartup(browser,base,audit){
    page.on('pageerror',error=>errors.push(error.message));
    page.on('request',request=>{if(new URL(request.url()).pathname==='/api/bootstrap')bootstrapCalls++;});
    await page.clock.install();
-   await page.route('**/api/discord/prepare',route=>{setupCalls++;return route.fulfill({status:503,headers:{'Retry-After':'20'},json:{code:'DISCORD_RATE_LIMITED',error:'Discord begrenzt gerade die Berechtigungsprüfungen. Wir versuchen es nach der Wartezeit erneut.'}});});
-   await page.goto(`${base}/#settings`);await page.waitForSelector('#bot-prepare-form');
+   const packageInvite='https://discord.com/oauth2/authorize?client_id=111111111111111111';
+   await page.route('**/api/discord/prepare',route=>{setupCalls++;return route.fulfill(setupCalls===1?{status:503,headers:{'Retry-After':'20'},json:{code:'DISCORD_RATE_LIMITED',error:'Discord begrenzt gerade die Berechtigungsprüfungen. Wir versuchen es nach der Wartezeit erneut.'}}:{json:{inviteUrl:packageInvite}});});
+   await page.goto(`${base}/#settings`);await page.locator('details:has(#bot-prepare-form) summary').click();await page.waitForSelector('#bot-prepare-form');
    await page.locator('#bot-prepare-form input[name="token"]').fill('fixture-token-not-a-real-secret');
    await page.locator('#bot-prepare-form button').click();
    await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('rate-limiting'));
    await page.clock.runFor(16000);
    assert.equal(bootstrapCalls,1);assert.equal(setupCalls,1);assert.deepEqual(errors,[]);
    assert.equal(await page.locator('#bot-prepare-form button').isEnabled(),true);
+   await page.locator('#bot-prepare-form button').click();await page.waitForSelector('#package-bot-invite:not(.hidden)');
+   assert.equal(await page.locator('#package-bot-invite').getAttribute('href'),packageInvite);assert.equal(bootstrapCalls,1);assert.equal(setupCalls,2);assert.deepEqual(errors,[]);
   }finally{await context.close();}
  }
  // Offline startup waits for reconnection, with no repeated requests.

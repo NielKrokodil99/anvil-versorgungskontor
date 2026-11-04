@@ -15,7 +15,7 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-Record the account ID and the returned D1 database ID as `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_D1_DATABASE_ID`. Choose the final HTTPS origin, for example the account's `workers.dev` URL for `anvil-versorgungskontor`, and set `BETTER_AUTH_URL` to that origin without a path. Set `DISCORD_CLIENT_ID`, `DISCORD_GUILD_ID`, and comma-separated `DISCORD_ALLOWED_ROLE_IDS` (Kontor admins) and `DISCORD_MEMBER_ROLE_IDS` (Members). Do not infer the official guild or roles from names.
+Record the account ID and the returned D1 database ID as `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_D1_DATABASE_ID`. Choose the final HTTPS origin, for example the account's `workers.dev` URL for `anvil-versorgungskontor`, and set `BETTER_AUTH_URL` to that origin without a path. Set `DISCORD_CHANNEL_ID` to the forum/text channel ID for the separate gateway bot. Set `DISCORD_CLIENT_ID`, `DISCORD_GUILD_ID`, and comma-separated `DISCORD_ALLOWED_ROLE_IDS` (Kontor admins) and `DISCORD_MEMBER_ROLE_IDS` (Members). Do not infer the official guild or roles from names.
 
 Register the exact `https://YOUR-HOST/api/auth/callback/discord` redirect in the Discord application's OAuth2 settings. The provider requests `identify`, `email`, and `guilds.members.read`. Kontor roles grant full management, Member roles allow requests and Discord claiming, and active clan roles configured in the UI allow requests only. See [member requests](member-requests.md).
 

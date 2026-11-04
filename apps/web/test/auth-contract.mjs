@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { memberContract } from './member-contract.mjs';
 import { discordSignIn } from './oauth-fixture.mjs';
+import { botSetupContract } from './bot-setup-contract.mjs';
 
 export async function contract(runtime, env, fixture) {
   fixture.state.roles = [];
@@ -77,6 +78,7 @@ export async function contract(runtime, env, fixture) {
   assert.equal((await call('/bridge', 'POST', { operation: 'not-an-operation' }, { 'X-Kontor-Bridge-Key': env.BRIDGE_KEY })).status, 400);
   assert.equal((await call('/bridge', 'POST', { operation: 'orders' }, { 'X-Kontor-Bridge-Key': env.BRIDGE_KEY })).status, 200);
   await memberContract(runtime, env, fixture, call);
+  await botSetupContract(runtime, env, fixture, cookie, call);
   const login = await call('/auth/sign-in/social', 'POST', { provider: 'discord', callbackURL: '/' }, { Origin: env.BETTER_AUTH_URL });
   assert.equal(login.status, 200, await login.clone().text());
   const oauth = new URL((await login.json()).url);

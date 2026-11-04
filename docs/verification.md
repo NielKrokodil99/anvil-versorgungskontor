@@ -1,5 +1,15 @@
 # Verification record
 
+## Environment bot setup and membership recovery, 0.7.1 (2026-11-04)
+
+The owner explicitly requested the merged 0.7.0 main baseline (`0f15e2e`), the membership retry fix (`e460e53`), environment-based setup, a main push without CI, and an updated Docker image. Integration retains the map and earlier forum/viewer features. `DISCORD_CHANNEL_ID` is passed to web; effective server/channel settings reach bot through the authenticated bridge. Legacy stored channels remain a fallback. Startup validates the bot token and emits an invite before testing channel access, then retries missing access automatically. The app displays configuration and validated status without requiring a second token entry.
+
+Node 24.22.2 validation passed: `npm run check`, `npm run build`, `npm run test:api`, `npm run test:d1`, `npm run test:worker`, the added bridge startup lifecycle test, and actionlint for the publication workflow. Tests cover environment precedence without copying the channel override into storage, rejection of conflicting API settings, guarded heartbeat metadata, no token in heartbeat/logs, early invitation despite missing channel access, automatic recovery after invitation, and failed-token status clearing. Membership retry and revocation checks remain green.
+
+Chromium 155 completed **161 unique accessibility/layout audits**, zero violations, overflow failures or uncaught runtime errors. The initial full browser run completed 106 audits before stalling in a screenshot with a simulated clock. The setup test now checks its layout without that screenshot; a fresh fixture run completed every remaining suite (including setup, startup, version updates, requesters, 3D viewer, map and OAuth/logout). The final optional package-invite refinement was covered in that successful continuation. This is a split validation record, not a claim that the original full command exited successfully. English mobile setup was also visually inspected.
+
+PostgreSQL and actual Docker startup/persistence were not run locally; no Docker engine is installed. The owner-requested publication uses a manual main-only container workflow after these local checks. Normal automatic verification remains intact; the release commit uses `[skip ci]`. Publication and registry verification are recorded separately when complete. No live host deployment or live Discord action was performed, and the original production membership error's upstream status remains unconfirmed.
+
 ## Membership-check 503 diagnosis and retry handling (2026-11-04)
 
 Live read-only checks confirmed version 0.6.0, healthy storage and anonymous bootstrap returning 200. The owner confirmed a credential-free request from the web container to Discord's public gateway endpoint returns 200. Authenticated failures take roughly 200–300 ms in the supplied screenshot, with the generic membership-check error. No authenticated live request or upstream response was available; a Discord rate limit remains a hypothesis, not a confirmed production diagnosis.

@@ -11,6 +11,7 @@ export function authConfig(env) {
   const roles = [...new Set(env.DISCORD_ALLOWED_ROLE_IDS.split(',').map(value => value.trim()).filter(Boolean))];
   const memberRoles = [...new Set((env.DISCORD_MEMBER_ROLE_IDS || '').split(',').map(value => value.trim()).filter(Boolean))];
   if (memberRoles.some(role => !snowflake(role))) throw new AppError('Ungültige Mitgliedsrollen.', 503);
+  if (env.DISCORD_CHANNEL_ID && !snowflake(env.DISCORD_CHANNEL_ID)) throw new AppError('Ungültige DISCORD_CHANNEL_ID.', 503);
   if (env.BETTER_AUTH_SECRET.length < 32 || !snowflake(env.DISCORD_CLIENT_ID) || !snowflake(env.DISCORD_GUILD_ID) || !roles.length || roles.some(role => !snowflake(role))) {
     throw new AppError('Ungültige Anmeldekonfiguration.', 503);
   }

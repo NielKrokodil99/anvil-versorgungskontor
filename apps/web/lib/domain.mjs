@@ -1,4 +1,5 @@
 import {catalog,recipes,itemMap,materialPlan} from './catalog.mjs';
+import {botInviteUrl} from '../bot/setup.mjs';
 export class AppError extends Error{constructor(message,status=400){super(message);this.status=status;}}
 export const statuses={open:'Offen',accepted:'Angenommen',working:'In Arbeit',ready:'Bereit',transit:'Unterwegs',completed:'Abgeschlossen',cancelled:'Storniert'};
 export const modes={pickup:'Selbstabholung am Markt',delivery:'Lieferung zum Zielmarkt',market_sale:'Transport zum Markt & dort verkaufen'};
@@ -6,8 +7,8 @@ export const snowflake=v=>typeof v==='string'&&/^\d{17,20}$/.test(v);
 const text=(v,label,max=200,required=true)=>{if(typeof v!=='string'||v.trim().length>max||(required&&!v.trim()))throw new AppError(`${label} fehlt oder ist zu lang (max. ${max} Zeichen).`);return v.trim();};
 export function initialState(){return {settings:{name:'Anvil Versorgungskontor',guildId:'',channelId:'',staffRoleIds:[]},clans:[{id:1,name:'Eigener Clan',role_id:null,active:1}],orders:[],nextOrderId:1,owner:null,encryptedToken:null,applicationId:null,bot:{state:'nicht eingerichtet',error:null},botHeartbeat:0};}
 export class Domain{
- constructor(state){this.data=state;}
- settings(){return this.data.settings;}
+ constructor(state,settingsOverride={}){this.data=state;this.settingsOverride=settingsOverride;}
+ settings(){return {...this.data.settings,...this.settingsOverride};}
  clans(){return this.data.clans;}
  clanForRoles(roles){return this.clans().filter(c=>c.active&&c.role_id&&roles.includes(c.role_id));}
  requestClans(actor){
@@ -95,6 +96,6 @@ export class Domain{
   return {ok:true};
  }
  plan(id){const o=this.order(id);if(!o)throw new AppError('Auftrag nicht gefunden.',404);return materialPlan(o.lines);}
- botStatus(){const d=this.data,live=d.botHeartbeat>Date.now()-45000;const url=d.applicationId?new URL('https://discord.com/oauth2/authorize'):null;if(url){url.search=new URLSearchParams({client_id:d.applicationId,scope:'bot applications.commands',permissions:((1n<<34n)|(1n<<38n)|84992n).toString(),...(d.settings.guildId?{guild_id:d.settings.guildId,disable_guild_select:'true'}:{})}).toString();}return {...d.bot,state:live?d.bot.state:d.encryptedToken?'bereit zum Starten':'nicht eingerichtet',configured:!!d.encryptedToken,applicationId:d.applicationId,inviteUrl:url?.href||null,lastHeartbeat:d.botHeartbeat||null,live};}
+ botStatus(){const d=this.data,live=d.botHeartbeat>Date.now()-45000,reported=Object.hasOwn(d.bot,'configured'),applicationId=reported?d.bot.applicationId:d.applicationId,configured=reported?d.bot.configured:!!d.encryptedToken;return {...d.bot,state:live?d.bot.state:configured?'bereit zum Starten':'nicht eingerichtet',configured,applicationId:applicationId||null,inviteUrl:botInviteUrl(applicationId,this.settings().guildId),lastHeartbeat:d.botHeartbeat||null,live};}
  snapshot(){return {settings:this.settings(),clans:this.clans(),orders:this.orders(),catalog,recipes,statuses,modes,discord:this.botStatus()};}
 }

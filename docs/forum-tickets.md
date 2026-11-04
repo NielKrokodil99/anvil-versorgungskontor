@@ -6,7 +6,7 @@ Only self-service requests created through `/api/requests` carry a verified requ
 
 ## Setup
 
-1. Create a **Forum** channel in the configured community server. In the admin portal, save its ID as the order channel. Regular text and announcement channels remain supported (Discord types 0 and 5); existing messages stay in their original channel when this setting changes. Restart the bot after changing the channel.
+1. Create a **Forum** channel in the configured community server. Set its ID as `DISCORD_CHANNEL_ID` in the web environment. The server comes from `DISCORD_GUILD_ID`; the app displays both values. Regular text and announcement channels remain supported (Discord types 0 and 5); existing messages stay in their original channel when this setting changes. Restart the bot after changing the channel.
 2. Create these tags exactly once, with these names. Emoji are optional and separate:
 
    | Tag | Applied when |
@@ -23,7 +23,7 @@ Only self-service requests created through `/api/requests` carry a verified requ
 5. For support alerts, make the configured Kontor roles mentionable (or deliberately grant the bot mention permissions in this channel). The bot restricts mentions to those role IDs and never uses `@everyone`. Actual delivery depends on Discord/user notification settings.
 6. After this feature is released, update **web and bot together**, preserve the database volume and secrets, then test creation, claiming, help, resolution and completion with real server roles. For a separately hosted bot, refresh its package too. Run only one gateway instance per bot.
 
-No new environment variables or SQL migrations are needed. Ticket bindings and help state extend the existing revisioned domain record on all storage backends. The usual Docker update commands apply once the release is published:
+Forum support itself needs no SQL migrations. Since 0.7.1, `DISCORD_CHANNEL_ID` configures the destination in the web environment; an unset value retains the legacy stored channel. Ticket bindings and help state extend the existing revisioned domain record on all storage backends. The usual Docker update commands apply once the release is published:
 
 ```sh
 docker compose --profile bot pull

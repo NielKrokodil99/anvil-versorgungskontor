@@ -22,6 +22,7 @@ function validateTarget() {
   const url = new URL(env.BETTER_AUTH_URL);
   if (url.protocol !== 'https:' || url.pathname !== '/' || url.search || url.hash || url.username || url.password) throw new Error('BETTER_AUTH_URL must be the production HTTPS origin.');
   for (const key of ['DISCORD_CLIENT_ID', 'DISCORD_GUILD_ID']) if (!/^\d{17,20}$/.test(env[key] || '')) throw new Error(`Set ${key}.`);
+  if (env.DISCORD_CHANNEL_ID && !/^\d{17,20}$/.test(env.DISCORD_CHANNEL_ID)) throw new Error('Invalid DISCORD_CHANNEL_ID.');
   if (env.DISCORD_MEMBER_ROLE_IDS && !env.DISCORD_MEMBER_ROLE_IDS.split(',').every(role => /^\d{17,20}$/.test(role.trim()))) throw new Error('Invalid DISCORD_MEMBER_ROLE_IDS.');
   if (!env.DISCORD_ALLOWED_ROLE_IDS?.split(',').every(role => /^\d{17,20}$/.test(role.trim()))) throw new Error('Set DISCORD_ALLOWED_ROLE_IDS.');
 }
@@ -33,7 +34,7 @@ try {
   } else {
     const config = JSON.parse(readFileSync(new URL('../dist/server/wrangler.json', import.meta.url), 'utf8'));
     if (config.account_id !== env.CLOUDFLARE_ACCOUNT_ID || config.d1_databases?.[0]?.database_id !== env.CLOUDFLARE_D1_DATABASE_ID ||
-        ['BETTER_AUTH_URL', 'DISCORD_CLIENT_ID', 'DISCORD_GUILD_ID', 'DISCORD_ALLOWED_ROLE_IDS', 'DISCORD_MEMBER_ROLE_IDS'].some(key => config.vars[key] !== (env[key] || ''))) {
+        ['BETTER_AUTH_URL', 'DISCORD_CLIENT_ID', 'DISCORD_GUILD_ID', 'DISCORD_ALLOWED_ROLE_IDS', 'DISCORD_MEMBER_ROLE_IDS', 'DISCORD_CHANNEL_ID'].some(key => config.vars[key] !== (env[key] || ''))) {
       throw new Error('Build configuration differs from the selected target. Run build:cloudflare first.');
     }
     const common = ['--import', './scripts/sites-env.mjs', './node_modules/wrangler/bin/wrangler.js'];

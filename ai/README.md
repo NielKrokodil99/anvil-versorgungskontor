@@ -24,3 +24,5 @@ Owner-approved exception (2026-11-04): dependency-maintenance PRs and Dependabot
 Owner-approved forum exception (2026-11-04): PR #11 for 0.6.0 must target `main`. Integrating current main into `feature/forum-tickets`, resolving the 0.5.0 conflicts, and preparing the 0.6.0 version are authorized. The final PR merge, release tag and publication still require explicit instruction.
 
 Normal merge flow: `feature/<feature-name>` → `dev` → `main`. This owner-requested policy supersedes earlier notes about developing from or committing directly to `main`. Branch names do not replace validation, review, or the [release process](../docs/releases.md).
+
+Owner-approved setup/retry exception (2026-11-04): integrate the environment-based Discord setup and membership retry fix on the merged 0.7.0 main baseline, push the combined change to main with CI skipped, and build/publish the updated Docker image. Local validation remains required. Use `[skip ci]` for this push and explicitly dispatch the container publication workflow; do not disable normal CI globally.

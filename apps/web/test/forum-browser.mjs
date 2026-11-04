@@ -28,7 +28,7 @@ export async function checkForumTickets(browser,base,audit){
    if(role==='admin'){
     pendingId=data.orders.find(o=>o.market==='QA Forum unconfirmed ticket').id;
     await page.locator('nav [data-page="settings"]').click();
-    const copy=await page.locator('#settings-form').evaluate(form=>form.parentElement.textContent);
+    const copy=await page.locator('#main').textContent();
     for(const name of ['Noch nicht erledigt','Erledigt','Brauche Hilfe','In Bearbeitung','Storniert'])assert.ok(copy.includes(name),'Configured tag names stay German in both interface languages');
    }
   }finally{await context.close();}
