@@ -4,6 +4,8 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-11-04
+
 ### Fixed
 
 - Explain denied management access after Discord sign-in with a localized dialog describing the required community membership and approved role. Offer sign-out or continued visitor browsing, with keyboard focus restoration and mobile layout coverage.

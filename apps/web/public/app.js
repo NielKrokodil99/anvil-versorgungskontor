@@ -1,6 +1,6 @@
-import {installUpdateNotice} from '/update-notice.js?v=4fe8db1ad48cbaad66da';
-const APP_RELEASE={"version":"0.3.2","buildId":"4fe8db1ad48cbaad66da"};
-import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=4fe8db1ad48cbaad66da';
+import {installUpdateNotice} from '/update-notice.js?v=c34a4814afd2cb9e642b';
+const APP_RELEASE={"version":"0.3.3","buildId":"c34a4814afd2cb9e642b"};
+import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=c34a4814afd2cb9e642b';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Number(n).toLocaleString(locale());

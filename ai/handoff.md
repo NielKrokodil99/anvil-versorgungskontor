@@ -2,6 +2,8 @@
 
 Updated: 2026-11-04
 
+Patch 0.3.3 (2026-11-04): milestone `1fd3b18` adds a localized access-denied dialog on initial load for `authenticated:true, admin:false`, including after OAuth. It offers visitor continuation or real sign-out and reappears on a full reload while denied. Anonymous/approved sessions get no popup; authorization failures/outages remain separate. No backend access policy or schema changed. SQLite/D1/PostgreSQL now exercise actual fixture OAuth completion without roles before the allowed returning sign-in. Browser QA seeds a second denied account/session in ignored `test-output/denied-session.json`; both cookies are invalidated by sign-out tests, so restart the disposable server before rerunning the browser suite. Local check/API passed; Chromium passed 110 audits and denial interactions in DE/EN at 320/1440px. Release CI gates container publication.
+
 Integration target: `main` (owner authorized merging `dev/refactor` on 2026-11-04). Starting commit: `561d6bd` on `main`. The initial working tree was clean.
 
 The repository has moved from `website/` to `apps/web/`. Framework/runtime integrations remain inside that app; root scripts orchestrate commands without npm workspaces. Project docs are in `docs/`, durable agent notes in `ai/`.

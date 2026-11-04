@@ -1,5 +1,11 @@
 # Verification record
 
+## Discord role-denial feedback, patch 0.3.3 (2026-11-04)
+
+The UI now displays a DE/EN dialog after loading a signed-in session without management permission. Headless Chromium passed 110 accessibility/layout audits with zero axe violations, document-overflow failures or uncaught runtime errors. The added checks use a real signed session with fixture Discord membership lacking an allowed role at 320px and 1440px. They cover localized text/actions, focus entry and restoration, Escape, continued catalog browsing, sign-out invalidation, and protected API denial. Anonymous visitors and approved members do not receive the dialog. Mobile German and desktop English screenshots were visually inspected.
+
+`npm run check` and `npm run test:api` passed. The shared successful-OAuth-without-a-role contract passed on SQLite, Miniflare D1 and temporary PostgreSQL 18.6. Discord HTTP responses are mocked; no live OAuth credentials or production database were used. The unchanged authorization policy still requires an allowed role on the configured community server. Docker and built Worker verification remain part of release CI; publication and live deployment are separate steps. Existing manual accessibility limitations still apply.
+
 Date: 2026-11-04 · branch: `dev/refactor` · prepared version: `0.2.0`
 
 ## Environment and scope
