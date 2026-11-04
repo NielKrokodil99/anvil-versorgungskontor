@@ -1,5 +1,15 @@
 # Verification record
 
+## Planner structure images (2026-11-04, unreleased)
+
+Checked on Windows 11 with Node 24.17.0 (Visual Studio bundle) and Microsoft Edge 156 headless via the project's Playwright driver. Dependencies were installed with `npm ci --ignore-scripts` because no C++ build tools were available for the native SQLite rebuild; CI remains the reference for a clean install.
+
+- Generated-source consistency, synchronized versions, TypeScript, root release tests (2/2) and all web unit tests passed (27 passed, the PostgreSQL contract skipped without `TEST_POSTGRES_URL`). New planner tests check that every mapped code exists in the imported planner data, every file is a referenced PNG with a safe name, the CSP allows `'self'` images, and the helper renders an image or a placeholder.
+- `test/visitor-api-check.mjs` and `test/local-api-check.mjs` passed against the disposable QA server, including the new `/art/structures/IconWall.png` (`image/png`) and missing-file 404 checks.
+- The full headless browser suite passed **138 audits** with zero axe violations, document-overflow failures or runtime errors. It was run from an uncommitted copy that only converted screenshot paths with `fileURLToPath`; the committed script's `URL.pathname` screenshot path does not work on Windows (pre-existing, Linux CI unaffected).
+- A focused Edge check confirmed that the sandboxed planner iframe (origin `null`) loads the icons under `img-src data: 'self'` in DE and EN without console errors, and that lazily loaded icons appear on a 320px viewport once scrolled into view. Search results, build list, plan graph, full graph (283 icons, 52 placeholders) and the detail panel were inspected visually.
+- Not run locally: `npm run build`, `npm run test:worker` (new icon assertion added), `npm run test:d1`, Docker, Firefox/Safari. Whether Safari honors `'self'` inside the sandboxed iframe is unverified; a failed load falls back to the placeholder.
+
 ## Startup recovery and loading performance, patch 0.4.1 (2026-11-04)
 
 Local `npm run check`, `npm run build`, `npm run test:api`, `npm run test:worker`, `npm run test:d1`, and the shared PostgreSQL 18.6 contract passed on Node 24.22.2. Headless Chromium passed **138 audits** with zero axe violations, document-overflow failures or uncaught runtime errors. The mobile English loading screen was visually inspected. Documentation link targets and Git whitespace checks passed. [Release CI](https://github.com/NielKrokodil99/anvil-versorgungskontor/actions/runs/41856850200) passed, including actual Docker startup/persistence and GHCR publication. Anonymous `0.4.1` and `latest` manifests match `sha256:7bae4a27b9081f9b2b2badfe68c732db79a91df881c1f75d1ce7dcb4db3ba388`. No production host or live Discord verification is implied.

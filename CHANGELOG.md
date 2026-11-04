@@ -4,6 +4,10 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+### Added
+
+- Show each structure's icon from the [Anvil Empires Wiki structures page](https://anvilempires.wiki.gg/wiki/Structures) in the crafting planner's search results, build list, plan and full graphs, individual trees and detail panel. 283 of 335 building sites match a wiki structure by in-game code name; the remaining ones show a neutral placeholder. The icons are served locally from `/art/structures/`, the planner sandbox now allows same-origin images, and `apps/web/scripts/fetch-structure-images.mjs` refreshes them after planner data updates.
+
 ## [0.4.1] - 2026-11-04
 
 ### Fixed

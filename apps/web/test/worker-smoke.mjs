@@ -38,6 +38,9 @@ const versionResponse = await fetch(`${base}/api/version`);
     assert.equal(response.status, 200, asset);
     assert.equal(response.headers.get('cache-control'), 'no-cache', asset);
   }
+  const structureIcon = await fetch(`${base}/art/structures/IconWall.png`);
+  assert.equal(structureIcon.status, 200);
+  assert.equal(structureIcon.headers.get('content-type'), 'image/png');
     assert.ok((await (await fetch(`${base}/api/catalog`)).json()).catalog.length);
   assert.equal((await fetch(`${base}/api/state`, { headers: { 'oai-authenticated-user-id': 'spoof' } })).status, 401);
   const denied = await fetch(`${base}/api/auth/get-access-token`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
