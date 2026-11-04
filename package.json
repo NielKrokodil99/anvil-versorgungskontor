@@ -3,7 +3,9 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "install:ci": "npm --prefix apps/web run install:ci",
     "generate": "npm --prefix apps/web run generate",
@@ -12,7 +14,7 @@
     "start": "npm --prefix apps/web run start",
     "test": "node --test scripts/test/*.test.mjs && npm --prefix apps/web test",
     "typecheck": "npm --prefix apps/web run typecheck",
-    "check": "npm test && npm run typecheck && npm run version:check && npm run generated:check",
+    "check": "npm run generated:check && npm test && npm run typecheck && npm run version:check",
     "generated:check": "node scripts/check-generated.mjs",
     "version:check": "node scripts/release.mjs --check",
     "release:prepare": "node scripts/release.mjs",

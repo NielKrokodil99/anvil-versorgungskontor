@@ -1,5 +1,8 @@
 # vinext-starter
 
+Retained runtime reference. Run the commands in this document from `apps/web/`.
+For the repository's normal workflow, use [development setup](development.md).
+
 A clean full-stack starter running on [vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and Drizzle support.
 
 ## Prerequisites

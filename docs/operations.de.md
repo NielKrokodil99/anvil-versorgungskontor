@@ -40,9 +40,11 @@ Die erste Version begrenzt das Auftragsbuch auf 1.500 Aufträge bzw. die zuläss
 
 ## Entwicklung
 
+Die folgenden Befehle werden im Verzeichnis `apps/web/` ausgeführt. Befehle vom Repository-Stamm und die vollständige Einrichtung stehen unter [Entwicklung](development.md).
+
 - `node prepare-source.mjs`: Oberfläche und Bot-Quelldaten aus den enthaltenen Vorlagen vorbereiten. Keine Zugangsdaten einbetten.
 - `node --test test/domain.test.mjs`: Regeln des Online-Auftragsbuchs prüfen.
 - `node node_modules/typescript/bin/tsc --noEmit`: Typprüfung.
-- Die Hostingabläufe, lokale Datenbankmigrationen und die Vinext-Befehle sind im mitgelieferten Starter-README beschrieben.
+- Die Hostingabläufe und Vinext-Befehle stehen in der [Runtime-Referenz](sites-runtime.md). Lokale Migrationen werden vom Repository-Stamm mit `npm run db:migrate:local` ausgeführt.
 
 Benötigte geheime Hostingwerte werden über die Hostingverwaltung gesetzt: `TOKEN_ENCRYPTION_KEY`, `BRIDGE_KEY`, `SITES_SERVICE_TOKEN`, `SITE_ORIGIN`. Sie gehören nicht in den Quellcode. Datenbankschema und Migrationen liegen unter `db/` und `drizzle/`.
