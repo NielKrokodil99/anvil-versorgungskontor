@@ -4,6 +4,10 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+### Documentation
+
+- Rewrite the root README in English with project branding, CI/release/container badges, a Docker quick start, deployment comparison, and documentation navigation.
+
 ## [0.3.3] - 2026-11-04
 
 ### Fixed

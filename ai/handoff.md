@@ -2,6 +2,8 @@
 
 Updated: 2026-11-04
 
+README refresh (2026-11-04): root README is now English with the existing crest, five linked badges, deployment comparison, Docker setup, bot startup, update instructions and development links. Validated 28 local links/assets/anchors, documented npm script names, five live SVG badge endpoints, GitHub Markdown rendering and Git whitespace. Documentation-only change; no application version bump or runtime test rerun.
+
 Patch 0.3.3 (2026-11-04): milestone `1fd3b18` adds a localized access-denied dialog on initial load for `authenticated:true, admin:false`, including after OAuth. It offers visitor continuation or real sign-out and reappears on a full reload while denied. Anonymous/approved sessions get no popup; authorization failures/outages remain separate. No backend access policy or schema changed. SQLite/D1/PostgreSQL now exercise actual fixture OAuth completion without roles before the allowed returning sign-in. Browser QA seeds a second denied account/session in ignored `test-output/denied-session.json`; both cookies are invalidated by sign-out tests, so restart the disposable server before rerunning the browser suite. Local check/API passed; Chromium passed 110 audits and denial interactions in DE/EN at 320/1440px. Release CI gates container publication.
 
 Integration target: `main` (owner authorized merging `dev/refactor` on 2026-11-04). Starting commit: `561d6bd` on `main`. The initial working tree was clean.
