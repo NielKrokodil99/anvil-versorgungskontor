@@ -27,13 +27,13 @@ scripts/         Repository/release automation
 
 The API delegates business rules to `lib/domain.mjs`. The shared persistence layer uses initialize/read/compare-and-swap operations. D1, SQLite (WAL), and PostgreSQL store the same revisioned JSON payload in `kontor_state` and retry conflicts. Domain data is not yet normalized into SQL tables. Better Auth uses async transactions on PostgreSQL and the adapter’s sequential fallback on SQLite/D1; the synchronous better-sqlite3 transaction API cannot await OAuth callbacks. Multi-record auth writes on SQLite/D1 are therefore not wrapped in a database transaction. Auth uses separate relational tables; SQLite/D1 share migrations and PostgreSQL has dialect-specific migrations. SQLite startup uses a migration ledger; PostgreSQL also takes an advisory transaction lock; D1 uses Wrangler migrations.
 
-Public visitors can browse the catalog and planner. Administration uses Better Auth Discord sessions and a fresh guild-membership/role check on every protected request. All allowlisted website roles grant full management access. Sites headers and first-login owner claims grant nothing. OAuth tokens are encrypted server-side and token-management endpoints are not publicly routed. The gateway bot uses a separate application bridge key and retains its own clan/staff rules. The planner stores its plan in browser local storage and exchanges a bounded state with a sandboxed iframe.
+Public visitors can browse the catalog and planner. Administration uses Better Auth Discord sessions and a fresh guild-membership/role check on every protected request. Kontor roles grant administration; Member roles grant website requests and Discord claiming; active clan roles grant website requests only. Requester snapshots expose only their own orders and eligible clans. Sites headers and first-login owner claims grant nothing. OAuth tokens are encrypted server-side and token-management endpoints are not publicly routed. The gateway bot uses a separate application bridge key and uses the same Member/Kontor policy, fresh Discord membership and a message-bound claim/finish bridge. The planner stores its plan in browser local storage and exchanges a bounded state with a sandboxed iframe.
 
 ## Boundaries to improve
 
 - Normalize domain data and add verified cross-provider import/export tooling.
 - Replace generated string-replacement UI transformations incrementally with named modules/components and behavior tests.
-- Extend the current management allowlist into finer-grained action roles only when a concrete policy is agreed.
+- Preserve the agreed requester/Member/Kontor permission boundaries; see [member requests](member-requests.md).
 - Split the bot into a separately packaged app only when its shared domain contracts and distribution lifecycle are explicit. For now it stays beside the bundle generator.
 - Keep the unmodified planner resource and vendor licenses intact.
 

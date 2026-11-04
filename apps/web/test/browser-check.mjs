@@ -1,4 +1,5 @@
 import { checkUpdates, checkVersionLayout } from './update-browser-check.mjs';
+import { checkRequesters } from './requester-browser.mjs';
 import { checkDeniedAccess } from './denied-access-browser.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
@@ -116,6 +117,7 @@ try {
   await checkVersionLayout(browser, base, audit);
   await checkUpdates(browser, base, audit);
   await checkDeniedAccess(browser, base, audit);
+  await checkRequesters(browser, base, audit);
   const authContext = await browser.newContext();
   const authPage = await authContext.newPage();
   await authContext.route('https://discord.com/**', route => route.fulfill({ contentType: 'text/plain', body: 'QA intercepted the Discord redirect.' }));

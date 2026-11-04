@@ -33,7 +33,7 @@ export async function membership(config, accountId, accessToken, fetcher = fetch
   if (!member || member.user?.id !== accountId || !Array.isArray(member.roles) || member.roles.some(role => !snowflake(role))) {
     throw new AppError('Discord-Berechtigungen sind gerade nicht prüfbar.', 503);
   }
-  return member.pending !== true && member.roles.some(role => config.roles.includes(role));
+  return member.pending === true ? false : member.roles;
 }
 
 export async function identity(auth, env, request, fetcher = fetch) {
@@ -46,10 +46,13 @@ export async function identity(auth, env, request, fetcher = fetch) {
   try { token = await auth.api.getAccessToken({ headers: request.headers, body: { accountId: account.id } }); }
   catch { throw new AppError('Discord-Anmeldung bitte erneuern.', 403); }
   if (token.accessTokenExpiresAt && new Date(token.accessTokenExpiresAt).getTime() <= Date.now()) throw new AppError('Discord-Anmeldung bitte erneuern.', 403);
-  const allowed = await membership(authConfig(env), account.accountId, token.accessToken, fetcher);
+  const config = authConfig(env);
+  const roles = await membership(config, account.accountId, token.accessToken, fetcher);
+  const admin = roles !== false && roles.some(role => config.roles.includes(role));
+  const member = roles !== false && roles.some(role => config.memberRoles.includes(role));
   return {
-    authenticated: true, admin: allowed,
-    actor: allowed ? { id: account.accountId, name: session.user.name, admin: true, staff: true } : null,
+    authenticated: true, admin,
+    actor: roles === false ? null : { id: account.accountId, name: session.user.name, roles, admin, member, canClaim: admin || member },
   };
 }
 

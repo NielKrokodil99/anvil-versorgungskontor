@@ -1,6 +1,6 @@
 # Roadmap
 
-Implemented on `dev/refactor`: repository layout, SemVer tooling, generated-source checks, mobile/accessibility regression suite, Workers/D1 and Node/SQLite runtimes, optional PostgreSQL, Better Auth Discord roles, and Compose configuration. See [verification](verification.md) for what was executed; implementation does not imply a live rollout.
+Implemented: repository layout, SemVer tooling, generated-source checks, mobile/accessibility regression suite, Workers/D1 and Node/SQLite runtimes, optional PostgreSQL, Better Auth Discord roles, and Compose configuration. See [verification](verification.md) for what was executed; implementation does not imply a live rollout.
 
 ## Deployment acceptance
 
@@ -19,7 +19,7 @@ Implemented on `dev/refactor`: repository layout, SemVer tooling, generated-sour
 
 ## Authorization and bot evolution
 
-- The current website allowlist grants all management actions. Define separate operator/admin permissions only with an agreed action policy.
+- Preserve the requester/Member/Kontor policy documented in [member requests](member-requests.md); add finer-grained admin privileges only with an agreed action policy.
 - Membership is checked on every protected request. If Discord traffic requires caching, specify and test an explicit revocation bound first.
 - Consider signed HTTP interactions plus a durable outbox to replace the always-on gateway and its polling; see [bot alternatives](discord-auth-and-bot.md).
 

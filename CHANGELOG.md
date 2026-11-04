@@ -4,6 +4,18 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-04
+
+### Added
+
+- Let Discord Members and approved clan-role holders create website requests and view only their own requests, with server-owned buyer identity and immediate clan approval/revocation.
+- Separate Kontor administration (`DISCORD_ALLOWED_ROLE_IDS`) from Member requests/claiming (`DISCORD_MEMBER_ROLE_IDS`). Clan roles grant request access only.
+- Post requested items as Discord embeds with claim/finish buttons, fresh membership checks, atomic claim ownership, and Kontor-admin completion override.
+
+### Changed
+
+- **Workflow migration:** update both web and bot, pass the new Member variable to the web service, and keep ordinary Member roles out of the admin allowlist. Old ordering slash commands are removed; general Discord administrator permission and legacy bot staff roles no longer grant access. Existing orders and volumes are retained. See [upgrade instructions](docs/member-requests.md).
+
 ### Documentation
 
 - Document `dev` as the development/integration branch and one `feature/<feature-name>` branch per additional feature, with merges flowing through `dev` into `main`; align agent and contributor guidance.
