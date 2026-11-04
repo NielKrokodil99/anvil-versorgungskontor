@@ -1,5 +1,13 @@
 # Verification record
 
+## Member requests and Discord fulfilment, release 0.4.0 (2026-11-04)
+
+`npm run check`, `npm run build`, `npm run test:api`, `npm run test:worker`, and the shared SQLite/Miniflare-D1/PostgreSQL 18.6 contract passed locally on Node 24.22.2. A direct Cloudflare build with fixture account/database IDs preserved separate Kontor/Member role variables; Wrangler dry-run validates the package without uploading it. The workflow change passed actionlint, documentation links were checked, and Git whitespace checks passed.
+
+Headless Chromium passed **134 audits** in DE/EN with zero axe violations, document-overflow failures or uncaught runtime errors. The new Member and clan-only flows cover mobile/desktop submission, server-owned buyer identity, eligible clan selection, private lists, read-only details, keyboard focus and the absence of management controls. The existing anonymous/admin/planner/update/denial matrix remains covered. The English mobile request form and list were visually inspected. These automated checks do not constitute full WCAG conformance.
+
+Shared storage tests cover own-order isolation, forbidden admin routes, cross-clan submission rejection, immediate clan disable/re-enable, Member role revocation and pending membership, message/guild/channel-bound Discord actions, rejected privilege flags, one winner for concurrent claims, claimant-only completion and Kontor override. Bot tests exercise item embeds, fresh member lookup after private acknowledgement, denial of generic Discord-admin and clan privileges, notification retries/edits, and selective removal of legacy commands. Fixture Discord responses were used throughout; no live Discord credentials, bot messages, or production data were used. Actual Docker verification and image publication are release-CI gates.
+
 ## Discord role-denial feedback, patch 0.3.3 (2026-11-04)
 
 The UI now displays a DE/EN dialog after loading a signed-in session without management permission. Headless Chromium passed 110 accessibility/layout audits with zero axe violations, document-overflow failures or uncaught runtime errors. The added checks use a real signed session with fixture Discord membership lacking an allowed role at 320px and 1440px. They cover localized text/actions, focus entry and restoration, Escape, continued catalog browsing, sign-out invalidation, and protected API denial. Anonymous visitors and approved members do not receive the dialog. Mobile German and desktop English screenshots were visually inspected.

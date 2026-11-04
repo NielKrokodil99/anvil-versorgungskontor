@@ -4,6 +4,8 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-04
+
 ### Added
 
 - Let Discord Members and approved clan-role holders create website requests and view only their own requests, with server-owned buyer identity and immediate clan approval/revocation.
