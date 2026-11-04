@@ -36,6 +36,10 @@ Die Website bietet **DE / EN** mit gespeicherter Sprachauswahl. Eigene Namen und
 
 Ein eigener Reiter integriert den bereitgestellten Bauplaner mit Rohstoffbedarf, Herstellschritten, Rezeptvarianten, drei Baumansichten und Zeitabschätzungen. Grundlage: 192 Items, 164 Rezepte und 335 Bauplätze aus der mitgelieferten Datei mit Stand 02.11.2026. Die Planung wird im Browser gespeichert und unterstützt DE/EN.
 
+## Version und Updates
+
+Die Fußzeile zeigt die laufende Version. Ein Klick prüft auf Updates; nach einer neuen Bereitstellung erscheint außerdem automatisch ein Hinweis mit **Jetzt neu laden** und **Später**. Vor dem Neuladen offene Formulare speichern. Gespeicherte Baupläne, Sprache und Anmeldung bleiben erhalten. Das Docker-Image bzw. den Worker aktualisiert weiterhin der Betreiber; siehe [Release- und Update-Ablauf](docs/releases.md).
+
 ## Entwicklung und Projektstruktur
 
 Node.js 24 und npm verwenden. Einstieg: `npm run install:ci`, `npm run check`, `npm run build`, `npm run dev:test`.

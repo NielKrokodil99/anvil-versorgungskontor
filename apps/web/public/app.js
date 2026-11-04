@@ -1,4 +1,6 @@
-import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js';
+import {installUpdateNotice} from '/update-notice.js?v=7bdb7c529f54107326f8';
+const APP_RELEASE={"version":"0.2.0","buildId":"7bdb7c529f54107326f8"};
+import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=7bdb7c529f54107326f8';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Number(n).toLocaleString(locale());
@@ -61,7 +63,7 @@ function plannerState(value) {
     return { list: value.list.filter(e => e && ['s', 'i'].includes(e.t) && typeof e.id === 'string' && e.id.length <= 160 && Number.isFinite(e.q) && e.q >= 1 && e.q <= 1000000).slice(0, 500).map(e => ({ t: e.t, id: e.id, q: Math.round(e.q), lvl: Math.max(0, Math.min(32, Math.round(e.lvl || 0))) })), choice: choices, raw: strings(value.raw), done: strings(value.done), doneSteps: strings(value.doneSteps), example: !!value.example, opts: { round: value.opts?.round !== false, crates: !!value.opts?.crates, view: ['graph', 'all', 'list'].includes(value.opts?.view) ? value.opts.view : 'graph', allBuild: typeof value.opts?.allBuild === 'string' ? value.opts.allBuild.slice(0, 160) : '' } };
 }
 function renderPlanner() {
-    $('#main').innerHTML = head(uiText("HANDWERK & BAUPLANUNG"), uiText("Crafting-Aufwand im Blick."), uiText("Plane Geb\u00E4ude und Gegenst\u00E4nde bis zum Rohstoff \u2013 mit Rezeptvarianten, Herstellschritten und Zeitbedarf.")) + ui `<div class="planner-notes"><p>Dein Bauplaner mit 192 Materialien und Gegenständen, 164 Rezepten und 335 Bauplätzen. Datenstand der eingebundenen Datei: 02.11.2026.</p><p>Die geschätzte Zeit summiert die hinterlegten Herstellzeiten. Sammeln, Transport, Wartezeiten und parallele Produktion werden nicht eingerechnet.</p><small>Deine Planung und abgehakten Schritte werden in diesem Browser gespeichert. Die Beispielliste kannst du jederzeit leeren oder neu laden.</small></div><iframe id="planner-frame" class="planner-frame" src="/planner/index.html?lang=${language}" title="Crafting- und Bauplaner" sandbox="allow-scripts allow-downloads" allow="clipboard-write" loading="eager"></iframe>`;
+    $('#main').innerHTML = head(uiText("HANDWERK & BAUPLANUNG"), uiText("Crafting-Aufwand im Blick."), uiText("Plane Geb\u00E4ude und Gegenst\u00E4nde bis zum Rohstoff \u2013 mit Rezeptvarianten, Herstellschritten und Zeitbedarf.")) + ui `<div class="planner-notes"><p>Dein Bauplaner mit 192 Materialien und Gegenständen, 164 Rezepten und 335 Bauplätzen. Datenstand der eingebundenen Datei: 02.11.2026.</p><p>Die geschätzte Zeit summiert die hinterlegten Herstellzeiten. Sammeln, Transport, Wartezeiten und parallele Produktion werden nicht eingerechnet.</p><small>Deine Planung und abgehakten Schritte werden in diesem Browser gespeichert. Die Beispielliste kannst du jederzeit leeren oder neu laden.</small></div><iframe id="planner-frame" class="planner-frame" src="/planner/index.html?lang=${language}&v=${APP_RELEASE.buildId}" title="Crafting- und Bauplaner" sandbox="allow-scripts allow-downloads" allow="clipboard-write" loading="eager"></iframe>`;
 }
 window.addEventListener('message', event => {
     const frame = $('#planner-frame');
@@ -409,3 +411,5 @@ catch (error) {
     $('#login-form').innerHTML = uiText("<h1>Dein Kontor l\u00E4dt noch.</h1><p>Die Verbindung zum Auftragsbuch konnte gerade nicht hergestellt werden.</p><a class=\"export-link\" href=\"/\">Erneut \u00F6ffnen \u2192</a>");
 }
 window.addEventListener('hashchange', () => navigate(location.hash.slice(1)));
+
+installUpdateNotice(APP_RELEASE);

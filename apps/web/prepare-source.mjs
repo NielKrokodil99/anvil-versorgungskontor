@@ -1,7 +1,11 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {localizeSource} from './scripts/localize-source.mjs';
+import {releaseMetadata} from './scripts/release-metadata.mjs';
 import {preparePlanner} from './scripts/prepare-planner.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8'),write=(p,s)=>writeFileSync(new URL(p,import.meta.url),s);
+const release=releaseMetadata();
+write('./lib/release.json',JSON.stringify(release,null,2)+'\n');
+write('./public/update-notice.js',read('./ui/update-notice.mjs'));
 let markup=read('./ui/base-index.html').split('<body>')[1].split('</body>')[0];markup=markup.replace('Lokales Kontor · Daten auf deinem Rechner','Gemeinsames Auftragsbuch · Verwaltung geschützt');write('./lib/shell-markup.json',JSON.stringify(markup));
 let app=read('./ui/base-app.js');
 const start=app.indexOf('function renderSettings(){'),end=app.indexOf('function modal(',start);if(start<0||end<0)throw Error('Einrichtungsoberfläche nicht gefunden.');app=app.slice(0,start)+read('./ui/settings-fragment.txt')+'\n'+app.slice(end);
@@ -48,7 +52,7 @@ app=app.replace("if(state){$('#breadcrumb')", "if(access.admin&&state){$('#bread
 app+="\nwindow.addEventListener('hashchange',()=>navigate(location.hash.slice(1)));\n";
 app=app.replace('Deine Website bleibt privat.','Öffentliche Website · geschützte Verwaltung').replace('Du öffnest dein Kontor mit deinem ChatGPT-Konto. Partner sehen die Website nicht. Sie können über Discord bestellen, sobald du ihre Clanrolle unter „Partnerclans“ freigeschaltet hast.','Die Website ist öffentlich. Waren und Crafting-Planer sind ohne Anmeldung nutzbar. Die Verwaltung erfordert ein Discord-Konto mit freigegebener Rolle auf unserem Community-Server. Partner bestellen mit freigeschalteter Clanrolle in Discord.');
 const visitorTranslations=JSON.parse(read('./ui/visitors-en.json'));
-write('./public/app.js',localizeSource(app,{extraKeys:Object.keys(visitorTranslations)}));
+write('./public/app.js',`import {installUpdateNotice} from '/update-notice.js?v=${release.buildId}';\nconst APP_RELEASE=${JSON.stringify(release)};\n`+localizeSource(app,{extraKeys:Object.keys(visitorTranslations)}).replace("from '/i18n.js'",`from '/i18n.js?v=${release.buildId}'`)+`\ninstallUpdateNotice(APP_RELEASE);\n`);
 write('./public/i18n.js','const translations='+JSON.stringify({...JSON.parse(read('./ui/en.json')),...visitorTranslations})+';\n'+read('./ui/i18n-runtime.mjs'));
 preparePlanner();
 const domain=read('./lib/domain.mjs').split('\n').filter(l=>l.startsWith('export class AppError')||l.startsWith('export const statuses=')||l.startsWith('export const modes=')).join('\n');

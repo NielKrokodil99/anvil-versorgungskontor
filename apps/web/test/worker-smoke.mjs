@@ -1,3 +1,4 @@
+import release from '../lib/release.json' with { type: 'json' };
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -26,7 +27,18 @@ try {
   }
   assert.ok(ready, 'Built Worker must start');
   assert.equal((await fetch(base)).status, 200);
-  assert.ok((await (await fetch(`${base}/api/catalog`)).json()).catalog.length);
+const versionResponse = await fetch(`${base}/api/version`);
+  assert.equal(versionResponse.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await versionResponse.json(), release);
+  const htmlResponse = await fetch(base);
+  assert.equal(htmlResponse.headers.get('cache-control'), 'no-store');
+  assert.ok((await htmlResponse.text()).includes(`/style.css?v=${release.buildId}`));
+  for (const asset of ['app.js', 'i18n.js', 'update-notice.js', 'style.css', 'planner/index.html']) {
+    const response = await fetch(`${base}/${asset}?v=${release.buildId}`);
+    assert.equal(response.status, 200, asset);
+    assert.equal(response.headers.get('cache-control'), 'no-cache', asset);
+  }
+    assert.ok((await (await fetch(`${base}/api/catalog`)).json()).catalog.length);
   assert.equal((await fetch(`${base}/api/state`, { headers: { 'oai-authenticated-user-id': 'spoof' } })).status, 401);
   const denied = await fetch(`${base}/api/auth/get-access-token`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   assert.equal(denied.status, 404, await denied.clone().text());

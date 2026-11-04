@@ -12,6 +12,8 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ### Added
 
+- Display the shared tooling version in the app, expose public no-store release metadata, and offer a localized accessible update notice with optional reload, versioned assets, and an unsaved-form warning. Saved planner data, language, and sessions are preserved.
+
 - Publish verified main/release container images to GHCR with source/SemVer tags, pinned actions, build provenance, and SBOM; document image deployment and GitHub Pages limitations.
 
 - Better Auth Discord OAuth with encrypted tokens, persisted sessions, and fresh community guild/role authorization on protected requests.

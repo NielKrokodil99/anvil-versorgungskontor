@@ -1,0 +1,10 @@
+/app.js
+  Cache-Control: no-cache
+/i18n.js
+  Cache-Control: no-cache
+/update-notice.js
+  Cache-Control: no-cache
+/style.css
+  Cache-Control: no-cache
+/planner/*
+  Cache-Control: no-cache

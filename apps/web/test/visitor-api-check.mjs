@@ -1,3 +1,4 @@
+import release from '../lib/release.json' with { type: 'json' };
 import assert from 'node:assert/strict';
 
 const base=process.env.TEST_SITE_URL||'http://127.0.0.1:5173';
@@ -5,7 +6,18 @@ const request=(path,method='GET')=>fetch(base+path,{method,redirect:'manual',hea
 const page=await request('/');
 assert.equal(page.status,200,'A visitor must not be redirected to sign-in');
 assert.equal(page.headers.get('location'),null);
-const session=await request('/api/session');
+const versionResponse = await fetch(`${base}/api/version`);
+  assert.equal(versionResponse.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await versionResponse.json(), release);
+  const htmlResponse = await fetch(base);
+  assert.equal(htmlResponse.headers.get('cache-control'), 'no-store');
+  assert.ok((await htmlResponse.text()).includes(`/style.css?v=${release.buildId}`));
+  for (const asset of ['app.js', 'i18n.js', 'update-notice.js', 'style.css', 'planner/index.html']) {
+    const response = await fetch(`${base}/${asset}?v=${release.buildId}`);
+    assert.equal(response.status, 200, asset);
+    assert.equal(response.headers.get('cache-control'), 'no-cache', asset);
+  }
+  const session=await request('/api/session');
 assert.equal(session.status,200);
 assert.deepEqual(await session.json(),{authenticated:false,admin:false});
 const catalogResponse=await request('/api/catalog');

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import release from "../lib/release.json";
 
 export const metadata: Metadata = {
   title: "Pagans · Kontor der Heiden",
@@ -17,6 +18,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="de">
+      <head><link rel="stylesheet" href={`/style.css?v=${release.buildId}`} /></head>
       <body>{children}</body>
     </html>
   );

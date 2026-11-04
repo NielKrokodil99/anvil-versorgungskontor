@@ -1,3 +1,4 @@
+import release from '../release.json' with { type: 'json' };
 import { Domain, AppError } from '../domain.mjs';
 import { persistence } from './persistence.mjs';
 import { identity, authHandler } from './auth.mjs';
@@ -49,6 +50,7 @@ return async function route(req){
    if(writes.includes(operation))return json(await mutate(d=>(d)[operation](...args)));
    throw new AppError('Unbekannte Bot-Aktion.');
   }
+  if(path==='/version'&&method==='GET')return json(release);
   if(path==='/catalog'&&method==='GET')return json({catalog,recipes});
   let access={authenticated:false,admin:false,actor:null};
   // Missing deployment configuration never enables a fallback identity.
