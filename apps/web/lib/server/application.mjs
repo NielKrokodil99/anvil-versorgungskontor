@@ -48,17 +48,18 @@ return async function route(req){
    if(operation==='heartbeat'){const incoming=args[0];return json(await mutate(d=>{d.data.bot={state:String(incoming?.state||'unbekannt').slice(0,60),error:incoming?.error?String(incoming.error).slice(0,500):null,user:incoming?.user?String(incoming.user).slice(0,80):null};d.data.botHeartbeat=Date.now();return {ok:true};}));}
    if(operation==='settings'){const {state}=await readState();const config=authConfig(env);return json({...state.settings,guildId:config.guildId,adminRoleIds:config.roles,memberRoleIds:config.memberRoles});}
    if(operation==='actOnOrder'){
-    const [id,action,member]=args,config=authConfig(env);
+    const [id,action,member,reason]=args,config=authConfig(env);
     if(!member||!snowflake(member.id)||member.guildId!==config.guildId||member.pending===true||!Array.isArray(member.roles)||member.roles.some(role=>!snowflake(role))||typeof member.name!=='string'||!member.name.trim()||member.name.length>80)throw new AppError('Discord-Mitgliedschaft ungültig.',403);
     const admin=member.roles.some(role=>config.roles.includes(role)),canClaim=admin||member.roles.some(role=>config.memberRoles.includes(role));
-    if(!canClaim||!['accept','completed'].includes(action))throw new AppError('Für diese Aktion ist die Mitgliedsrolle erforderlich.',403);
+    if(!['accept','completed','help','help_clear'].includes(action)||(!canClaim&&!['help','help_clear'].includes(action)))throw new AppError('Für diese Aktion ist die Mitgliedsrolle erforderlich.',403);
     return json(await mutate(d=>{
      const order=d.order(id);
      if(!order||!order.discord_message_id||order.discord_message_id!==member.messageId||order.discord_channel_id!==member.channelId)throw new AppError('Diese Nachricht gehört nicht zum Auftrag.',403);
-     return d.transition(id,action,{id:member.id,name:member.name,admin,canClaim});
+     const actor={id:member.id,name:member.name,roles:member.roles,member:canClaim,admin,canClaim};
+     return ['help','help_clear'].includes(action)?d.support(id,action,actor,reason):d.transition(id,action,actor);
     }));
    }
-   const reads=['orders','order'];const writes=['markSynced','markSyncError'];
+   const reads=['orders','order'];const writes=['markSynced','markSyncError','beginForumTicket','bindForumTicket','retryForumTicket','beginSupportNotice','finishSupportNotice','retrySupportNotice'];
    if(reads.includes(operation)){const {state}=await readState();return json((new Domain(state))[operation](...args));}
    if(writes.includes(operation))return json(await mutate(d=>(d)[operation](...args)));
    throw new AppError('Unbekannte Bot-Aktion.');
@@ -93,8 +94,9 @@ return async function route(req){
   const actor=access.actor;
   
   if(path==='/state'&&method==='GET')return json(domain.snapshot());
+  const retryTicket=/^\/orders\/(\d+)\/retry-ticket$/.exec(path);if(retryTicket&&method==='POST')return json(await mutate(d=>d.retryForumTicket(Number(retryTicket[1]),true)));
   if(path==='/orders'&&method==='POST'){const data=await body(req);return json(await mutate(d=>d.createOrder(data,actor)),201);}
-  let match=/^\/orders\/(\d+)\/action$/.exec(path);if(match&&method==='POST'){const data=await body(req);return json(await mutate(d=>d.transition(Number(match[1]),data.action,actor)));}
+  let match=/^\/orders\/(\d+)\/action$/.exec(path);if(match&&method==='POST'){const data=await body(req);return json(await mutate(d=>['help','help_clear'].includes(data.action)?d.support(Number(match[1]),data.action,actor,data.reason):d.transition(Number(match[1]),data.action,actor)));}
   match=/^\/orders\/(\d+)\/plan$/.exec(path);if(match&&method==='GET'){const {state}=await readState();return json(new Domain(state).plan(Number(match[1])));}
   if(path==='/clans'&&method==='POST'){const data=await body(req);return json(await mutate(d=>d.saveClan(data)),201);}
   match=/^\/clans\/(\d+)$/.exec(path);if(match&&method==='PUT'){const data=await body(req);return json(await mutate(d=>d.saveClan(data,Number(match[1]))));}

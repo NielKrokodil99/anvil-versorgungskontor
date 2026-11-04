@@ -29,6 +29,10 @@ The API delegates business rules to `lib/domain.mjs`. The shared persistence lay
 
 Public visitors can browse the catalog and planner. Administration uses Better Auth Discord sessions and a fresh guild-membership/role check on every protected request. Kontor roles grant administration; Member roles grant website requests and Discord claiming; active clan roles grant website requests only. Requester snapshots expose only their own orders and eligible clans. Sites headers and first-login owner claims grant nothing. OAuth tokens are encrypted server-side and token-management endpoints are not publicly routed. The gateway bot uses a separate application bridge key and uses the same Member/Kontor policy, fresh Discord membership and a message-bound claim/finish bridge. The planner stores its plan in browser local storage and exchanges a bounded state with a sandboxed iframe.
 
+## Forum ticket synchronization
+
+The forum feature stores durable thread/message bindings and separate help flags in the existing domain record. Creation and help-notification attempts are reserved before calling Discord; ambiguous results are reconciled using active/archive lookup or message history. Buttons mutate database state through the restricted bridge, then the bot updates embeds and status tags. Existing text messages remain bound to their original channels. See [forum tickets](forum-tickets.md) for permissions and recovery.
+
 ## Startup and refresh
 
 The shell contains a loading indicator before JavaScript arrives. `GET /api/bootstrap` returns the current access flags and the appropriate public, own-request, or admin snapshot together, using one fresh Discord membership check for signed-in users. Anonymous bootstrap does not read domain storage. Responses remain `no-store`; permissions and private data are never cached in the browser. Subsequent refreshes use `?catalog=0` and retain only the unchanged public catalog/recipes in page memory. The deployed-build notice prompts a reload when those assets change.

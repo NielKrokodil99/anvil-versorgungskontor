@@ -17,17 +17,17 @@ test('Discord permission bits and clan roles never grant Member or Kontor access
  assert.deepEqual(commandDefinitions(),[]);
 });
 
-test('Request embed includes every requested line and only claim/finish buttons',()=>{
+test('Request embed includes every requested line and claim/finish and help buttons',()=>{
  const domain=new Domain(initialState());
  const order=domain.createOrder({clan_id:1,lines:[{item:'Barrel',quantity:3},{item:'Trencher Bread',quantity:4}],mode:'delivery',market:'@everyone'}, {id:'buyer',name:'Buyer'});
  let message=orderMessage(order,settings);
  assert.match(message.embeds[0].description,/3.*Fass/);
  assert.match(message.embeds[0].description,/4.*Brot/);
  assert.deepEqual(message.allowed_mentions,{parse:[]});
- assert.deepEqual(message.components[0].components.map(b=>b.custom_id),['order:1:accept']);
+ assert.deepEqual(message.components[0].components.map(b=>b.custom_id),['order:1:accept','order:1:help']);
  domain.transition(order.id,'accept',{id:member.user.id,name:'Member',canClaim:true});
  message=orderMessage(domain.order(order.id),settings);
- assert.deepEqual(message.components[0].components.map(b=>b.custom_id),['order:1:completed']);
+ assert.deepEqual(message.components[0].components.map(b=>b.custom_id),['order:1:completed','order:1:help']);
  domain.transition(order.id,'completed',{id:member.user.id,name:'Member',canClaim:true});
  assert.deepEqual(orderMessage(domain.order(order.id),settings).components,[]);
 });
@@ -60,6 +60,7 @@ test('Bot edits existing embeds after transitions and retries failed notificatio
  const order=domain.createOrder({clan_id:1,lines:[{item:'Barrel',quantity:1}],mode:'pickup',market:'Test'}, {id:'buyer',name:'Buyer'});
  let fail=true;const writes=[];
  const bot=new DiscordBot({settings:async()=>settings,orders:async()=>domain.orders(),markSynced:(...args)=>domain.markSynced(...args),markSyncError:(...args)=>domain.markSyncError(...args)}, {fetcher:async(url,options)=>{
+  if(options.method==='GET')return Response.json({id:settings.channelId,type:0,guild_id:settings.guildId});
   writes.push({url,method:options.method,body:JSON.parse(options.body)});
   if(fail)return Response.json({code:50001},{status:403});
   return Response.json({id:'121212121212121212'});
@@ -85,7 +86,7 @@ test('Startup removes only legacy Kontor commands and refreshes existing active 
   if(options.method==='DELETE')return new Response(null,{status:204});
   if(url.endsWith('/oauth2/applications/@me'))return Response.json({id:'111111111111111111'});
   if(url.endsWith('/commands'))return Response.json([{id:'old',name:'bestellen'},{id:'keep',name:'unrelated'}]);
-  if(url.includes('/channels/'))return Response.json({guild_id:settings.guildId});
+  if(url.includes('/channels/'))return Response.json({guild_id:settings.guildId,type:0});
   if(url.endsWith('/gateway/bot'))return Response.json({url:'wss://gateway.example.test'});
   throw new Error(`Unexpected request ${url}`);
  }});

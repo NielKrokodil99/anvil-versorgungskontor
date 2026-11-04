@@ -4,6 +4,16 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+### Added
+
+- Forum tickets for new website requests, requester mentions, Member claim/finish buttons, synchronized German status tags, and optional in-progress/cancelled tags. Existing text-channel messages stay supported.
+- Scoped support requests with an optional reason, staff-role notification, claimant/admin resolution, and visible website help state and ticket links.
+- Durable creation/notification reservations, recovery after ambiguous Discord responses, and guarded admin retry for unconfirmed ticket creation.
+
+### Deployment
+
+- Reserved for **0.6.0**, after the separately developed 0.5.0 3D viewer. Merge/release is on owner hold. Update web and bot together after release, grant thread permissions, and configure forum tags; see [forum setup](docs/forum-tickets.md). No new environment variables or SQL migrations.
+
 ## [0.4.1] - 2026-11-04
 
 ### Fixed

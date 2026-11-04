@@ -2,6 +2,8 @@
 
 Requests start on the website. The gateway bot posts an embed listing the required items in the configured channel. A community member claims the request with **Anfrage übernehmen** (claim), then uses **Als erledigt markieren** (mark as finished). The website and embed show the updated status.
 
+Forum tickets are planned for 0.6.0: a forum channel creates one post per new request, with requester mentions, status tags and help actions. Existing text-channel messages remain supported. See [forum ticket setup and recovery](forum-tickets.md).
+
 ## Permission model
 
 All role checks are scoped to `DISCORD_GUILD_ID`. Pending membership screening, missing membership, expired credentials and failed authorization checks grant no access.
@@ -19,7 +21,7 @@ Kontor admins manage clan names, role IDs and active status under **Partner clan
 
 Requesters see only their own requests, allowed clan names, catalog and recipes. They cannot access management state, exports, settings, bot packages or another person's request details. Buyer identity comes from the signed-in Discord account; submitted buyer names/IDs cannot impersonate another user. Discord channel viewers can see the posted request embed, so choose the channel's visibility accordingly.
 
-The gateway refreshes guild membership when a button is clicked. The bridge independently derives permissions from those roles, verifies the guild and stored message/channel association, and accepts only claim/complete actions. General Discord administrator permission and legacy bot staff roles no longer grant application access. Claiming uses the existing database compare-and-swap protection, so concurrent attempts have one winner. Only the current claimant with the Member role, or a Kontor admin, can complete the request. Admins can also cancel and manage requests on the website.
+The gateway refreshes guild membership when a button or support modal is submitted. The bridge independently derives permissions from those roles, verifies the guild and stored message/channel association, and accepts claim, complete and scoped support actions. General Discord administrator permission and legacy bot staff roles no longer grant application access. Claiming uses the existing database compare-and-swap protection, so concurrent attempts have one winner. Only the current claimant with the Member role, or a Kontor admin, can complete the request. Admins can also cancel and manage requests on the website.
 
 ## Upgrade from 0.3.x
 

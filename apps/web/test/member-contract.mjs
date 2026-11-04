@@ -71,6 +71,35 @@ export async function memberContract(runtime, env, fixture, admin) {
   assert.equal((await bridge('actOnOrder',[order.id,'completed',actor(winner)])).status,200);
   assert.equal((await bridge('actOnOrder',[order.id,'completed',actor(winner)])).status,409);
   assert.equal((await bridge('markSynced',[partnerOrder.id,messageId,channelId,1])).status,200);
+  assert.equal((await bridge('actOnOrder',[partnerOrder.id,'help',actor(partner),'Delivery question'])).status,200,'Approved requester can request help without Member role');
+  assert.equal((await bridge('actOnOrder',[partnerOrder.id,'help',actor(member),'Again'])).status,409);
+  assert.equal((await bridge('actOnOrder',[partnerOrder.id,'help_clear',actor(partner)])).status,403);
+  assert.equal((await bridge('actOnOrder',[partnerOrder.id,'help_clear',{...actor(partner),admin:true,canClaim:true}])).status,403);
   assert.equal((await bridge('actOnOrder',[partnerOrder.id,'accept',actor(member)])).status,200);
+  assert.equal((await bridge('actOnOrder',[partnerOrder.id,'help_clear',actor(member)])).status,200);
+  assert.equal((await bridge('actOnOrder',[partnerOrder.id,'help',actor(partner),'Too soon'])).status,429);
+
   assert.equal((await bridge('actOnOrder',[partnerOrder.id,'completed',{...actor(other),roles:env.DISCORD_ALLOWED_ROLE_IDS.split(',')}])).status,200,'Kontor role can finish another member’s claim');
+  const forumOrder=await(await call(partner,'/requests','POST',{...payload,clan_id:clan.id})).json();
+  const forumId='171717171717171717',threadId='181818181818181818';
+  const reservations=await Promise.all([bridge('beginForumTicket',[forumOrder.id,forumId,env.DISCORD_GUILD_ID]),bridge('beginForumTicket',[forumOrder.id,forumId,env.DISCORD_GUILD_ID])]);
+  const tickets=await Promise.all(reservations.map(r=>r.json()));
+  assert.equal(tickets.filter(t=>t.create).length,1,'Only one bot can reserve creation');
+  assert.equal(tickets[0].key,tickets[1].key);
+  assert.equal((await bridge('bindForumTicket',[forumOrder.id,tickets[0].key,threadId,threadId])).status,200);
+  assert.equal((await bridge('markSynced',[forumOrder.id,messageId,channelId,1])).status,409,'A forum binding cannot be replaced by a text message');
+  assert.equal((await bridge('markSynced',[forumOrder.id,threadId,threadId,1])).status,200);
+  assert.equal((await bridge('actOnOrder',[forumOrder.id,'help',actor(partner),'Wrong message'])).status,403);
+  const forumActor={...actor(partner),channelId:threadId,messageId:threadId};
+  await admin(`/clans/${clan.id}`,'PUT',{...clan,active:false});
+  assert.equal((await bridge('actOnOrder',[forumOrder.id,'help',forumActor,'Revoked clan'])).status,403);
+  await admin(`/clans/${clan.id}`,'PUT',{...clan,active:true});
+  assert.equal((await bridge('actOnOrder',[forumOrder.id,'help',forumActor,'Need a cart'])).status,200);
+  assert.equal((await bridge('actOnOrder',[forumOrder.id,'accept',forumActor])).status,403,'Forum access still does not grant claiming');
+  const updated=await(await call(partner,'/requests')).json(),view=updated.orders.find(o=>o.id===forumOrder.id);
+  assert.equal(view.discord_url,`https://discord.com/channels/${env.DISCORD_GUILD_ID}/${threadId}`);
+  assert.deepEqual(view.support,{active:true,reason:'Need a cart',by_name:partner.user.name});
+  assert.equal(Object.hasOwn(view,'forum_ticket'),false);
+  assert.equal((await call(partner,`/orders/${forumOrder.id}/retry-ticket`,'POST',{})).status,403);
+
 }
