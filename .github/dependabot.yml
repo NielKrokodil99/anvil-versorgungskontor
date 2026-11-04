@@ -34,6 +34,13 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
     ignore:
+      # eslint-config-next currently pulls eslint-plugin-import with ESLint <=9 peers.
+      # Revisit when the lint stack supports ESLint 10; keep compatible fixes enabled.
+      - dependency-name: eslint
+        versions: [">=10"]
+      # typescript-eslint currently requires TypeScript <6.1. Revisit with that stack.
+      - dependency-name: typescript
+        versions: [">=7"]
       # The deployed runtime and .nvmrc are Node 24; revisit on a runtime upgrade.
       - dependency-name: "@types/node"
         versions: [">=25"]

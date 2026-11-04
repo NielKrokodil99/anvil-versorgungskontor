@@ -1,5 +1,13 @@
 # Verification record
 
+## Forum 0.6.0 preparation for main (2026-11-04)
+
+The owner authorized main integration and retargeting PR #11, superseding the former dev-only integration hold. `fafba43` combines the forum feature with main's 0.5.0 viewer/dependency baseline. Authored conflicts retain item images in forum order details and material plans alongside ticket links, support text and recovery actions; outputs were regenerated. A new browser assertion verifies that the combined forum details load their item images.
+
+On Node 24.22.2, `npm run check`, `npm run build`, `npm run test:worker`, `npm run test:d1`, `npm run test:api` and the complete `npm run test:browser` passed for that integration. Chromium 155 passed **149 audits**, with zero axe violations, overflow failures or uncaught runtime errors, including forum and 3D-viewer interactions. PostgreSQL and actual Docker are CI gates, not claimed as local checks here.
+
+Main subsequently advanced to `a5d7de7` (dependency follow-up PR #22). Those dependencies/workflows are also incorporated, manifests and lockfile retain 0.6.0, and generated assets were rebuilt. Check/build/built-Worker/D1 passed again on this dependency tree. The full local browser run above predates this last dependency update; final-head GitHub CI must validate all contracts, browser and Docker before merge. No final PR merge, release tag, image publication or live deployment was performed.
+
 ## Forum PR #11 CI fixture correction (2026-11-04)
 
 Both verification runs on `78cc376` failed before API/browser tests: the disposable QA server created its clan-requester forum fixture through `createOrder`, which intentionally does not assign verified requester provenance. Its subsequent help action correctly returned 403. Reproduced locally, then changed the fixture to use `createRequest`; production authorization is unchanged.
@@ -25,6 +33,12 @@ Local `npm run check`, `npm run build`, `npm run test:api`, `npm run test:worker
 Coverage includes exact tag names and optional tags, preserved unrelated tags, requester-only mentions, current Member/Kontor permissions, clan-owner help, wrong-message rejection, one winner for concurrent creation/claims, help cooldown/resolution, one confirmed support notice, lost-response recovery across bot restart and archived threads, locked-thread handling, permanent-versus-ambiguous creation failures, explicit recovery, safe embed limits and escaped descriptions. Portal checks cover scoped ticket links, fixed German tag names in both languages, admin help resolution, and recovery confirmation/cancel behavior at 320/1440px. The existing requester/admin/anonymous/planner/update matrix remains green.
 
 Discord HTTP responses were fixtures. No real threads, pings, credentials, production data or deployed host were used. A live server smoke test must verify forum visibility, permissions, tags and mention delivery after an authorized release. Automated accessibility tests do not certify full WCAG conformance; existing manual-review limits remain.
+
+## Dependabot follow-ups (2026-11-04)
+
+The combined updates from #15/#16/#17/#18/#20 passed a strict install, `npm ls --all`, `npm run check` (including SQLite), `npm run build`, `npm run test:d1`, and `npm run test:worker` on Node 24.22.2. Dependabot/workflow YAML parses successfully. Generated release metadata was regenerated from the reconciled lockfile. ESLint >=10 and TypeScript >=7 are deferred because their current lint peers reject them; strict peer checks remain enabled.
+
+GitHub CI must verify the combined revision, including PostgreSQL, browser and actual Docker checks, before merging. The new login/build actions execute only in publication workflows, so PR CI alone cannot prove successful GHCR publication. Final run links/results belong in the replacement PR. No live Discord or production host deployment is claimed.
 
 ## Review fixes for the 0.5.0 release PR (2026-11-04)
 
