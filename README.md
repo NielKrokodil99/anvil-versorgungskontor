@@ -8,12 +8,22 @@ Eine frühere Version wurde unter https://anvil-versorgungskontor.tiledcoast.cha
 
 Der Quellcode liegt unter [apps/web](apps/web). Die deutsche Einrichtung steht im [Betriebshandbuch](docs/operations.de.md).
 
+## Website und Bot gemeinsam betreiben
+
+Das Docker-Image enthält **Website und Discord-Bot**. Beide laufen auf demselben Server als Dienste eines Compose-Stacks; Windows und ein zusätzlicher Hostinganbieter sind dafür nicht nötig. Nach der [Docker-Einrichtung](docs/deploy-docker.md) den Bot-Token als `DISCORD_BOT_TOKEN` in `.env` setzen und Server/Kanal in der Verwaltung speichern:
+
+```sh
+docker compose --profile bot up --build --detach --wait
+```
+
+Für ein bereits veröffentlichtes GHCR-Image gelten die [Pull-/Start-Befehle](docs/github-hosting.md#run-a-published-image). Web und Bot verwenden dasselbe Image und Auftragsbuch, können aber unabhängig neu starten. Das zusätzliche Windows-ZIP ist eine optionale Alternative. Nur beim Workers-Deployment braucht der derzeitige Gateway-Bot einen Prozess außerhalb von Cloudflare Workers.
+
 ## Discord testen
 
 1. Als Kontorleitung anmelden und **Discord & Einrichtung** öffnen.
 2. Bot-Token direkt dort eingeben, prüfen und den erzeugten Einladungslink öffnen.
 3. Server-ID und einen separaten Testkanal wie **#kontor-test** speichern.
-4. Persönliches Bot-Paket herunterladen, entpacken und **Start-Bot.cmd** starten. Voraussetzung: Node.js 24 oder neuer.
+4. Bei Docker den mitgelieferten Bot über das Profil `bot` starten. Alternativ das persönliche Windows-Bot-Paket herunterladen und **Start-Bot.cmd** mit Node.js 24 oder neuer öffnen.
 5. Im Discord-Testkanal **/testauftrag** verwenden.
 
 Die Website und der Bot teilen sich das Online-Auftragsbuch. Der Bot muss für Discord laufen. Bot-Token, persönliche Bot-Pakete und Auftragsdaten gehören nicht in dieses Repository.

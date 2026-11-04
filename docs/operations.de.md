@@ -22,13 +22,13 @@ Zeitangaben summieren die hinterlegten Herstellzeiten; Sammeln, Transport, Warte
 4. Den erzeugten Einladungslink öffnen und den Bot auf den eigenen Server einladen.
 5. Einen normalen Textkanal wie **#kontor-test** erstellen. Für den Bot Kanal ansehen, Nachrichten senden, Links einbetten und Nachrichtenverlauf anzeigen erlauben.
 6. In Discord den Entwicklermodus aktivieren. Server-ID und Kanal-ID per Rechtsklick kopieren, auf der Website eintragen und speichern. Als Discord-Administrator sind keine zusätzlichen Mitarbeiterrollen für den eigenen Test nötig.
-7. Das persönliche **Discord-Bot-Paket** herunterladen, entpacken und **Start-Bot.cmd** öffnen. Voraussetzung: Node.js 24 oder neuer. Zusätzliche Pakete müssen nicht installiert werden.
+7. **Docker:** Der Bot ist im selben Image enthalten. `DISCORD_BOT_TOKEN` in `.env` setzen und `docker compose --profile bot up --build --detach --wait` ausführen. Website und Bot laufen gemeinsam auf demselben Server. **Optionaler Windows-Betrieb:** Das persönliche Bot-Paket herunterladen, entpacken und `Start-Bot.cmd` mit Node.js 24 oder neuer öffnen.
 8. Im Discord-Testkanal **/testauftrag** verwenden. Der markierte Testauftrag braucht keine echte Ware. Annehmen, Bearbeitung starten, Bereit melden und Abschließen testen. Alternativ erzeugt die Website bei verbundenem Bot einen Testauftrag per Knopfdruck.
 9. Partnerclans auf der Website mit ihrer Discord-Rollen-ID freigeben. Diese Mitglieder können **/bestellen** verwenden. Das Auftragsbuch auf der Website und die Discord-Aufträge sind miteinander verbunden.
 
-Das persönliche Bot-Paket enthält seine Zugangsdaten in `bot.env`. Es gehört ausschließlich der Kontorleitung, nicht in ein öffentliches Repository. Das Bot-Fenster muss für den Discord-Betrieb offen bleiben. Die Website bleibt unabhängig davon online. Für 24/7-Betrieb kann derselbe Bot später auf einem laufenden Server betrieben werden.
+Das persönliche Bot-Paket enthält seine Zugangsdaten in `bot.env`. Es gehört ausschließlich der Kontorleitung, nicht in ein öffentliches Repository. Nur beim Windows-Paket muss das Bot-Fenster offen bleiben. Im Docker-Betrieb läuft der Bot als Dienst zusammen mit der Website und startet gemäß Compose-Richtlinie neu; kein Windows-PC ist erforderlich.
 
-Nach Änderungen an Server, Kanal oder Token den Bot beenden, ein neues Paket herunterladen und erneut starten. Serverbefehle werden beim Botstart eingerichtet. Webseitenänderungen erscheinen spätestens mit der nächsten Bot-Abfrage im Discord-Kanal.
+Nach Änderungen an Server/Kanal den Compose-Bot neu starten. Bei einem Tokenwechsel zusätzlich `DISCORD_BOT_TOKEN` in `.env` aktualisieren und den Dienst mit `docker compose --profile bot up --detach --force-recreate bot` neu erstellen. Wer das Windows-Paket nutzt, lädt stattdessen ein neues Paket herunter und startet es erneut. Serverbefehle werden beim Botstart eingerichtet. Webseitenänderungen erscheinen spätestens mit der nächsten Bot-Abfrage im Discord-Kanal.
 
 ## Daten und Rechte
 
@@ -47,7 +47,7 @@ Die folgenden Befehle werden im Verzeichnis `apps/web/` ausgeführt. Befehle vom
 - `node node_modules/typescript/bin/tsc --noEmit`: Typprüfung.
 - Die Hostingabläufe und Vinext-Befehle stehen in der [Runtime-Referenz](sites-runtime.md). Lokale Migrationen werden vom Repository-Stamm mit `npm run db:migrate:local` ausgeführt.
 
-Benötigte geheime Hostingwerte werden über die Hostingverwaltung gesetzt: `TOKEN_ENCRYPTION_KEY`, `BRIDGE_KEY`, `SITES_SERVICE_TOKEN`, `SITE_ORIGIN`. Sie gehören nicht in den Quellcode. Datenbankschema und Migrationen liegen unter `db/` und `drizzle/`.
+Benötigte geheime Hostingwerte werden über die Hostingverwaltung gesetzt: `BETTER_AUTH_SECRET`, `DISCORD_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` und `BRIDGE_KEY`; die vollständige Konfiguration steht in `.env.example` und den Deployment-Anleitungen. Sie gehören nicht in den Quellcode. Datenbankschema und Migrationen liegen unter `db/` und `drizzle/`.
 
 ## Hosting und Zugangsdaten
 
