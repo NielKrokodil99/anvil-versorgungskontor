@@ -6,6 +6,8 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ### Fixed
 
+- Avoid reusing stale HTTP connections across synchronous container restarts in the Docker smoke test.
+
 - Normalize the bundled Windows bot launcher to CRLF so source generation matches both existing and fresh Git checkouts.
 
 ### Added
