@@ -4,6 +4,11 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+### Maintenance
+
+- Consolidate compatible Dependabot updates, align React's client/server packages, refresh pinned CI actions, and migrate the D1 test fixture to Miniflare 5.
+- Group related patch/minor dependency updates, keep Node type definitions on Node 24, and reject incompatible peer dependencies during installation. ESLint 10 and TypeScript 7 remain deferred until the lint stack supports them.
+
 ## [0.4.1] - 2026-11-04
 
 ### Fixed
