@@ -43,5 +43,8 @@ bot.env
 test/browser-check.generated.mjs
 /work/
 
+# 3D structure models extracted from the game client (scripts/import-structure-models.mjs); see docs/structure-models.md
+/public/models/
+
 # OS metadata
 .DS_Store
