@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import { discordSignIn } from './oauth-fixture.mjs';
 
 export async function contract(runtime, env, fixture) {
+  fixture.state.roles = [];
   const first = await discordSignIn(runtime, env);
+  const deniedHeaders = { Cookie: first.cookie };
+  const deniedSession = await runtime.handler(new Request(`${env.BETTER_AUTH_URL}/api/session`, { headers: deniedHeaders }));
+  assert.deepEqual(await deniedSession.json(), { authenticated: true, admin: false }, 'Successful OAuth without an allowed role must report denied management access');
+  assert.equal((await runtime.handler(new Request(`${env.BETTER_AUTH_URL}/api/state`, { headers: deniedHeaders }))).status, 403);
+  fixture.state.roles = env.DISCORD_ALLOWED_ROLE_IDS.split(',');
   const { cookie, user } = await discordSignIn(runtime, env);
   assert.equal(user.id, first.user.id, 'Returning OAuth sign-in reuses the account');
   const call = (path, method = 'GET', data, headers = {}) => runtime.handler(new Request(`${env.BETTER_AUTH_URL}/api${path}`, {

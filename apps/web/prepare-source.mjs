@@ -45,7 +45,7 @@ app=app.replace('function newOrder(selected){',"function newOrder(selected){if(!
 app=app.replace('>Artikel bestellen →</button>',">${t(access.admin?'Artikel bestellen':'So bestellst du im Discord')} →</button>");
 app=app.replace("case'new-order':", "case'login':await showLogin();break;case'new-order':");
 app=app.replace('if(!state||polling)return;',"if(!state||!access.admin||document.hidden||polling)return;");
-app=app.replace("if(session.authenticated){page=pageNames[location.hash.slice(1)]?location.hash.slice(1):'orders';await refresh();}else showLogin();", "access=session;page=pageNames[location.hash.slice(1)]?location.hash.slice(1):'orders';await refresh();");
+app=app.replace("if(session.authenticated){page=pageNames[location.hash.slice(1)]?location.hash.slice(1):'orders';await refresh();}else showLogin();", "access=session;page=pageNames[location.hash.slice(1)]?location.hash.slice(1):'orders';await refresh();showAccessDenied();");
 app=app.replace('function modal(',()=>read('./ui/visitors.js')+'\nfunction modal(');
 app=app.replace('function localizeChrome(){','function localizeChrome(){if(state)updateAccessChrome();');
 app=app.replace("if(state){$('#breadcrumb')", "if(access.admin&&state){$('#breadcrumb')");

@@ -10,6 +10,8 @@ Discord login establishes identity; it does not prove permission to operate this
 
 Account linking is disabled. Any listed website role grants all management actions; separate staff/admin website permissions are not implemented. There is no membership cache, so revocation takes effect on the next protected request. Do not trust incoming `oai-authenticated-*` headers on either direct deployment. First-login ownership assignment must not replace explicit Discord authorization. Public catalog/planner access can remain anonymous.
 
+After Discord sign-in, a signed-in visitor without management permission sees a German/English dialog explaining the required community membership and approved role. They can ask the server administrators to check their membership/role, sign out to switch accounts, or continue using the public catalog and planner. The dialog appears again on a full page load while access is denied; ordinary visitor navigation leaves it dismissed. Anonymous visitors and approved members do not see it. A failed Discord authorization lookup remains an availability error, not a missing-role explanation.
+
 Test successful membership, wrong guild, disallowed roles, revocation, session expiry/logout, direct API calls, token refresh failure, cross-origin writes, and Discord outages. Real OAuth completion still needs owner-controlled credentials and an authorized test member; mocks cannot verify the live Discord configuration.
 
 ## What replaces the Sites service token?

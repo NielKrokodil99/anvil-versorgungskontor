@@ -28,5 +28,11 @@
  "Du kannst Selbstabholung, Lieferung oder Marktverkauf wählen. Deine Clanrolle wird vom Bot geprüft.":"You can choose pickup, delivery or market sale. The bot checks your clan role.",
  "So bestellst du im Discord":"How to order in Discord",
  "Öffentliche Website · geschützte Verwaltung":"Public website · Protected administration",
- "Die Website ist öffentlich. Waren und Crafting-Planer sind ohne Anmeldung nutzbar. Die Verwaltung erfordert ein Discord-Konto mit freigegebener Rolle auf unserem Community-Server. Partner bestellen mit freigeschalteter Clanrolle in Discord.":"The website is public. Goods and the crafting planner are available without signing in. Management requires a Discord account with an approved role on our community server. Partners order in Discord with an approved clan role."
+ "Die Website ist öffentlich. Waren und Crafting-Planer sind ohne Anmeldung nutzbar. Die Verwaltung erfordert ein Discord-Konto mit freigegebener Rolle auf unserem Community-Server. Partner bestellen mit freigeschalteter Clanrolle in Discord.":"The website is public. Goods and the crafting planner are available without signing in. Management requires a Discord account with an approved role on our community server. Partners order in Discord with an approved clan role.",
+ "Discord-Zugriff nicht freigegeben":"Discord access not approved",
+ "Du bist bei Discord angemeldet, aber dein Konto hat keinen Verwaltungszugriff.":"You are signed in with Discord, but your account does not have management access.",
+ "Dafür musst du Mitglied unseres Community-Servers sein und eine für dieses Kontor freigegebene Discord-Rolle besitzen. Bitte die Serververwaltung, deine Mitgliedschaft und Rolle zu prüfen.":"You must be a member of our community server and have an approved Discord role for this supply hall. Ask a server administrator to check your membership and role.",
+ "Waren, Rezepte und Crafting-Planer kannst du weiterhin ohne Verwaltungszugriff nutzen.":"You can still use the goods catalog, recipes and crafting planner without management access.",
+ "Als Besucher fortfahren":"Continue as visitor",
+ "Abmelden":"Sign out"
 }

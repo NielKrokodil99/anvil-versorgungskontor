@@ -1,4 +1,5 @@
 import { checkUpdates, checkVersionLayout } from './update-browser-check.mjs';
+import { checkDeniedAccess } from './denied-access-browser.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -47,6 +48,7 @@ try {
       page.on('pageerror', error => report.errors.push(error.message));
       await page.goto(base);
       await page.waitForSelector('#shell:not(.hidden)');
+      assert.equal(await page.locator('#modal').evaluate(el => el.open), false, 'Anonymous visitors do not see a denial dialog');
       await page.keyboard.press('Tab');
       assert.equal(await page.locator('.skip-link').evaluate(el => el === document.activeElement), true, 'Skip link is first in keyboard order');
       await page.keyboard.press('Enter');
@@ -92,6 +94,7 @@ try {
     assert.equal(seeded.status(), 201);
     await page.goto(base);
     await page.waitForSelector('[data-action="new-order"]');
+    assert.equal(await page.locator('#modal').evaluate(el => el.open), false, 'Allowed members do not see a denial dialog');
     for (const language of ['de', 'en']) {
       await page.locator(`[data-language="${language}"]`).click();
       for (const route of ['orders', 'clans', 'settings']) {
@@ -112,6 +115,7 @@ try {
   }
   await checkVersionLayout(browser, base, audit);
   await checkUpdates(browser, base, audit);
+  await checkDeniedAccess(browser, base, audit);
   const authContext = await browser.newContext();
   const authPage = await authContext.newPage();
   await authContext.route('https://discord.com/**', route => route.fulfill({ contentType: 'text/plain', body: 'QA intercepted the Discord redirect.' }));

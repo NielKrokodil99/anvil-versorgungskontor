@@ -1,6 +1,6 @@
-import {installUpdateNotice} from '/update-notice.js?v=39027d6970163d3c0058';
-const APP_RELEASE={"version":"0.3.2","buildId":"39027d6970163d3c0058"};
-import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=39027d6970163d3c0058';
+import {installUpdateNotice} from '/update-notice.js?v=4fe8db1ad48cbaad66da';
+const APP_RELEASE={"version":"0.3.2","buildId":"4fe8db1ad48cbaad66da"};
+import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=4fe8db1ad48cbaad66da';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Number(n).toLocaleString(locale());
@@ -115,6 +115,15 @@ window.addEventListener('message', event => {
     }
 });
 let access = { authenticated: false, admin: false };
+function showAccessDenied() {
+    if (!access.authenticated || access.admin)
+        return;
+    // Restore keyboard focus to a useful visitor control when the dialog closes.
+    ($('#main [data-action="logout"]') || $('#main')).focus();
+    modal(uiText("Discord-Zugriff nicht freigegeben"), ui `<div class="modal-body" id="access-denied-message"><p>Du bist bei Discord angemeldet, aber dein Konto hat keinen Verwaltungszugriff.</p><p>Dafür musst du Mitglied unseres Community-Servers sein und eine für dieses Kontor freigegebene Discord-Rolle besitzen. Bitte die Serververwaltung, deine Mitgliedschaft und Rolle zu prüfen.</p><p>Waren, Rezepte und Crafting-Planer kannst du weiterhin ohne Verwaltungszugriff nutzen.</p></div>`, ui `<button type="button" data-action="logout">Abmelden</button><button type="button" class="primary" data-action="close">Als Besucher fortfahren</button>`);
+    $('#modal').setAttribute('aria-describedby', 'access-denied-message');
+    $('#modal').addEventListener('close', () => $('#modal').removeAttribute('aria-describedby'), { once: true });
+}
 function updateAccessChrome() {
     for (const button of $$('[data-page="clans"],[data-page="settings"]'))
         button.classList.toggle('hidden', !access.admin);
@@ -403,6 +412,7 @@ try {
     access = session;
     page = pageNames[location.hash.slice(1)] ? location.hash.slice(1) : 'orders';
     await refresh();
+    showAccessDenied();
 }
 catch (error) {
     console.error('Kontor konnte nicht geladen werden.', error);

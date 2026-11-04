@@ -4,6 +4,11 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+### Fixed
+
+- Explain denied management access after Discord sign-in with a localized dialog describing the required community membership and approved role. Offer sign-out or continued visitor browsing, with keyboard focus restoration and mobile layout coverage.
+- Verify successful OAuth without an allowed role remains denied in the shared SQLite/D1/PostgreSQL contract and browser session checks.
+
 ## [0.3.2] - 2026-11-04
 
 ### Fixed
