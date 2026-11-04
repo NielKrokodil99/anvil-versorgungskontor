@@ -1,4 +1,4 @@
-# Discord forum tickets (planned 0.6.0)
+# Discord forum tickets (0.6.0)
 
 New website requests can become individual Discord forum posts. The starter message lists the items, mentions the requester once, and provides claim, completion and support buttons. The website links to the ticket and shows its help flag. The database owns request state; reactions and manually edited tags never grant claims or complete requests.
 

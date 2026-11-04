@@ -14,6 +14,8 @@ export async function checkForumTickets(browser,base,audit){
    const order=data.orders.find(o=>o.market==='QA Forum linked ticket');assert.ok(order);linkedId=order.id;
    const page=await context.newPage();await page.goto(base);await page.waitForSelector(`#main [data-order="${order.id}"]`);
    await page.locator(`#main [data-order="${order.id}"]`).click();await page.waitForSelector('#material-plan h3');
+   assert.equal(await page.locator('#modal .detail-lines img.item-thumb').count(),order.lines.length,'Forum details retain the 0.5.0 item images');
+   await page.waitForFunction(()=>[...document.querySelectorAll('#modal .detail-lines img.item-thumb')].every(img=>img.complete&&img.naturalWidth>0));
    const link=page.locator('#modal a[href^="https://discord.com/channels/"]');
    assert.equal(await link.getAttribute('href'),'https://discord.com/channels/222222222222222222/181818181818181818');
    assert.equal(await link.textContent(),language==='en'?'Open Discord ticket ↗':'Discord-Ticket öffnen ↗');

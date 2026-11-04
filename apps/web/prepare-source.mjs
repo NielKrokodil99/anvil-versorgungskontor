@@ -50,6 +50,10 @@ app=app.slice(0,bootStart)+read('./ui/startup.js');
 // Serialize refreshes so background polling cannot race a user-triggered update.
 app=app.replace('async function refresh(render=true){','let refreshing=null;\nasync function refresh(render=true){while(refreshing)await refreshing.catch(()=>{});const operation=refreshData(render);refreshing=operation;try{return await operation;}finally{if(refreshing===operation)refreshing=null;}}\nasync function refreshData(render=true){');
 app=app.replace('function modal(',()=>read('./ui/visitors.js')+'\nfunction modal(');
+// Wiki icons and optional 3D models for catalog goods in orders and the catalog.
+const itemMedia=JSON.parse(read('./ui/item-media.json'));
+for(const [id,file] of Object.entries(itemMedia.images))if(!/^[A-Za-z0-9_-]+\.png$/.test(file))throw Error(`Ungültiges Warenbild für ${id}.`);
+app=app.replace('function modal(',()=>`const ITEM_MEDIA=${JSON.stringify({images:itemMedia.images,models:itemMedia.models})};\n`+read('./ui/item-media.js')+'\nfunction modal(');
 app=app.replace('function localizeChrome(){','function localizeChrome(){if(state)updateAccessChrome();');
 app=app.replace("if(state){$('#breadcrumb')", "if(access.admin&&state){$('#breadcrumb')");
 app+="\nwindow.addEventListener('hashchange',()=>navigate(location.hash.slice(1)));\n";
