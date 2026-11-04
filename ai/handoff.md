@@ -2,11 +2,15 @@
 
 Updated: 2026-11-04
 
+Current branching policy (owner request, 2026-11-04): general development belongs on `dev`; every additional feature gets a separate `feature/<feature-name>` branch from `dev`, merged back into `dev` before validated integration into `main`. See [the canonical workflow](README.md#branching-workflow). Earlier main-first instructions below describe historical work and do not override this policy.
+
+Policy rollout (2026-11-04): the owner authorized deleting the merged `dev/refactor` branch and deleting feature branches after implementation is merged. Bootstrap documentation is on `docs/branch-workflow`; establish `dev` from current main, integrate this policy there, and implement the member-request workflow on `feature/member-requests`. Both refactor refs were verified as ancestors of main before deletion. CI push coverage includes `dev` and `feature/**`; development branches do not publish images. Delete completed feature branches only after confirming their commits reached `dev` and `main`.
+
 README refresh (2026-11-04): root README is now English with the existing crest, five linked badges, deployment comparison, Docker setup, bot startup, update instructions and development links. Validated 28 local links/assets/anchors, documented npm script names, five live SVG badge endpoints, GitHub Markdown rendering and Git whitespace. Documentation-only change; no application version bump or runtime test rerun.
 
 Patch 0.3.3 (2026-11-04): milestone `1fd3b18` adds a localized access-denied dialog on initial load for `authenticated:true, admin:false`, including after OAuth. It offers visitor continuation or real sign-out and reappears on a full reload while denied. Anonymous/approved sessions get no popup; authorization failures/outages remain separate. No backend access policy or schema changed. SQLite/D1/PostgreSQL now exercise actual fixture OAuth completion without roles before the allowed returning sign-in. Browser QA seeds a second denied account/session in ignored `test-output/denied-session.json`; both cookies are invalidated by sign-out tests, so restart the disposable server before rerunning the browser suite. Local check/API passed; Chromium passed 110 audits and denial interactions in DE/EN at 320/1440px. Release CI gates container publication.
 
-Integration target: `main` (owner authorized merging `dev/refactor` on 2026-11-04). Starting commit: `561d6bd` on `main`. The initial working tree was clean.
+Historical refactor integration target: `main` (owner authorized merging `dev/refactor` on 2026-11-04). Starting commit: `561d6bd` on `main`. The initial working tree was clean.
 
 The repository has moved from `website/` to `apps/web/`. Framework/runtime integrations remain inside that app; root scripts orchestrate commands without npm workspaces. Project docs are in `docs/`, durable agent notes in `ai/`.
 

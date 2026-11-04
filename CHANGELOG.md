@@ -6,6 +6,7 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ### Documentation
 
+- Document `dev` as the development/integration branch and one `feature/<feature-name>` branch per additional feature, with merges flowing through `dev` into `main`; align agent and contributor guidance.
 - Rewrite the root README in English with project branding, CI/release/container badges, a Docker quick start, deployment comparison, and documentation navigation.
 
 ## [0.3.3] - 2026-11-04
