@@ -2,7 +2,7 @@
 
 Die Gestaltung ist auf die **Pagans (Heiden)** abgestimmt: ein eigenes Langschiff-Schild, eine nordische Flottenillustration, dunkles Holz und Eisen sowie grüne Fraktionsfarben mit dezenten Messingdetails. Beide SVG-Motive sind eigens für dieses Kontor gezeichnet und stellen kein offizielles Spielwappen dar. Die Fraktionsbezeichnung orientiert sich am [offiziellen Wiki](https://anvilempires.wiki.gg/wiki/Empires). Der gespeicherte Kontorname, Clanfreigaben und Aufträge bleiben unabhängig von der Gestaltung erhalten.
 
-Die Website ist öffentlich. Besucher können Waren, Rezepte und den Crafting-Planer ohne Anmeldung verwenden. Das Auftragsbuch, Partnerfreigaben und Bot-Einstellungen sind weiterhin ausschließlich für die Kontorleitung zugänglich, nach Anmeldung beim Hostingdienst mit dem eigenen ChatGPT-Konto. Eine Anmeldung allein erteilt keine Verwaltungsrechte. Partner bestellen über Discord mit ihrer freigeschalteten Clanrolle. Aufträge, Partnerclans und Einstellungen werden gemeinsam in der Online-Datenbank gespeichert, nicht im Browser.
+Die Website ist öffentlich. Besucher können Waren, Rezepte und den Crafting-Planer ohne Anmeldung verwenden. Das Auftragsbuch, Partnerfreigaben und Bot-Einstellungen sind weiterhin ausschließlich für die Kontorleitung zugänglich, nach Discord-Anmeldung mit einer freigegebenen Rolle auf dem konfigurierten Community-Server. Eine Anmeldung allein erteilt keine Verwaltungsrechte. Die Website-Rollenfreigabe wird über `DISCORD_ALLOWED_ROLE_IDS` beim Deployment gesetzt; jede freigegebene Rolle erhält alle Verwaltungsrechte. Die Mitarbeiter-/Clanrollen des Bots sind davon getrennt. Partner bestellen über Discord mit ihrer freigeschalteten Clanrolle. Aufträge, Partnerclans und Einstellungen werden gemeinsam in der Online-Datenbank gespeichert, nicht im Browser.
 
 ## Sprache
 
@@ -48,3 +48,7 @@ Die folgenden Befehle werden im Verzeichnis `apps/web/` ausgeführt. Befehle vom
 - Die Hostingabläufe und Vinext-Befehle stehen in der [Runtime-Referenz](sites-runtime.md). Lokale Migrationen werden vom Repository-Stamm mit `npm run db:migrate:local` ausgeführt.
 
 Benötigte geheime Hostingwerte werden über die Hostingverwaltung gesetzt: `TOKEN_ENCRYPTION_KEY`, `BRIDGE_KEY`, `SITES_SERVICE_TOKEN`, `SITE_ORIGIN`. Sie gehören nicht in den Quellcode. Datenbankschema und Migrationen liegen unter `db/` und `drizzle/`.
+
+## Hosting und Zugangsdaten
+
+Die Einrichtung für [Docker Compose mit SQLite oder PostgreSQL](deploy-docker.md) und [Cloudflare Workers mit D1](deploy-cloudflare.md) ist separat dokumentiert. Docker kann den Bot optional als eigenen Dienst starten. Ein Sites-Service-Token wird für diese Deployment-Wege nicht benötigt.

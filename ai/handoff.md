@@ -6,14 +6,20 @@ Working branch: `dev/refactor`. Starting commit: `561d6bd` on `main`. The initia
 
 The repository has moved from `website/` to `apps/web/`. Framework/runtime integrations remain inside that app; root scripts orchestrate commands without npm workspaces. Project docs are in `docs/`, durable agent notes in `ai/`.
 
-Current implementation: Vinext + Cloudflare Worker/D1; a revisioned JSON state record; Sites ChatGPT authentication; bundled Discord bot; a generated vanilla-JS UI with a sandboxed imported planner. Read the architecture and security notes before changing these boundaries.
+Current implementation: shared Better Auth Discord authorization and API; Workers/Vinext/D1 plus Node HTTP/Docker/SQLite and optional PostgreSQL; revisioned JSON domain state with CAS; separate relational auth tables; bundled Discord gateway bot using a standalone bridge key. The generated UI and sandboxed planner are shared. Sites identity headers and first-login ownership grant no access.
 
-Owner goals: standalone SQLite storage, Better Auth Discord OAuth with official community guild role authorization, accessible/mobile UI, professional repository layout, and semantic tooling releases. Only the foundation and UI verification belong to this refactor; storage/auth migrations are documented future milestones.
+The owner requested both runtime paths, environment-based secrets, and regular milestone commits. Deployment guides are `docs/deploy-cloudflare.md` and `docs/deploy-docker.md`; `.env.example` contains names but no credentials. Every website-allowlisted role currently grants all management actions. Bot staff/clan roles remain separate. Never guess guild/role IDs.
 
-Known follow-ups: explicit project license; guild/allowed-role IDs and OAuth app setup; deployment/runtime decision for SQLite; manual screen-reader/device checks; incremental removal of fragile string-based UI generation; inherited lint debt. Never guess guild or role IDs.
+Known follow-ups: real staging credentials and live OAuth/refresh/bot smoke checks; Docker engine execution; remote CI; manual screen-reader/device checks; explicit project license; domain table normalization/import; fragile UI generation and inherited lint debt. SQLite-to-PostgreSQL changes do not migrate data automatically.
 
 Scope update (2026-11-04): the owner explicitly authorized Better Auth Discord implementation and requested two deployment paths: Workers + D1, and self-hosted Docker Compose with persistent SQLite and environment-based secrets. Optional PostgreSQL is part of the storage direction. This authorization supersedes the earlier local-refactor-only scope; it does not select a live account, host, guild, or role IDs. See the deployment-options and Discord-auth documents.
 
 Validation results live in [docs/verification.md](../docs/verification.md). Keep that record and the changelog aligned with actual outcomes.
 
 Foundation milestones: `937b378` (layout/docs/versioning), `ec541d7` (CI/local migrations). Final UI verification on Node.js 24.22.2 and Chromium 155 passed 96 audits across four widths and both languages. Tests/types/build/API checks pass. Axe incomplete/manual-review items are documented; full WCAG conformance is not asserted. Browser outputs remain ignored under `apps/web/test-output/`. Remote CI has not been run, and no release tag or deployment was created.
+
+Implementation milestone: `83e9c82` adds the dual runtimes, Discord roles, migrations, UI login, Compose and test scaffolding. Shared auth/storage contracts pass locally on SQLite, Miniflare D1, and temporary PostgreSQL 18.6. A direct Cloudflare build/dry-run used fake IDs only. CI provisions PostgreSQL 17 and includes Docker smoke tests. No Docker executable/engine is available locally; do not claim a container was run. QA uses `npm run dev:test`, actual signed test sessions, and an injected fake Discord responder—not a production auth bypass.
+
+Temporary local tooling: Node 24.22.2 under `/tmp/kontor-node24-runtime/node_modules/node-linux-x64/bin`, PostgreSQL test binaries under `/tmp/kontor-postgres-check`. These are not project dependencies. Test-only cookies/reports stay ignored. Production native SQLite requires Node 24 and approved dependency lifecycle scripts.
+
+Final validation also exercises the actual built Worker (`npm run test:worker`), which caught and now guards a Vinext Request-wrapper/workerd compatibility issue in OAuth POST handling. The final Node browser run passed all 96 audits plus intercepted Discord redirect and server-side logout. SQLite online backup/integrity/reopen checks pass. Compose/CI YAML and documentation links were checked; container execution remains a CI/host follow-up.

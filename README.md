@@ -4,7 +4,7 @@
 
 Gestaltet für die **Pagans (Heiden)**: nordische Langschiff-Motive, dunkles Holz und Eisen sowie grüne Fraktionsfarben mit dezenten Messingdetails.
 
-Die Website ist bereits unter https://anvil-versorgungskontor.tiledcoast.chatgpt.site veröffentlicht. Besucher können Waren, Rezepte und den Crafting-Planer ohne Anmeldung öffnen. Auftragsbuch, Partnerfreigaben und Bot-Einstellungen sind ausschließlich für die Kontorleitung zugänglich.
+Eine frühere Version wurde unter https://anvil-versorgungskontor.tiledcoast.chatgpt.site veröffentlicht. Die hier dokumentierten Änderungen sind noch nicht dorthin ausgerollt. Besucher können Waren, Rezepte und den Crafting-Planer ohne Anmeldung öffnen. Auftragsbuch, Partnerfreigaben und Bot-Einstellungen sind ausschließlich für die Kontorleitung zugänglich.
 
 Der Quellcode liegt unter [apps/web](apps/web). Die deutsche Einrichtung steht im [Betriebshandbuch](docs/operations.de.md).
 
@@ -28,7 +28,7 @@ Ein eigener Reiter integriert den bereitgestellten Bauplaner mit Rohstoffbedarf,
 
 ## Entwicklung und Projektstruktur
 
-Node.js 24 und npm verwenden. Einstieg: `npm run install:ci`, `npm run check`, `npm run build`, `npm run db:migrate:local`, `npm run dev`.
+Node.js 24 und npm verwenden. Einstieg: `npm run install:ci`, `npm run check`, `npm run build`, `npm run dev:test`.
 
 - [Entwicklung und Befehle](docs/development.md)
 - [Architektur](docs/architecture.md) und [Roadmap](docs/roadmap.md)
@@ -37,4 +37,13 @@ Node.js 24 und npm verwenden. Einstieg: `npm run install:ci`, `npm run check`, `
 - [Mitwirken](CONTRIBUTING.md) · [Sicherheit](SECURITY.md)
 - [Agent-Kontext](ai/README.md)
 
-SQLite als eigenständiges Backend und Better Auth mit Discord-Rollenfreigaben sind geplante Ausbaustufen. Aktuell nutzt die Anwendung D1 und die Anmeldung des Hostingdienstes.
+## Bereitstellung
+
+Zwei Wege verwenden dieselbe Discord-Anmeldung mit Better Auth und serverseitiger Rollenprüfung:
+
+- [Cloudflare Workers + D1](docs/deploy-cloudflare.md): Wrangler-Build, Migrationen und Secrets; innerhalb der Free-Kontingente kostenlos möglich.
+- [Self-hosted Docker Compose](docs/deploy-docker.md): SQLite auf persistentem Volume, optional PostgreSQL und Discord-Bot als zusätzlicher Dienst.
+
+[Kostenvergleich](docs/deployment-options.md) · [Discord-Zugriff und Bot-Alternativen](docs/discord-auth-and-bot.md) · [Prüfergebnisse und Grenzen](docs/verification.md).
+
+Vor einem Live-Start sind OAuth-Anwendung, Community-Server-ID, erlaubte Rollen und Zieladresse zu konfigurieren. `.env.example` beschreibt die Variablen; Zugangsdaten gehören ausschließlich in die lokale Umgebung bzw. Cloudflare Secrets.

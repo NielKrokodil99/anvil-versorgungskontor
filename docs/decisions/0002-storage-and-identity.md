@@ -1,11 +1,13 @@
-# ADR 0002: SQLite and Discord identity direction
+# ADR 0002: dual runtimes and Discord identity
 
-Status: proposed · 2026-11-04
+Status: accepted · 2026-11-04
 
-The target is a standalone SQLite-backed service using Better Auth for Discord OAuth and server-side authorization against configured roles in the official community guild. The current Worker/D1 and Sites identity remain active until a migration is implemented and tested.
+The owner selected both Workers + D1 and self-hosted Docker Compose, with SQLite as the self-hosted default and PostgreSQL optional. The implementation shares the API, domain rules, generated UI, Better Auth schema model, and authorization policy. SQLite/D1 and PostgreSQL use dialect-specific migrations and the same behavioral contract tests.
 
-A persistent local SQLite file needs a runtime with a durable filesystem. The current Cloudflare Worker cannot simply be given a local database path. Prototype a Node service with a persistent volume, transactions, migrations, and backups, then decide whether to retain the Worker adapter as an alternative deployment.
+Workers retains Vinext for the shell and uses D1 bindings. Docker uses Node.js 24, a persistent SQLite volume, and a small HTTP adapter serving the same shell/assets; PostgreSQL can replace its database adapter. The existing revisioned state record remains intact. Normalization and cross-provider data transfer are separate migrations, not implied by changing a connection URL.
 
-OAuth establishes who the user is. Guild membership and allowed role IDs separately determine what actions they may perform. Store Discord IDs as strings, keep access/refresh tokens server-side, and define revocation/cache behavior explicitly. The public catalog and planner can remain anonymous while all tooling mutations enforce the role policy.
+Better Auth performs Discord OAuth. Every protected request checks the configured official guild and explicit allowed role IDs using `guilds.members.read`. No membership cache means revocation takes effect on the next protected request; outages deny access. The initial policy grants full management to any allowed role. No first-login ownership or Sites identity header bypass remains. The catalog and planner remain public.
 
-Do not add inactive OAuth configuration or pretend the current bot role checks protect the website. Actual guild/role IDs, owner migration, runtime/driver choice, and deployment destination are inputs to the future implementation.
+The gateway bot uses an independent bridge credential and may run as an optional Compose service. A future signed HTTP-interactions implementation could remove the always-on gateway process, but is not part of this change.
+
+Consequences: maintain both database dialects and test the shared contract; keep SQLite single-instance; measure Cloudflare Free CPU/request limits; plan explicit backups and credential recovery. Live rollout still needs owner-controlled OAuth credentials, guild/role IDs, a canonical origin, and a selected account/host. Deployment runbooks document these inputs and verification limits.

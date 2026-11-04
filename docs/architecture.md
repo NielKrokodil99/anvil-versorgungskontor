@@ -2,14 +2,15 @@
 
 ## Current implementation
 
-The web application runs Vinext/React on a Cloudflare Worker with Sites integrations. The server renders a client shell; most application UI remains vanilla JavaScript generated from authored fragments. German and English UI translations are generated with the client assets.
+The web application has two runtimes: Vinext/React on Cloudflare Workers with D1, and a Node.js HTTP server in Docker with SQLite or optional PostgreSQL. Both serve the same generated UI and share authentication, API handlers, and domain rules. The Node runtime serves the shell directly; it does not require a second framework build. The server renders a client shell; most application UI remains vanilla JavaScript generated from authored fragments. German and English UI translations are generated with the client assets.
 
 ```text
 apps/web/
-  app/           Routes, shell, identity helpers, API boundary
+  app/           Worker routes, shell, API boundary
   ui/            Authored interface, translations, planner integration
   lib/           Domain rules, catalog, persistence, server helpers
   db/, drizzle/  D1 schema and ordered migrations
+  server/        Node HTTP runtime, SQLite/PostgreSQL adapters and migrations
   bot/           Discord gateway client and bridge distribution sources
   scripts/       Source generation and retained runtime integrations
   test/          Unit, API, and browser checks
@@ -24,15 +25,15 @@ scripts/         Repository/release automation
 
 `prepare-source.mjs` reads `ui/`, `bot/`, and domain/catalog code. It writes `public/app.js`, `public/style.css`, `public/i18n.js`, `public/planner/index.html`, `lib/shell-markup.json`, and `lib/bot-bundle.json`. These generated artifacts remain tracked for compatibility with the existing publishing pipeline; generation is checked for drift. Edit their inputs.
 
-The API delegates business rules to `lib/domain.mjs`. Persistence stores a revisioned JSON payload in D1's `kontor_state` table and retries compare-and-swap updates. D1 is SQLite-based, but this is not a standalone SQLite backend and the domain data is not normalized into SQL tables.
+The API delegates business rules to `lib/domain.mjs`. The shared persistence layer uses initialize/read/compare-and-swap operations. D1, SQLite (WAL), and PostgreSQL store the same revisioned JSON payload in `kontor_state` and retry conflicts. Domain data is not yet normalized into SQL tables. Auth uses separate relational tables; SQLite/D1 share migrations and PostgreSQL has dialect-specific migrations. SQLite startup uses a migration ledger; PostgreSQL also takes an advisory transaction lock; D1 uses Wrangler migrations.
 
-Public visitors can browse the catalog and planner. Administration uses Sites ChatGPT identity and an owner check. The first authenticated owner claim is documented in [security](../SECURITY.md). Discord bot role checks currently govern bot orders, not website login. The planner stores its plan in browser local storage and exchanges a bounded state with a sandboxed iframe.
+Public visitors can browse the catalog and planner. Administration uses Better Auth Discord sessions and a fresh guild-membership/role check on every protected request. All allowlisted website roles grant full management access. Sites headers and first-login owner claims grant nothing. OAuth tokens are encrypted server-side and token-management endpoints are not publicly routed. The gateway bot uses a separate application bridge key and retains its own clan/staff rules. The planner stores its plan in browser local storage and exchanges a bounded state with a sandboxed iframe.
 
 ## Boundaries to improve
 
-- Extract an explicit persistence interface before introducing a second storage backend.
+- Normalize domain data and add verified cross-provider import/export tooling.
 - Replace generated string-replacement UI transformations incrementally with named modules/components and behavior tests.
-- Separate authentication (identity) from authorization (community membership, roles, action policy).
+- Extend the current management allowlist into finer-grained action roles only when a concrete policy is agreed.
 - Split the bot into a separately packaged app only when its shared domain contracts and distribution lifecycle are explicit. For now it stays beside the bundle generator.
 - Keep the unmodified planner resource and vendor licenses intact.
 

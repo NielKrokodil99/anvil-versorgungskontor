@@ -3,6 +3,8 @@
 - [Development and commands](development.md)
 - [Architecture and source map](architecture.md)
 - [Deployment choices and free-tier costs](deployment-options.md)
+- [Cloudflare deployment runbook](deploy-cloudflare.md)
+- [Docker / SQLite / PostgreSQL runbook](deploy-docker.md)
 - [Discord authentication and bot alternatives](discord-auth-and-bot.md)
 - [Roadmap and acceptance criteria](roadmap.md)
 - [Release policy](releases.md)

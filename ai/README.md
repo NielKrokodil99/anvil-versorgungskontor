@@ -5,7 +5,7 @@ Read [project architecture](../docs/architecture.md), [development](../docs/deve
 - Follow the user's environment instructions, including `/home/vibeshibe/.codex/RTK.md` when present. That path is machine-local, not a dependency for other contributors.
 - Inspect Git status first; preserve unrelated work. Commit at logical milestones as requested by the owner.
 - Use authored `apps/web/ui/` sources and regenerate. Do not modify generated assets, imported planner data, or vendor code as a shortcut.
-- Keep current capabilities separate from roadmap proposals. SQLite standalone storage and Better Auth are future work.
+- Keep current capabilities separate from roadmap proposals. The dual-runtime implementation is present; database normalization and cross-provider import are future work.
 - Run checks appropriate to the change. Record exact commands, meaningful outcomes, and incomplete verification in the handoff.
-- Keep credentials and runtime data out of Git. Do not deploy, change hosted access, or contact community members as part of a local refactor.
+- Keep credentials and runtime data out of Git. The owner authorized implementation of both deployment paths and Discord auth. No live target/credentials were provided; do not infer them or contact community members.
 - Update project docs when commands, paths, data contracts, or authentication behavior change.

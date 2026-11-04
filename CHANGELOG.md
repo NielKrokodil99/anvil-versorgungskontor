@@ -4,7 +4,19 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
-- Document Cloudflare free-tier limits, Docker/SQLite and optional PostgreSQL deployment choices, Discord authentication, and alternatives to the Sites-dependent bot bridge.
+### Added
+
+- Better Auth Discord OAuth with encrypted tokens, persisted sessions, and fresh community guild/role authorization on protected requests.
+- Shared D1, standalone SQLite, and optional PostgreSQL adapters, auth migrations, and persistence/auth contract tests.
+- Docker image and Compose services with environment-based secrets, persistent storage, optional PostgreSQL and gateway bot.
+- Direct Cloudflare build, target checks, Wrangler dry-run/deploy/migration/secret commands, and deployment/backup runbooks.
+
+### Changed
+
+- **Authentication migration:** Sites identity headers and first-login ownership no longer grant management access. Configure Discord OAuth, official guild ID, and allowed role IDs; every allowed role grants full management. Existing data remains in its state record.
+- Bot bundles now use the standalone bridge credential without requiring a Sites service token. Keep the existing bot-token encryption key when retaining encrypted credentials.
+- Browser QA uses a disposable SQLite server and real signed fixture sessions; background polling pauses in hidden tabs.
+- Database provider selection does not transfer data; cross-provider migration remains a separate task.
 
 ## [0.2.0] - 2026-11-04
 

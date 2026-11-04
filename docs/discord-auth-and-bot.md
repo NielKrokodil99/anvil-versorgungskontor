@@ -1,20 +1,20 @@
 # Discord identity and the Sites-independent bot
 
-The owner approved Better Auth Discord authentication on 2026-11-04. Both deployment targets must share the same policy. Read the runtime deployment guide for the implemented setup and verification status.
+The owner approved Better Auth Discord authentication on 2026-11-04. Both deployment targets implement the same policy. Read the runtime deployment guide for the implemented setup and verification status.
 
 ## Website authentication
 
 Better Auth handles the OAuth redirect, callback, session cookies, and account persistence. The callback is `/api/auth/callback/discord` under the configured application origin. Register that exact URL in Discord's Developer Portal. Keep the client secret and session-signing secret in server-side environment configuration. [Better Auth Discord provider](https://better-auth.com/docs/authentication/discord)
 
-Discord login establishes identity; it does not prove permission to operate this Kontor. Protected requests must check membership in the configured official community guild and compare Discord role IDs with the configured allowlist. Display names and role names are not identifiers. Use the OAuth `guilds.members.read` scope to read the signed-in user's guild membership server-side. Deny absent membership, missing roles, expired credentials, malformed responses, and unavailable authorization checks. [Discord user API](https://docs.discord.com/developers/resources/user#get-current-user-guild-member)
+Discord login establishes identity; it does not prove permission to operate this Kontor. Every protected request checks membership in the configured official community guild and compare Discord role IDs with the configured allowlist. Display names and role names are not identifiers. Use the OAuth `guilds.members.read` scope to read the signed-in user's guild membership server-side. Deny absent membership, missing roles, expired credentials, malformed responses, and unavailable authorization checks. [Discord user API](https://docs.discord.com/developers/resources/user#get-current-user-guild-member)
 
-Account linking by unverified email must not grant access. Do not trust incoming `oai-authenticated-*` headers on either direct deployment. First-login ownership assignment must not replace explicit Discord authorization. Public catalog/planner access can remain anonymous.
+Account linking is disabled. Any listed website role grants all management actions; separate staff/admin website permissions are not implemented. There is no membership cache, so revocation takes effect on the next protected request. Do not trust incoming `oai-authenticated-*` headers on either direct deployment. First-login ownership assignment must not replace explicit Discord authorization. Public catalog/planner access can remain anonymous.
 
 Test successful membership, wrong guild, disallowed roles, revocation, session expiry/logout, direct API calls, token refresh failure, cross-origin writes, and Discord outages. Real OAuth completion still needs owner-controlled credentials and an authorized test member; mocks cannot verify the live Discord configuration.
 
 ## What replaces the Sites service token?
 
-Currently the gateway bot sends both a Sites platform credential and an application bridge key. The direct-deployment alternative is a dedicated application bridge credential over HTTPS, validated by the app itself. It is independent of human OAuth sessions. Retain the limited bridge-operation allowlist, request validation, and domain rules; never expose the credential to browser JavaScript or logs. Rotate it if a downloaded personal bot bundle is disclosed.
+Direct deployments now use a dedicated application bridge credential over HTTPS, validated by the app itself. Older bot installations may still send a Sites credential; the new bundle does not require or contain one. It is independent of human OAuth sessions. Retain the limited bridge-operation allowlist, request validation, and domain rules; never expose the credential to browser JavaScript or logs. Rotate it if a downloaded personal bot bundle is disclosed.
 
 On Docker, the bot can run as a separate optional Compose service and reach the app on the private container network. The web process owns database access; the bot does not mount the SQLite volume. On Workers, this same bot runs on a separate always-on host. Workers + D1 being free does not provide that host.
 

@@ -1,41 +1,44 @@
 # Development
 
-Use Node.js 24 LTS (`.nvmrc`) and npm. The bot needs Node 24's runtime APIs; use the same version for development and CI. All commands below run from the repository root.
+Use Node.js 24 LTS (`.nvmrc`) and npm. All commands below run from the repository root. Install dependencies inside `apps/web/`; its lockfile is the only dependency lock. Native SQLite and retained tooling require lifecycle scripts (review your package manager's script policy if installation reports blocked builds).
 
 ```sh
 npm run install:ci
 npm run generate
 npm run check
+npm run test:d1
 npm run build
-npm run db:migrate:local
-npm run dev
+npm run dev:test
 ```
 
-Open the printed loopback URL (normally `http://127.0.0.1:5173`). In a second terminal:
+The disposable QA server listens only on `http://127.0.0.1:5173`, uses a fresh SQLite file in the OS temporary directory, and supplies fake Discord membership responses to the shared API. It creates a **real signed Better Auth session** in ignored `apps/web/test-output/session.json`; API/browser tests read it locally. There is no production seeding route or environment-based auth bypass. The test entrypoint is excluded from the runtime Docker image and Worker. Stop it with Ctrl+C to remove its database/session fixture.
+
+In another terminal:
 
 ```sh
 npm run test:api
 npm run test:browser
 ```
 
-Browser tests require Chrome/Chromium; set `CHROME_BIN` to its executable when it is not installed at a standard location. Results and screenshots go to ignored `apps/web/test-output/`. Tests use local mock sign-in and create a test order in the local database. Use a disposable local database; never point these checks at production. The browser runner rejects non-loopback URLs.
+Browser tests require Chrome/Chromium (`CHROME_BIN` for a custom path). Reports/screenshots are ignored under `apps/web/test-output/`. Tests create orders and reject non-loopback targets. Never use a production database for tests. A test fixture cannot validate real Discord credentials, refresh responses, or OAuth callback completion.
 
-The local migration command uses Wrangler's migration ledger, so repeat runs only apply pending migrations. Build before the first migration to generate the Worker configuration. Development and built previews share `apps/web/.wrangler/state/`. No command here deploys or changes the hosted database.
+For HMR/Worker development, `npm run build`, `npm run db:migrate:local`, and `npm run dev` retain the Vinext/D1 workflow. That preview no longer accepts Sites mock identity. Configure local Worker bindings/secrets separately for live Discord testing, or use the disposable QA server for authenticated UI work. `npm start` previews the built Worker locally.
+
+For the production Node entrypoint outside Docker, generate assets first, fill a local `.env`, then set `KONTOR_ENV_FILE` to its **absolute** path and run `npm run start:node`. Set `SQLITE_PATH` explicitly if a path other than the default relative `apps/web/data/kontor.sqlite` is wanted. It runs real Discord authorization and persists data; it is not the QA fixture.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run install:ci` | Install the application's locked dependencies |
-| `npm run generate` | Rebuild shell, client assets, planner, and bot bundle |
-| `npm test` | Domain, localization, planner, and release-tool tests |
-| `npm run typecheck` | TypeScript check |
-| `npm run check` | Tests, types, version consistency, generated-file consistency |
-| `npm run build` | Generate sources and build the Worker |
-| `npm run start` | Preview the built Worker locally (no mock sign-in) |
-| `npm run db:migrate:local` | Apply pending D1 migrations to local storage |
-| `npm run test:api` | Public-access and authenticated API integration checks |
-| `npm run test:browser` | Headless browser, responsive, keyboard, and axe checks |
-| `npm run release:prepare -- minor` | Prepare a local version/changelog change; no commit/tag/push |
+| `npm run check` | Generated-source consistency, tests, types, synchronized versions |
+| `npm test` | Domain/UI/release tests and SQLite auth/storage/backup contract |
+| `TEST_POSTGRES_URL=... npm test` | Also run the same contract against a disposable PostgreSQL database |
+| `npm run test:worker` | Smoke-test the built Worker with disposable local D1 and OAuth configuration |
+| `npm run test:d1` | Actual Miniflare D1 migrations, auth, role, concurrency, and bridge contract |
+| `npm run test:docker` | Build and smoke-test a disposable Compose project; requires Docker Engine |
+| `npm run dev:test` | Disposable loopback server for API/browser QA |
+| `npm run test:api` / `npm run test:browser` | API and headless Chromium/axe checks against the QA server |
+| `npm run build:cloudflare` / `cloudflare:dry-run` | Selected direct Worker build/local deployment package validation |
+| `npm run release:prepare -- minor` | Prepare version/changelog changes; no automatic commit/tag/push |
 
-The root package contains orchestration only. Install/add dependencies inside `apps/web/`; its lockfile is the only dependency lock. This intentionally avoids npm workspace hoisting because the retained Sites runtime expects application-local dependencies. Hosting/source helpers must be run from `apps/web/` after this move.
+PostgreSQL tests use a new database, create schema, and write test accounts/orders. CI provisions PostgreSQL 17, runs the shared tests, builds the Worker, runs D1 and headless checks, and then checks the Docker image. It never deploys. The Docker check creates a unique Compose project/image and removes its own test volumes. Retained [Sites tooling](sites-runtime.md) is not the authentication boundary.
 
-See [Sites runtime](sites-runtime.md) for hosting-specific commands. `npm run lint --prefix apps/web` remains available as a separate audit; the inherited application is not yet lint-clean.
+The root package orchestrates commands without npm workspace hoisting. `npm run lint --prefix apps/web` remains a separate audit; inherited code is not lint-clean. Deployment inputs, secrets, backups, and live smoke checks are documented for [Docker](deploy-docker.md) and [Cloudflare](deploy-cloudflare.md).
