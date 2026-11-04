@@ -1,5 +1,11 @@
 # Verification record
 
+## Dependabot follow-ups (2026-11-04)
+
+The combined updates from #15/#16/#17/#18/#20 passed a strict install, `npm ls --all`, `npm run check` (including SQLite), `npm run build`, `npm run test:d1`, and `npm run test:worker` on Node 24.22.2. Dependabot/workflow YAML parses successfully. Generated release metadata was regenerated from the reconciled lockfile. ESLint >=10 and TypeScript >=7 are deferred because their current lint peers reject them; strict peer checks remain enabled.
+
+GitHub CI must verify the combined revision, including PostgreSQL, browser and actual Docker checks, before merging. The new login/build actions execute only in publication workflows, so PR CI alone cannot prove successful GHCR publication. Final run links/results belong in the replacement PR. No live Discord or production host deployment is claimed.
+
 ## Review fixes for the 0.5.0 release PR (2026-11-04)
 
 Review of PR #12 found three viewer issues the suite missed: the waiting Image/3D tab bar was visible without models (`.tabs{display:flex}` overrode `hidden`), a slower older tier download could replace a newer selection, and the focusable canvas had no keyboard controls. All three are fixed.

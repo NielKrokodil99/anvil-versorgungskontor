@@ -62,3 +62,9 @@ A dependency PR does not allocate an application release number. Preserve concur
 The November 2026 maintenance batch covers the five Action updates in PRs #1–#5 and the compatible npm updates in #6–#10. React/React DOM/server renderer move together to 19.3.1; Node types use 24.19.2 rather than the proposed 26.x. ESLint 10 is incompatible with `eslint-plugin-import@2.32.0`'s supported range (through v9); TypeScript 7 is incompatible with the parser's `>=4.8.4 <6.1.0` range. Keep ESLint 9.39.5 and TypeScript 5.9.3 for this batch, and review those major migrations separately when their dependencies support them. ESLint 9 is upstream-deprecated; this compatibility decision does not claim ongoing upstream support.
 
 The updated Wrangler tooling uses Miniflare 5. The D1 contract now declares Miniflare explicitly and uses its worker/module-manifest configuration; the test remains disposable and exercises the same migrations and authorization contract. This is a test-harness migration, not a production database migration. See [Cloudflare's Miniflare 5 migration announcement](https://developers.cloudflare.com/changelog/post/2026-09-08-miniflare-v5/).
+
+## Dependency updates
+
+Dependency manifests and the lockfile contribute to the deployed build fingerprint. After any dependency update (including Dependabot PRs), run `npm run generate`, review and commit its output, then run the verification suite. Do not bypass `generated:check`: a stale fingerprint prevents clients from detecting the updated build correctly. Reconcile overlapping lockfile changes before regenerating.
+
+Dependabot currently defers ESLint >=10 and TypeScript >=7: the Next.js lint stack still includes `eslint-plugin-import` with an ESLint <=9 peer range and `typescript-eslint` with a TypeScript <6.1 range. Revisit these exclusions when the stack supports them; do not disable strict peer checking to force an upgrade. Compatible updates remain enabled.

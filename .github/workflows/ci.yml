@@ -3,7 +3,7 @@ name: Verify
 on:
   pull_request:
   push:
-    branches: [main, dev, 'feature/**', 'dev/**']
+    branches: [main, dev, 'feature/**', 'dev/**', 'fix/**']
     tags: ['v*']
 
 permissions:
