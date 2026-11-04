@@ -16,6 +16,11 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 - **Upgrade notes:** no environment, database or secret changes are required. The planner sandbox CSP now allows same-origin scripts and connections plus `'wasm-unsafe-eval'`; Node and Cloudflare `_headers` serve `/model-viewer.js`, `/vendor/three/*` and `/models/structures/*` with `Access-Control-Allow-Origin: *`. The extracted 3D models are **not** part of this release or its container image: until `apps/web/public/models/structures/` is provided at build time, the planner's 3D tab reports that no models are installed and goods show only their image. Rollback: deploy 0.4.1; no data migration is involved.
 
+### Maintenance
+
+- Consolidate compatible Dependabot updates, align React's client/server packages, refresh pinned CI actions, and migrate the D1 test fixture to Miniflare 5.
+- Group related patch/minor dependency updates, keep Node type definitions on Node 24, and reject incompatible peer dependencies during installation. ESLint 10 and TypeScript 7 remain deferred until the lint stack supports them.
+
 ## [0.4.1] - 2026-11-04
 
 ### Fixed
