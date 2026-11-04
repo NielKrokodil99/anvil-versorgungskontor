@@ -74,6 +74,9 @@ body{background:radial-gradient(ellipse at 100% 0%,#354c3545,transparent 48%),va
 .startup-card[data-stopped] .loading-spinner{display:none}
 @keyframes kontor-loading{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.loading-spinner{animation:none}}
+
+.support-note{overflow-wrap:anywhere;white-space:pre-wrap}
+
 /* Goods icons from the wiki in the catalog, orders and order form; item detail with optional 3D model. */
 .item-thumb{width:28px;height:28px;object-fit:contain;flex-shrink:0;padding:2px;border-radius:4px;background:radial-gradient(circle at 50% 42%,#4f6648 0%,#2c3b2a 80%)}
 .good{display:flex;align-items:center;gap:9px}

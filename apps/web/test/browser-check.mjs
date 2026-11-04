@@ -1,4 +1,5 @@
 import { checkUpdates, checkVersionLayout } from './update-browser-check.mjs';
+import { checkForumTickets } from './forum-browser.mjs';
 import { checkStartup } from './startup-browser.mjs';
 import { checkRequesters } from './requester-browser.mjs';
 import { checkDeniedAccess } from './denied-access-browser.mjs';
@@ -117,6 +118,7 @@ try {
     }
     await context.close();
   }
+  await checkForumTickets(browser, base, audit);
   await checkStartup(browser, base, audit);
   await checkVersionLayout(browser, base, audit);
   await checkUpdates(browser, base, audit);

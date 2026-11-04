@@ -1,5 +1,39 @@
 # Verification record
 
+## Forum 0.6.0 preparation for main (2026-11-04)
+
+The owner authorized main integration and retargeting PR #11, superseding the former dev-only integration hold. `fafba43` combines the forum feature with main's 0.5.0 viewer/dependency baseline. Authored conflicts retain item images in forum order details and material plans alongside ticket links, support text and recovery actions; outputs were regenerated. A new browser assertion verifies that the combined forum details load their item images.
+
+On Node 24.22.2, `npm run check`, `npm run build`, `npm run test:worker`, `npm run test:d1`, `npm run test:api` and the complete `npm run test:browser` passed for that integration. Chromium 155 passed **149 audits**, with zero axe violations, overflow failures or uncaught runtime errors, including forum and 3D-viewer interactions. PostgreSQL and actual Docker are CI gates, not claimed as local checks here.
+
+Main subsequently advanced to `a5d7de7` (dependency follow-up PR #22). Those dependencies/workflows are also incorporated, manifests and lockfile retain 0.6.0, and generated assets were rebuilt. Check/build/built-Worker/D1 passed again on this dependency tree. The full local browser run above predates this last dependency update; final-head GitHub CI must validate all contracts, browser and Docker before merge. No final PR merge, release tag, image publication or live deployment was performed.
+
+## Forum PR #11 CI fixture correction (2026-11-04)
+
+Both verification runs on `78cc376` failed before API/browser tests: the disposable QA server created its clan-requester forum fixture through `createOrder`, which intentionally does not assign verified requester provenance. Its subsequent help action correctly returned 403. Reproduced locally, then changed the fixture to use `createRequest`; production authorization is unchanged.
+
+On Node 24.22.2, `npm run test:api` and the full `npm run test:browser` passed against a fresh disposable server. Chromium passed all 146 audits with zero axe violations, overflow failures or uncaught runtime errors, including the eight forum screens and admin help-resolution/recovery interactions. Git whitespace checks passed. Updated-head GitHub verification, including Docker, must pass before integration; no live Discord actions were performed.
+
+Merge-readiness inspection: PR #11 is a draft targeting `dev` (`a7a641e`) and GitHub reports it mergeable into that base. Viewer PR #12 is now merged into `main` (`bd04313`, version 0.5.0), but `dev` has not incorporated it. A branch simulation with `git merge-tree --write-tree --name-only origin/main HEAD` reported conflicts in `ui/base-app.js`, `ui/pagan-theme.css`, generated assets, changelog, handoff and this verification record. No branch was merged or release prepared; the owner hold remains in effect.
+
+## Forum PR #11 review fixes (2026-11-04)
+
+Local `npm run check`, `npm run build`, `npm run test:worker`, `npm run test:d1`, and the shared PostgreSQL 18.6 contract passed on Node 24.22.2. SQLite passed within `check`; all three storage providers exercised the new server-owned requester identity and persistent retry-deadline assertions. Git whitespace checks passed.
+
+Regression fixtures cover admin/legacy orders without requester mentions, rejected forged requester identities, version-scoped exponential backoff across bot restarts, no per-order Discord calls or retry writes during cooldowns, explicit recovery and real changes bypassing old deadlines, stale sync results, restored archive state after successful/failed startup edits, and announcement-channel startup/post/edit compatibility.
+
+No UI behavior changed; browser results in the original feature record below were not rerun for this revision. Updated-head remote CI and Docker verification remain pending. Discord calls are fixtures; no live server actions or release occurred. The forum merge hold remains in effect.
+
+## Forum tickets, feature branch for reserved 0.6.0 (2026-11-04)
+
+Implementation milestone `5563262` is on `feature/forum-tickets`. The owner explicitly requires **no merge or release until further instruction**. Package versions remain unchanged; 0.5.0 belongs to the separate 3D viewer. Feature CI may verify Docker, but this branch does not publish an image.
+
+Local `npm run check`, `npm run build`, `npm run test:api`, `npm run test:worker`, `npm run test:d1`, and the shared PostgreSQL 18.6 contract passed. Headless Chromium passed **146 audits** with zero axe violations, page-overflow failures or uncaught runtime errors. After a final support-text wrapping refinement, all eight forum screens passed focused axe/layout and interaction checks with a long unbroken description; check/build/built-Worker also passed again. Mobile forum details were visually inspected. Documentation link targets and Git whitespace checks passed.
+
+Coverage includes exact tag names and optional tags, preserved unrelated tags, requester-only mentions, current Member/Kontor permissions, clan-owner help, wrong-message rejection, one winner for concurrent creation/claims, help cooldown/resolution, one confirmed support notice, lost-response recovery across bot restart and archived threads, locked-thread handling, permanent-versus-ambiguous creation failures, explicit recovery, safe embed limits and escaped descriptions. Portal checks cover scoped ticket links, fixed German tag names in both languages, admin help resolution, and recovery confirmation/cancel behavior at 320/1440px. The existing requester/admin/anonymous/planner/update matrix remains green.
+
+Discord HTTP responses were fixtures. No real threads, pings, credentials, production data or deployed host were used. A live server smoke test must verify forum visibility, permissions, tags and mention delivery after an authorized release. Automated accessibility tests do not certify full WCAG conformance; existing manual-review limits remain.
+
 ## Dependabot follow-ups (2026-11-04)
 
 The combined updates from #15/#16/#17/#18/#20 passed a strict install, `npm ls --all`, `npm run check` (including SQLite), `npm run build`, `npm run test:d1`, and `npm run test:worker` on Node 24.22.2. Dependabot/workflow YAML parses successfully. Generated release metadata was regenerated from the reconciled lockfile. ESLint >=10 and TypeScript >=7 are deferred because their current lint peers reject them; strict peer checks remain enabled.

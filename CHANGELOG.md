@@ -4,6 +4,24 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-04
+
+### Fixed
+
+- Mention only verified self-service requesters; admin-entered buyer names no longer cause a ping to the creating admin.
+- Persist bounded per-order synchronization backoff, preserving duplicate-safe ticket/help recovery across bot restarts.
+- Preserve archived open tickets during unchanged startup refreshes, and retain announcement-channel support.
+
+### Added
+
+- Forum tickets for new website requests, requester mentions, Member claim/finish buttons, synchronized German status tags, and optional in-progress/cancelled tags. Existing text-channel messages stay supported.
+- Scoped support requests with an optional reason, staff-role notification, claimant/admin resolution, and visible website help state and ticket links.
+- Durable creation/notification reservations, recovery after ambiguous Discord responses, and guarded admin retry for unconfirmed ticket creation.
+
+### Deployment
+
+- Update web and bot together, grant thread permissions, and configure forum tags; see [forum setup](docs/forum-tickets.md). No new environment variables or SQL migrations. Back up the database before upgrading; rollback to software without forum support requires stopping the bot and restoring the matching pre-upgrade database/image together.
+
 ## [0.5.0] - 2026-11-04
 
 ### Added
