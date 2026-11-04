@@ -4,6 +4,10 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+### Fixed
+
+- Normalize the bundled Windows bot launcher to CRLF so source generation matches both existing and fresh Git checkouts.
+
 ### Added
 
 - Publish verified main/release container images to GHCR with source/SemVer tags, pinned actions, build provenance, and SBOM; document image deployment and GitHub Pages limitations.
