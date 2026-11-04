@@ -51,6 +51,8 @@ docker compose --profile bot up --detach --wait
 
 The bot reaches `http://web:3000` over the private container network using `BRIDGE_KEY`; the explicit HTTP opt-in applies only to that internal connection. It does not mount or open the database. No Sites platform token is required. Keep Discord's Interactions Endpoint URL empty for this gateway implementation. Only run one gateway instance per configured bot.
 
+Forum tickets in the planned 0.6.0 release require extra thread permissions and named forum tags; see [forum setup](forum-tickets.md). Changing the channel only affects new requests.
+
 ## Optional PostgreSQL service
 
 Set `POSTGRES_PASSWORD` to a strong URL-safe value (a random hex value works). Use the same Compose files for every lifecycle command:

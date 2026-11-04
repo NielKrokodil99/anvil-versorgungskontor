@@ -66,4 +66,4 @@ write('./public/i18n.js','const translations='+JSON.stringify({...JSON.parse(rea
 preparePlanner();
 prepareMap();
 const domain=read('./lib/domain.mjs').split('\n').filter(l=>l.startsWith('export class AppError')||l.startsWith('export const statuses=')||l.startsWith('export const modes=')).join('\n');
-const files={'bridge.mjs':read('./bot/bridge.mjs'),'discord.mjs':read('./bot/discord.mjs'),'catalog.mjs':read('./lib/catalog.mjs'),'store.mjs':domain,'Start-Bot.cmd':read('./bot/Start-Bot.cmd').replace(/\r?\n/g,'\r\n'),'ANLEITUNG.txt':read('./bot/ANLEITUNG.txt')};write('./lib/bot-bundle.json',JSON.stringify(files));console.log('Website und Bot-Paket vorbereitet (ohne Zugangsdaten im Quellcode).');
+const files={'bridge.mjs':read('./bot/bridge.mjs'),'discord.mjs':read('./bot/discord.mjs'),'forum.mjs':read('./bot/forum.mjs'),'catalog.mjs':read('./lib/catalog.mjs'),'store.mjs':domain,'Start-Bot.cmd':read('./bot/Start-Bot.cmd').replace(/\r?\n/g,'\r\n'),'ANLEITUNG.txt':read('./bot/ANLEITUNG.txt')};write('./lib/bot-bundle.json',JSON.stringify(files));console.log('Website und Bot-Paket vorbereitet (ohne Zugangsdaten im Quellcode).');

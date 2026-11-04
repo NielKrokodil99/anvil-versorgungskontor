@@ -25,10 +25,14 @@ export async function memberContract(runtime, env, fixture, admin) {
   assert.deepEqual(await (await call(partner,'/session')).json(), {authenticated:true,admin:false,requester:true,canClaim:false});
   assert.equal((await call(member,'/requests','POST',{...payload,clan_id:clan.id})).status,403,'Member cannot impersonate a partner clan');
   assert.equal((await call(partner,'/requests','POST',payload)).status,403,'Clan-only requester cannot use the member clan');
-  const created = await call(member,'/requests','POST',{...payload,buyer_name:'Forged buyer',buyer_id:other.member.id,admin:true});
+  const created = await call(member,'/requests','POST',{...payload,buyer_name:'Forged buyer',buyer_id:other.member.id,requester_id:other.member.id,admin:true});
   assert.equal(created.status,201,await created.clone().text());
   const order = await created.json();
   assert.equal(order.buyer_name,member.user.name);
+  assert.equal((await (await bridge('order',[order.id])).json()).requester_id,member.member.id,'Requester identity is server-owned');
+  const managed=await (await admin('/orders','POST',{...payload,buyer_name:'Other player',requester_id:member.member.id})).json();
+  assert.equal(managed.requester_id,null,'Admin payload cannot forge a self-service requester');
+  assert.equal(managed.buyer_name,'Other player');
   const partnerCreated = await call(partner,'/requests','POST',{...payload,clan_id:clan.id});
   assert.equal(partnerCreated.status,201);
   const partnerOrder = await partnerCreated.json();
@@ -39,7 +43,7 @@ export async function memberContract(runtime, env, fixture, admin) {
   assert.equal(bootstrap.access.admin,false);assert.equal(bootstrap.access.requester,true);
   assert.equal(Object.hasOwn(bootstrap.state,'settings'),false);
   for(const key of ['settings','discord','owner','encryptedToken']) assert.equal(Object.hasOwn(own,key),false);
-  for(const key of ['buyer_id','assignee_id','discord_channel_id','discord_message_id','discord_error']) assert.equal(Object.hasOwn(own.orders[0],key),false);
+  for(const key of ['buyer_id','requester_id','discord_retry','assignee_id','discord_channel_id','discord_message_id','discord_error']) assert.equal(Object.hasOwn(own.orders[0],key),false);
   assert.equal(Object.hasOwn(own.clans[0],'role_id'),false);
   assert.equal((await call(member,`/requests/${order.id}/plan`)).status,200);
   assert.equal((await call(other,`/requests/${order.id}/plan`)).status,404);
@@ -71,6 +75,42 @@ export async function memberContract(runtime, env, fixture, admin) {
   assert.equal((await bridge('actOnOrder',[order.id,'completed',actor(winner)])).status,200);
   assert.equal((await bridge('actOnOrder',[order.id,'completed',actor(winner)])).status,409);
   assert.equal((await bridge('markSynced',[partnerOrder.id,messageId,channelId,1])).status,200);
+  assert.equal((await bridge('actOnOrder',[partnerOrder.id,'help',actor(partner),'Delivery question'])).status,200,'Approved requester can request help without Member role');
+  assert.equal((await bridge('actOnOrder',[partnerOrder.id,'help',actor(member),'Again'])).status,409);
+  assert.equal((await bridge('actOnOrder',[partnerOrder.id,'help_clear',actor(partner)])).status,403);
+  assert.equal((await bridge('actOnOrder',[partnerOrder.id,'help_clear',{...actor(partner),admin:true,canClaim:true}])).status,403);
   assert.equal((await bridge('actOnOrder',[partnerOrder.id,'accept',actor(member)])).status,200);
+  assert.equal((await bridge('actOnOrder',[partnerOrder.id,'help_clear',actor(member)])).status,200);
+  assert.equal((await bridge('actOnOrder',[partnerOrder.id,'help',actor(partner),'Too soon'])).status,429);
+
   assert.equal((await bridge('actOnOrder',[partnerOrder.id,'completed',{...actor(other),roles:env.DISCORD_ALLOWED_ROLE_IDS.split(',')}])).status,200,'Kontor role can finish another member’s claim');
+  const forumOrder=await(await call(partner,'/requests','POST',{...payload,clan_id:clan.id})).json();
+  const forumId='171717171717171717',threadId='181818181818181818';
+  const reservations=await Promise.all([bridge('beginForumTicket',[forumOrder.id,forumId,env.DISCORD_GUILD_ID]),bridge('beginForumTicket',[forumOrder.id,forumId,env.DISCORD_GUILD_ID])]);
+  const tickets=await Promise.all(reservations.map(r=>r.json()));
+  assert.equal(tickets.filter(t=>t.create).length,1,'Only one bot can reserve creation');
+  assert.equal(tickets[0].key,tickets[1].key);
+  assert.equal((await bridge('bindForumTicket',[forumOrder.id,tickets[0].key,threadId,threadId])).status,200);
+  assert.equal((await bridge('markSynced',[forumOrder.id,messageId,channelId,1])).status,409,'A forum binding cannot be replaced by a text message');
+  assert.equal((await bridge('markSynced',[forumOrder.id,threadId,threadId,1])).status,200);
+  assert.equal((await bridge('actOnOrder',[forumOrder.id,'help',actor(partner),'Wrong message'])).status,403);
+  const forumActor={...actor(partner),channelId:threadId,messageId:threadId};
+  await admin(`/clans/${clan.id}`,'PUT',{...clan,active:false});
+  assert.equal((await bridge('actOnOrder',[forumOrder.id,'help',forumActor,'Revoked clan'])).status,403);
+  await admin(`/clans/${clan.id}`,'PUT',{...clan,active:true});
+  assert.equal((await bridge('actOnOrder',[forumOrder.id,'help',forumActor,'Need a cart'])).status,200);
+  assert.equal((await bridge('actOnOrder',[forumOrder.id,'accept',forumActor])).status,403,'Forum access still does not grant claiming');
+  const updated=await(await call(partner,'/requests')).json(),view=updated.orders.find(o=>o.id===forumOrder.id);
+  assert.equal(view.discord_url,`https://discord.com/channels/${env.DISCORD_GUILD_ID}/${threadId}`);
+  assert.deepEqual(view.support,{active:true,reason:'Need a cart',by_name:partner.user.name});
+  assert.equal(Object.hasOwn(view,'forum_ticket'),false);
+  const current=await (await bridge('order',[forumOrder.id])).json();
+  assert.equal((await bridge('markSyncError',[forumOrder.id,'Temporary Discord failure',current.version])).status,200);
+  const deferred=await (await bridge('order',[forumOrder.id])).json();
+  assert.equal(deferred.discord_retry.attempts,1);assert.equal(deferred.discord_retry.version,current.version);
+  assert.ok(deferred.discord_retry.next_at>Date.now(),'Retry deadline survives independent bridge calls/storage round trips');
+  assert.equal((await bridge('markSynced',[forumOrder.id,threadId,threadId,current.version])).status,200);
+  assert.equal((await (await bridge('order',[forumOrder.id])).json()).discord_retry,undefined);
+  assert.equal((await call(partner,`/orders/${forumOrder.id}/retry-ticket`,'POST',{})).status,403);
+
 }

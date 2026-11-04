@@ -8,6 +8,8 @@ Addresses the review of `73d7ad2`: the map's pointer handler no longer captures 
 
 After merging `main` with release 0.5.0 (PR #12) into the branch: `npm run check` (generated-asset drift, 40 web tests with 39 passed and 1 skipped, root tests, typecheck, `Version 0.7.0 is consistent`) and `npm run build` passed on Node 24.17.0. The full browser suite ran against the disposable `test/start-server.mjs` with headless Microsoft Edge: **149 audits**, zero axe violations, overflow failures or runtime errors, including the 3D viewer checks from 0.5.0 and the new map checks; exit 0. As in earlier records it ran from a temporary copy that only converts screenshot paths with `fileURLToPath` for Windows. Not run locally: `test:api`, `test:worker`, `test:d1`, Docker (CI covers them).
 
+After merging `main` with release 0.6.0 (PR #11, forum tickets) and the dependency follow-ups (PR #22): `npm run check` (55 web tests with 54 passed and 1 skipped, `Version 0.7.0 is consistent`) and `npm run build` passed locally with the previously installed UI package versions; CI verifies the fresh install. The disposable `test/start-server.mjs` served the merged build (`/api/version` 0.7.0, map page and tiles).
+
 ## World map filters, `feature/map-filters` (2026-11-04)
 
 Local `npm run check` (generated-asset drift, 33 web tests with 32 passed and 1 skipped, root tests, typecheck, version check) and `npm run build` passed on Node 24.17.0. The six map tests now also verify the eight-field point format and area indexes, that every requested filter type is a layer or listed as missing from the game data (with English texts), and that the Kontor only stores plain, bounded map hashes from its own frame. The map data was regenerated with the extraction pipeline; tiles and overlays are byte-identical to the previous import.
@@ -21,6 +23,40 @@ Local `npm run check` (generated-asset drift, 31 web tests with 30 passed and 1 
 The real Node HTTP server (test runtime, visitor access, port 5199 because 5173 was occupied) served the page, tiles (`image/webp`) and overlays and returned 404 for traversal and `worlds.json`. A focused Playwright run with local headless Microsoft Edge loaded the embedded sandboxed map frame in DE and EN at 1440px and DE at 390px with no runtime errors and no document overflow; axe (WCAG 2.0–2.2 A/AA tags) found no violations on the Kontor page or inside the map frame. World switching, layer toggles and keyboard zoom/pan worked. The full `npm run test:browser`, `test:api`, `test:worker`, `test:d1` and Docker checks were not run for this branch. The in-app preview browser of the agent blocks sandboxed iframes (also the existing planner), so it was not used for the embedded view.
 
 The map projection was validated against the game data: Calligo01 town sites match `RegionConfig` exactly; trees and fishing spots follow the coastlines; a least-squares fit of 103 area centroids from the zone mask gives 124.9 units/px against the game's `Scale` 125.
+
+## Forum 0.6.0 preparation for main (2026-11-04)
+
+The owner authorized main integration and retargeting PR #11, superseding the former dev-only integration hold. `fafba43` combines the forum feature with main's 0.5.0 viewer/dependency baseline. Authored conflicts retain item images in forum order details and material plans alongside ticket links, support text and recovery actions; outputs were regenerated. A new browser assertion verifies that the combined forum details load their item images.
+
+On Node 24.22.2, `npm run check`, `npm run build`, `npm run test:worker`, `npm run test:d1`, `npm run test:api` and the complete `npm run test:browser` passed for that integration. Chromium 155 passed **149 audits**, with zero axe violations, overflow failures or uncaught runtime errors, including forum and 3D-viewer interactions. PostgreSQL and actual Docker are CI gates, not claimed as local checks here.
+
+Main subsequently advanced to `a5d7de7` (dependency follow-up PR #22). Those dependencies/workflows are also incorporated, manifests and lockfile retain 0.6.0, and generated assets were rebuilt. Check/build/built-Worker/D1 passed again on this dependency tree. The full local browser run above predates this last dependency update; final-head GitHub CI must validate all contracts, browser and Docker before merge. No final PR merge, release tag, image publication or live deployment was performed.
+
+## Forum PR #11 CI fixture correction (2026-11-04)
+
+Both verification runs on `78cc376` failed before API/browser tests: the disposable QA server created its clan-requester forum fixture through `createOrder`, which intentionally does not assign verified requester provenance. Its subsequent help action correctly returned 403. Reproduced locally, then changed the fixture to use `createRequest`; production authorization is unchanged.
+
+On Node 24.22.2, `npm run test:api` and the full `npm run test:browser` passed against a fresh disposable server. Chromium passed all 146 audits with zero axe violations, overflow failures or uncaught runtime errors, including the eight forum screens and admin help-resolution/recovery interactions. Git whitespace checks passed. Updated-head GitHub verification, including Docker, must pass before integration; no live Discord actions were performed.
+
+Merge-readiness inspection: PR #11 is a draft targeting `dev` (`a7a641e`) and GitHub reports it mergeable into that base. Viewer PR #12 is now merged into `main` (`bd04313`, version 0.5.0), but `dev` has not incorporated it. A branch simulation with `git merge-tree --write-tree --name-only origin/main HEAD` reported conflicts in `ui/base-app.js`, `ui/pagan-theme.css`, generated assets, changelog, handoff and this verification record. No branch was merged or release prepared; the owner hold remains in effect.
+
+## Forum PR #11 review fixes (2026-11-04)
+
+Local `npm run check`, `npm run build`, `npm run test:worker`, `npm run test:d1`, and the shared PostgreSQL 18.6 contract passed on Node 24.22.2. SQLite passed within `check`; all three storage providers exercised the new server-owned requester identity and persistent retry-deadline assertions. Git whitespace checks passed.
+
+Regression fixtures cover admin/legacy orders without requester mentions, rejected forged requester identities, version-scoped exponential backoff across bot restarts, no per-order Discord calls or retry writes during cooldowns, explicit recovery and real changes bypassing old deadlines, stale sync results, restored archive state after successful/failed startup edits, and announcement-channel startup/post/edit compatibility.
+
+No UI behavior changed; browser results in the original feature record below were not rerun for this revision. Updated-head remote CI and Docker verification remain pending. Discord calls are fixtures; no live server actions or release occurred. The forum merge hold remains in effect.
+
+## Forum tickets, feature branch for reserved 0.6.0 (2026-11-04)
+
+Implementation milestone `5563262` is on `feature/forum-tickets`. The owner explicitly requires **no merge or release until further instruction**. Package versions remain unchanged; 0.5.0 belongs to the separate 3D viewer. Feature CI may verify Docker, but this branch does not publish an image.
+
+Local `npm run check`, `npm run build`, `npm run test:api`, `npm run test:worker`, `npm run test:d1`, and the shared PostgreSQL 18.6 contract passed. Headless Chromium passed **146 audits** with zero axe violations, page-overflow failures or uncaught runtime errors. After a final support-text wrapping refinement, all eight forum screens passed focused axe/layout and interaction checks with a long unbroken description; check/build/built-Worker also passed again. Mobile forum details were visually inspected. Documentation link targets and Git whitespace checks passed.
+
+Coverage includes exact tag names and optional tags, preserved unrelated tags, requester-only mentions, current Member/Kontor permissions, clan-owner help, wrong-message rejection, one winner for concurrent creation/claims, help cooldown/resolution, one confirmed support notice, lost-response recovery across bot restart and archived threads, locked-thread handling, permanent-versus-ambiguous creation failures, explicit recovery, safe embed limits and escaped descriptions. Portal checks cover scoped ticket links, fixed German tag names in both languages, admin help resolution, and recovery confirmation/cancel behavior at 320/1440px. The existing requester/admin/anonymous/planner/update matrix remains green.
+
+Discord HTTP responses were fixtures. No real threads, pings, credentials, production data or deployed host were used. A live server smoke test must verify forum visibility, permissions, tags and mention delivery after an authorized release. Automated accessibility tests do not certify full WCAG conformance; existing manual-review limits remain.
 
 ## Dependabot follow-ups (2026-11-04)
 
@@ -149,18 +185,15 @@ New behavioral checks cover visible SemVer, same-version build changes, focus pr
 
 GitHub's release workflow remains the gate for fresh PostgreSQL/D1/Docker execution and GHCR publication. Local results do not assert that the numbered image has been published or deployed; consult the workflow and release page for those subsequent results.
 
-
 ## Stable container alias (2026-11-04)
 
 Workflow-only change: `actionlint` 1.7.7 and Git whitespace checks passed. The pinned Docker metadata-action implementation confirms `latest=auto` emits latest for stable SemVer tags and excludes prereleases, SHA and main/raw tags. The manual promotion workflow’s read-only selection step was executed against GitHub and accepted published release `v0.3.0` with successful tag CI at its current commit. The registry mutation and digest comparison run in the **Promote stable image** workflow using the job-scoped package credential; consult that workflow run for publication results. No application release bump or runtime change is required.
-
 
 ## OAuth SQLite regression, patch 0.3.1 (2026-11-04)
 
 A real deployment exposed `Transaction function cannot return a promise` during Discord account creation. The previous contract seeded user/account rows separately and checked OAuth initiation, so it missed Better Auth’s combined async `createOAuthUser` path. A new test drives the actual sign-in and callback routes with mocked Discord token/profile HTTP responses. Before the fix it reproduced the exact better-sqlite3 transaction stack and `unable_to_create_user` redirect.
 
 The Node runtime now enables Better Auth adapter transactions only for PostgreSQL. SQLite uses the supported sequential adapter fallback, as D1 already did; synchronous migration transactions remain intact. No schema, role, cookie, or secret changes are required. First-time/returning callback completion, persisted session validity, OAuth state replay rejection, role revocation, and the existing API/storage checks pass locally on SQLite, real Miniflare D1, and disposable PostgreSQL 18.6. `npm run check` also passes. Provider HTTP responses are fixtures; this does not assert live Discord callback/refresh success.
-
 
 ## Version feedback and bundled bot instructions, 0.3.2 (2026-11-04)
 
