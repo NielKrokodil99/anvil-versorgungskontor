@@ -10,7 +10,7 @@ Oben in der Website lässt sich zwischen **DE** und **EN** wechseln. Die Auswahl
 
 ## Crafting-Planer
 
-Der Reiter **Crafting-Planer** integriert die bereitgestellte Datei `Bauplaner (4).html`. Die ursprüngliche Datei liegt unverändert unter `resources/planner-original.html`. Ihre Daten umfassen 192 Materialien und Gegenstände, 164 Rezepte und 335 Bauplätze mit Stand 02.11.2026. Der Planer bietet Mengen und Ausbaustufen, aggregierte Rohstofflisten, wählbare Rezeptvarianten, Herstellstationen und Produktionsreihenfolgen, drei Crafting-Baumansichten, Abhaken sowie Kopier- und CSV-Exportfunktionen.
+Der Reiter **Crafting-Planer** integriert die bereitgestellte Datei `Bauplaner (4).html`. Die ursprüngliche Datei liegt unverändert unter `apps/web/resources/planner-original.html`. Ihre Daten umfassen 192 Materialien und Gegenstände, 164 Rezepte und 335 Bauplätze mit Stand 02.11.2026. Der Planer bietet Mengen und Ausbaustufen, aggregierte Rohstofflisten, wählbare Rezeptvarianten, Herstellstationen und Produktionsreihenfolgen, drei Crafting-Baumansichten, Abhaken sowie Kopier- und CSV-Exportfunktionen.
 
 Zeitangaben summieren die hinterlegten Herstellzeiten; Sammeln, Transport, Wartezeiten und parallele Fertigung werden nicht eingerechnet. Diese importierte Datengrundlage ist unabhängig vom Wiki-Startkatalog der Bestellverwaltung. Die Planung wird lokal im jeweiligen Browser gespeichert. DE/EN und die grüne Gestaltung sind integriert. Die eingebettete Planeransicht verwendet keine externen Schrift- oder Netzwerkdienste und erhält ausschließlich ihren eigenen Planungsstand.
 

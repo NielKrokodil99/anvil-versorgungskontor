@@ -6,7 +6,7 @@ Gestaltet für die **Pagans (Heiden)**: nordische Langschiff-Motive, dunkles Hol
 
 Die Website ist bereits unter https://anvil-versorgungskontor.tiledcoast.chatgpt.site veröffentlicht. Besucher können Waren, Rezepte und den Crafting-Planer ohne Anmeldung öffnen. Auftragsbuch, Partnerfreigaben und Bot-Einstellungen sind ausschließlich für die Kontorleitung zugänglich.
 
-Der vollständige Quellcode liegt im Ordner [website](website). Die deutsche Einrichtung steht in [README-KONTOR.md](website/README-KONTOR.md).
+Der Quellcode liegt unter [apps/web](apps/web). Die deutsche Einrichtung steht im [Betriebshandbuch](docs/operations.de.md).
 
 ## Discord testen
 
@@ -25,3 +25,16 @@ Die Website bietet **DE / EN** mit gespeicherter Sprachauswahl. Eigene Namen und
 ## Crafting-Planer
 
 Ein eigener Reiter integriert den bereitgestellten Bauplaner mit Rohstoffbedarf, Herstellschritten, Rezeptvarianten, drei Baumansichten und Zeitabschätzungen. Grundlage: 192 Items, 164 Rezepte und 335 Bauplätze aus der mitgelieferten Datei mit Stand 02.11.2026. Die Planung wird im Browser gespeichert und unterstützt DE/EN.
+
+## Entwicklung und Projektstruktur
+
+Node.js 24 und npm verwenden. Einstieg: `npm run install:ci`, `npm run check`, `npm run build`, `npm run db:migrate:local`, `npm run dev`.
+
+- [Entwicklung und Befehle](docs/development.md)
+- [Architektur](docs/architecture.md) und [Roadmap](docs/roadmap.md)
+- [SemVer und Releases](docs/releases.md) · [Changelog](CHANGELOG.md)
+- [Barrierefreiheit und Browserprüfung](docs/accessibility.md)
+- [Mitwirken](CONTRIBUTING.md) · [Sicherheit](SECURITY.md)
+- [Agent-Kontext](ai/README.md)
+
+SQLite als eigenständiges Backend und Better Auth mit Discord-Rollenfreigaben sind geplante Ausbaustufen. Aktuell nutzt die Anwendung D1 und die Anmeldung des Hostingdienstes.
