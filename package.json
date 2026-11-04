@@ -20,6 +20,15 @@
     "release:prepare": "node scripts/release.mjs",
     "db:migrate:local": "npm --prefix apps/web run db:migrate:local",
     "test:api": "npm --prefix apps/web run test:api",
-    "test:browser": "npm --prefix apps/web run test:browser"
+    "test:browser": "npm --prefix apps/web run test:browser",
+    "start:node": "npm --prefix apps/web run start:node",
+    "build:cloudflare": "npm --prefix apps/web run build:cloudflare",
+    "deploy:cloudflare": "npm --prefix apps/web run deploy:cloudflare",
+    "cloudflare:dry-run": "npm --prefix apps/web run cloudflare:dry-run",
+    "db:migrate:cloudflare": "npm --prefix apps/web run db:migrate:cloudflare",
+    "cloudflare:secret": "npm --prefix apps/web run cloudflare:secret",
+    "dev:test": "npm --prefix apps/web run dev:test",
+    "test:d1": "npm --prefix apps/web run test:d1",
+    "test:docker": "npm --prefix apps/web run test:docker"
   }
 }

@@ -1,0 +1,58 @@
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { resolve, extname, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import markup from '../lib/shell-markup.json' with { type: 'json' };
+
+const publicRoot = fileURLToPath(new URL('../public/', import.meta.url));
+const types = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.html': 'text/html; charset=utf-8' };
+const shell = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pagans · Kontor der Heiden</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="/style.css"></head><body>${markup}<script type="module" src="/app.js"></script></body></html>`;
+
+export function createHttpServer(runtime, env) {
+  return createServer(async (incoming, outgoing) => {
+    try {
+      const url = new URL(incoming.url, env.BETTER_AUTH_URL);
+      let response;
+      if (url.origin !== new URL(env.BETTER_AUTH_URL).origin) response = new Response('Bad request', { status: 400 });
+      else if (url.pathname.startsWith('/api/')) {
+        const chunks = []; let size = 0;
+        for await (const chunk of incoming) {
+          size += chunk.length;
+          if (size > 100_000) { outgoing.writeHead(413).end('Request too large'); return; }
+          chunks.push(chunk);
+        }
+        const headers = new Headers();
+        for (const [key, value] of Object.entries(incoming.headers)) if (value !== undefined) headers.set(key, Array.isArray(value) ? value.join(', ') : value);
+        headers.set('x-kontor-client-ip', incoming.socket.remoteAddress || 'unknown');
+        const request = new Request(url, { method: incoming.method, headers,
+          ...(!['GET', 'HEAD'].includes(incoming.method) ? { body: Buffer.concat(chunks) } : {}),
+        });
+        response = await runtime.handler(request);
+      } else if (!['GET', 'HEAD'].includes(incoming.method)) response = new Response('Method not allowed', { status: 405 });
+      else if (url.pathname === '/healthz') {
+        await runtime.store.read();
+        response = Response.json({ ok: true }, { headers: { 'Cache-Control': 'no-store' } });
+      } else if (url.pathname === '/') response = new Response(shell, { headers: { 'Content-Type': types['.html'], 'Cache-Control': 'no-cache' } });
+      else {
+        const path = decodeURIComponent(url.pathname);
+        const allowed = ['/app.js', '/style.css', '/i18n.js', '/favicon.svg', '/planner/index.html'].includes(path) || /^\/art\/[a-z0-9-]+\.svg$/i.test(path);
+        const filename = resolve(publicRoot, `.${path}`);
+        if (!allowed || !filename.startsWith(publicRoot + (publicRoot.endsWith(sep) ? '' : sep))) response = new Response('Not found', { status: 404 });
+        else {
+          const body = await readFile(filename).catch(() => null);
+          response = body ? new Response(body, { headers: { 'Content-Type': types[extname(filename)], 'Cache-Control': 'no-cache' } }) : new Response('Not found', { status: 404 });
+        }
+      }
+      outgoing.statusCode = response.status;
+      for (const [key, value] of response.headers) if (key !== 'set-cookie') outgoing.setHeader(key, value);
+      const cookies = response.headers.getSetCookie();
+      if (cookies.length) outgoing.setHeader('Set-Cookie', cookies);
+      outgoing.setHeader('X-Content-Type-Options', 'nosniff');
+      outgoing.setHeader('Referrer-Policy', 'same-origin');
+      outgoing.end(incoming.method === 'HEAD' ? undefined : Buffer.from(await response.arrayBuffer()));
+    } catch {
+      if (!outgoing.headersSent) outgoing.writeHead(503, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      outgoing.end(JSON.stringify({ error: 'Dienst vorübergehend nicht verfügbar.' }));
+    }
+  });
+}

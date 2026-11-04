@@ -15,16 +15,22 @@ const { d1, r2 } = hostingConfig;
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
 const managedLinux = readExecutionProfile() === "managed-linux";
+const directCloudflare = process.env.KONTOR_DEPLOY_TARGET === "cloudflare";
 
 const localBindingConfig = {
+  name: "anvil-versorgungskontor",
   main: "./worker/index.ts",
   compatibility_flags: ["nodejs_compat"],
+  ...(directCloudflare ? {
+    account_id: process.env.CLOUDFLARE_ACCOUNT_ID,
+    vars: Object.fromEntries(["BETTER_AUTH_URL", "DISCORD_CLIENT_ID", "DISCORD_GUILD_ID", "DISCORD_ALLOWED_ROLE_IDS"].map(key => [key, process.env[key] || ""])),
+  } : {}),
   d1_databases: d1
     ? [
         {
           binding: d1,
-          database_name: "site-creator-d1",
-          database_id: SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
+          database_name: directCloudflare ? "anvil-kontor" : "site-creator-d1",
+          database_id: directCloudflare ? process.env.CLOUDFLARE_D1_DATABASE_ID! : SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
           migrations_dir: fileURLToPath(new URL("./drizzle", import.meta.url)),
         },
       ]
@@ -56,7 +62,7 @@ export default defineConfig(async ({ command }) => {
     },
     plugins: [
       vinext(),
-      sites({ mockAuth: !managedLinux }),
+      sites({ mockAuth: false }),
       connectorPreview(),
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },

@@ -19,12 +19,24 @@
     "typecheck": "tsc --noEmit",
     "test:api": "node test/visitor-api-check.mjs && node test/local-api-check.mjs",
     "test:browser": "node test/browser-check.mjs",
-    "db:migrate:local": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 migrations apply DB --local --config dist/server/wrangler.json --persist-to .wrangler/state"
+    "db:migrate:local": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 migrations apply DB --local --config dist/server/wrangler.json --persist-to .wrangler/state",
+    "start:node": "node server/index.mjs",
+    "build:cloudflare": "node scripts/cloudflare.mjs build",
+    "deploy:cloudflare": "node scripts/cloudflare.mjs deploy",
+    "cloudflare:dry-run": "node scripts/cloudflare.mjs dry-run",
+    "db:migrate:cloudflare": "node scripts/cloudflare.mjs migrate",
+    "cloudflare:secret": "node scripts/cloudflare.mjs secret",
+    "dev:test": "node test/start-server.mjs",
+    "test:d1": "node test/d1-integration.mjs",
+    "test:docker": "node test/docker-check.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
+    "@better-auth/drizzle-adapter": "1.7.16",
     "@hookform/resolvers": "^5.7.1",
     "@shadcn/react": "^0.3.0",
+    "better-auth": "1.7.16",
+    "better-sqlite3": "13.0.3",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "cmdk": "^1.1.1",
@@ -35,6 +47,7 @@
     "lucide-react": "^1.31.0",
     "next": "16.3.4",
     "next-themes": "^0.4.6",
+    "pg": "8.23.1",
     "radix-ui": "^1.6.7",
     "react": "19.2.6",
     "react-day-picker": "^10.0.1",
@@ -45,7 +58,7 @@
     "sonner": "^2.0.8",
     "tailwind-merge": "3.6.0",
     "vaul": "^1.1.2",
-    "zod": "^3.25.76"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.37.1",

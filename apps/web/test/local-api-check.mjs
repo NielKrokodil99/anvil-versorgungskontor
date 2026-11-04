@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const base='http://127.0.0.1:5173';
-const signin=await fetch(base+'/signin-with-chatgpt?return_to=%2F',{redirect:'manual'});const cookie=signin.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');assert.ok(cookie,'Lokale Anmeldung gibt ein Cookie zurück');
+const { cookie }=JSON.parse(readFileSync(new URL('../test-output/session.json',import.meta.url),'utf8'));
 const call=(path,method='GET',data,headers={})=>fetch(base+'/api'+path,{method,headers:{Cookie:cookie,'Content-Type':'application/json',...headers},body:data?JSON.stringify(data):undefined,redirect:'manual'});
 assert.equal((await fetch(base+'/api/state',{redirect:'manual'})).status,401);
 assert.equal((await call('/bridge','POST',{operation:'orders'})).status,403);

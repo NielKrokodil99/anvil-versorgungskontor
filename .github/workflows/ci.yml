@@ -19,6 +19,18 @@ jobs:
     timeout-minutes: 20
     env:
       CHROME_BIN: /usr/bin/google-chrome
+      TEST_POSTGRES_URL: postgres://kontor:test-only-password@127.0.0.1:5432/kontor
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_USER: kontor
+          POSTGRES_PASSWORD: test-only-password
+          POSTGRES_DB: kontor
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U kontor -d kontor"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,12 +46,12 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: node scripts/release.mjs --check "$RELEASE_TAG"
       - run: npm run build
-      - run: npm run db:migrate:local
+      - run: npm run test:d1
       - name: API and headless Chrome checks
         shell: bash
         run: |
           mkdir -p apps/web/test-output
-          npm run dev > apps/web/test-output/devserver.log 2>&1 &
+          npm run dev:test > apps/web/test-output/devserver.log 2>&1 &
           preview_pid=$!
           trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
           for attempt in {1..60}; do
@@ -54,6 +66,11 @@ jobs:
         if: always()
         with:
           name: browser-verification
-          path: apps/web/test-output/
+          path: |
+            apps/web/test-output/*.png
+            apps/web/test-output/browser-report.json
+            apps/web/test-output/devserver.log
           if-no-files-found: ignore
           retention-days: 14
+      - name: Docker build, SQLite startup, and Compose PostgreSQL configuration
+        run: npm run test:docker

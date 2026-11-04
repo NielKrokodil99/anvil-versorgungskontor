@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { chromium } from 'playwright-core';
 
@@ -82,7 +82,8 @@ try {
     const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
     const page = await context.newPage();
     page.on('pageerror', error => report.errors.push(error.message));
-    await context.request.get(`${base}/signin-with-chatgpt?return_to=%2F`);
+    const fixture = JSON.parse(readFileSync(new URL('session.json', out), 'utf8'));
+    await context.addCookies([{ name: fixture.name, value: fixture.value, url: base, httpOnly: true, sameSite: 'Lax' }]);
     assert.equal((await context.request.get(`${base}/api/state`)).status(), 200, 'Local operator can initialize state');
     const seeded = await context.request.post(`${base}/api/orders`, { data: {
       clan_id: 1, buyer_name: 'Browser-Test', lines: [{ item: 'Barrel', quantity: 2 }], mode: 'pickup', market: 'Browser-Test',
