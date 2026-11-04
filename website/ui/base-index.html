@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#131714"><title>Anvil · Versorgungskontor</title>
+ <link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css">
+ <script type="module" src="/app.js"></script>
+</head>
+<body>
+ <section id="login" class="login hidden">
+  <div class="login-brand"><span class="brand-icon">A</span><span>ANVIL <small>VERSORGUNGSKONTOR</small></span></div>
+  <form id="login-form" class="login-card"><div class="eyebrow">GEMEINSAM. GUT VERSORGT.</div><h1>Willkommen<br>im Kontor.</h1><p>Aufträge, Handwerk und Handelsrouten.<br>Ein Ort für euren Clan und eure Verbündeten.</p><label>Kontor-Passwort<input id="login-password" type="password" autocomplete="current-password" required placeholder="Passwort aus dem Startfenster"></label><p id="login-error" class="error" role="alert"></p><button class="primary" type="submit">Kontor öffnen <span>→</span></button><small>Beim ersten Start erscheint dein Passwort im Startfenster.</small></form>
+  <div class="login-footer">Ein unabhängiges Community-Werkzeug für Anvil Empires.</div>
+ </section>
+ <div id="shell" class="shell hidden">
+  <aside class="sidebar">
+   <a href="#orders" class="brand"><span class="brand-icon">A</span><span>ANVIL<small>VERSORGUNGSKONTOR</small></span></a>
+   <div class="side-label">EUER HANDELSNETZWERK</div>
+   <nav aria-label="Hauptnavigation">
+    <button class="nav-item active" data-page="orders"><span class="nav-symbol">▦</span>Auftragsbuch<span id="nav-count" class="nav-count">0</span></button>
+    <button class="nav-item" data-page="catalog"><span class="nav-symbol">◇</span>Waren & Rezepte</button>
+    <button class="nav-item" data-page="clans"><span class="nav-symbol">⚑</span>Partnerclans</button>
+    <button class="nav-item" data-page="settings"><span class="nav-symbol">⚙</span>Discord & Einrichtung</button>
+   </nav>
+   <div class="side-bottom"><div class="network"><span id="side-dot" class="dot"></span><div id="side-status">Discord einrichten</div><button data-page="settings" aria-label="Discord-Einrichtung öffnen">↗</button></div><div class="local-label">Lokales Kontor · Daten auf deinem Rechner</div><button class="profile" data-action="logout"><span class="avatar">K</span><span>Kontorleitung<small>Verwaltung · Abmelden ↗</small></span></button></div>
+  </aside>
+  <div class="workspace"><header class="topbar"><div><span class="muted">Versorgungskontor</span><span class="slash">/</span><span id="breadcrumb">Auftragsbuch</span></div><div class="top-right"><span class="access-label"><span class="dot green"></span>Nur freigegebene Clans</span><span id="today"></span></div></header><main id="main"></main><footer class="app-footer"><span>Für die nächste gemeinsame Unternehmung.</span><a href="https://anvilempires.wiki.gg/" target="_blank" rel="noreferrer">Offizielles Anvil-Empires-Wiki ↗</a></footer></div>
+ </div>
+ <dialog id="modal"><div id="modal-content"></div></dialog>
+ <div id="toast" role="status" class="toast hidden"></div>
+</body></html>

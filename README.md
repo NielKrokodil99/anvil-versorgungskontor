@@ -1,0 +1,17 @@
+# Anvil Versorgungskontor
+
+Private Website und Discord-Auftragsbot für Anvil Empires.
+
+Die Website ist bereits unter https://anvil-versorgungskontor.tiledcoast.chatgpt.site veröffentlicht und zunächst nur für die Kontorleitung freigegeben.
+
+Der vollständige Quellcode liegt im Ordner [website](website). Die deutsche Einrichtung steht in [README-KONTOR.md](website/README-KONTOR.md).
+
+## Discord testen
+
+1. Auf der privaten Website **Discord & Einrichtung** öffnen.
+2. Bot-Token direkt dort eingeben, prüfen und den erzeugten Einladungslink öffnen.
+3. Server-ID und einen separaten Testkanal wie **#kontor-test** speichern.
+4. Persönliches Bot-Paket herunterladen, entpacken und **Start-Bot.cmd** starten. Voraussetzung: Node.js 24 oder neuer.
+5. Im Discord-Testkanal **/testauftrag** verwenden.
+
+Die Website und der Bot teilen sich das Online-Auftragsbuch. Der Bot muss für Discord laufen. Bot-Token, persönliche Bot-Pakete und Auftragsdaten gehören nicht in dieses Repository.

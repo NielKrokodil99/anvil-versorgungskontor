@@ -1,0 +1,36 @@
+# Privates Anvil-Versorgungskontor
+
+Die Website ist zunächst nur für die Kontorleitung freigegeben. Der Zugang erfolgt über die Anmeldung des Hostingdienstes mit dem eigenen ChatGPT-Konto. Aufträge, Partnerclans und Einstellungen werden gemeinsam in der Online-Datenbank gespeichert, nicht im Browser.
+
+## Den Discord-Bot im eigenen Kanal testen
+
+1. Auf der Website **Discord & Einrichtung** öffnen.
+2. Im [Discord Developer Portal](https://discord.com/developers/applications) eine Anwendung erstellen und unter **Bot** den Token kopieren. **Interactions Endpoint URL** leer lassen; keine privilegierten Intents aktivieren.
+3. Den Token direkt auf der privaten Website eingeben und **Bot prüfen & Einladung erstellen** klicken. Der Token wird vor dem Speichern verschlüsselt.
+4. Den erzeugten Einladungslink öffnen und den Bot auf den eigenen Server einladen.
+5. Einen normalen Textkanal wie **#kontor-test** erstellen. Für den Bot Kanal ansehen, Nachrichten senden, Links einbetten und Nachrichtenverlauf anzeigen erlauben.
+6. In Discord den Entwicklermodus aktivieren. Server-ID und Kanal-ID per Rechtsklick kopieren, auf der Website eintragen und speichern. Als Discord-Administrator sind keine zusätzlichen Mitarbeiterrollen für den eigenen Test nötig.
+7. Das persönliche **Discord-Bot-Paket** herunterladen, entpacken und **Start-Bot.cmd** öffnen. Voraussetzung: Node.js 24 oder neuer. Zusätzliche Pakete müssen nicht installiert werden.
+8. Im Discord-Testkanal **/testauftrag** verwenden. Der markierte Testauftrag braucht keine echte Ware. Annehmen, Bearbeitung starten, Bereit melden und Abschließen testen. Alternativ erzeugt die Website bei verbundenem Bot einen Testauftrag per Knopfdruck.
+9. Partnerclans auf der Website mit ihrer Discord-Rollen-ID freigeben. Diese Mitglieder können **/bestellen** verwenden. Das Auftragsbuch auf der Website und die Discord-Aufträge sind miteinander verbunden.
+
+Das persönliche Bot-Paket enthält seine Zugangsdaten in `bot.env`. Es gehört ausschließlich der Kontorleitung, nicht in ein öffentliches Repository. Das Bot-Fenster muss für den Discord-Betrieb offen bleiben. Die Website bleibt unabhängig davon online. Für 24/7-Betrieb kann derselbe Bot später auf einem laufenden Server betrieben werden.
+
+Nach Änderungen an Server, Kanal oder Token den Bot beenden, ein neues Paket herunterladen und erneut starten. Serverbefehle werden beim Botstart eingerichtet. Webseitenänderungen erscheinen spätestens mit der nächsten Bot-Abfrage im Discord-Kanal.
+
+## Daten und Rechte
+
+Die Datenbank verwendet eine Versionsprüfung beim Speichern. Gleichzeitige Annahmen können dadurch nicht unbemerkt denselben offenen Auftrag überschreiben. Besteller dürfen nur eigene offene Aufträge stornieren; zuständige Mitarbeiter und Administratoren führen die Bearbeitung fort.
+
+Der JSON-Export enthält Aufträge, Verlauf, Clans und öffentliche Einstellungen. Er enthält weder den verschlüsselten Bot-Token noch den geschützten Website-Zugang des Bots. Der Startkatalog enthält 125 Artikel und 60 Rezeptvarianten mit Wiki-Quellen. Unbekannte Rezepte bleiben Beschaffungsbedarf.
+
+Die erste Version begrenzt das Auftragsbuch auf 1.500 Aufträge bzw. die zulässige Datensatzgröße; bei Erreichen ist eine Archivierung erforderlich. Der Katalog wird nicht automatisch vom Wiki aktualisiert.
+
+## Entwicklung
+
+- `node prepare-source.mjs`: Oberfläche und Bot-Quelldaten aus den enthaltenen Vorlagen vorbereiten. Keine Zugangsdaten einbetten.
+- `node --test test/domain.test.mjs`: Regeln des Online-Auftragsbuchs prüfen.
+- `node node_modules/typescript/bin/tsc --noEmit`: Typprüfung.
+- Die Hostingabläufe, lokale Datenbankmigrationen und die Vinext-Befehle sind im mitgelieferten Starter-README beschrieben.
+
+Benötigte geheime Hostingwerte werden über die Hostingverwaltung gesetzt: `TOKEN_ENCRYPTION_KEY`, `BRIDGE_KEY`, `SITES_SERVICE_TOKEN`, `SITE_ORIGIN`. Sie gehören nicht in den Quellcode. Datenbankschema und Migrationen liegen unter `db/` und `drizzle/`.

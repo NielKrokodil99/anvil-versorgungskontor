@@ -1,0 +1,11 @@
+
+# Private Zugangsdaten und Laufzeitdaten
+**/bot.env
+**/.env*
+**/.dev.vars*
+**/node_modules/
+**/.sites-runtime/
+**/.wrangler/
+**/data/
+**/outputs/
+**/test-output/

@@ -1,0 +1,23 @@
+ANVIL DISCORD-TESTBOT
+
+1. Dieses ZIP in einen eigenen Ordner entpacken.
+2. Node.js 24 oder neuer installieren: https://nodejs.org/
+3. Start-Bot.cmd doppelt anklicken.
+4. Im eingerichteten Discord-Testkanal /testauftrag verwenden.
+5. Auftrag annehmen, bearbeiten, bereit melden und abschliessen.
+
+Der Discord-Bot und die private Website verwenden dasselbe Auftragsbuch.
+Partner koennen /bestellen nur mit einer freigeschalteten Clanrolle verwenden.
+Als Discord-Administrator kannst du /testauftrag selbst testen.
+Der Bot braucht die Rechte: Kanal ansehen, Nachrichten senden, Links einbetten,
+Nachrichtenverlauf anzeigen. Keine Administratorrechte fuer den Bot vergeben.
+Das Feld Interactions Endpoint URL im Developer Portal leer lassen.
+
+Dieses Paket enthaelt deine persoenlichen Zugangsdaten in bot.env.
+Nicht weitergeben und nicht auf GitHub hochladen.
+Das Fenster muss fuer den Discord-Betrieb offen bleiben; die Website selbst
+bleibt auch ohne dieses Fenster erreichbar. Fuer 24/7-Botbetrieb kann derselbe
+Bot spaeter auf einem laufenden Server gestartet werden.
+
+Aenderungen an Server oder Auftragskanal: Bot beenden, Einrichtung auf der
+Website aktualisieren, neues Bot-Paket herunterladen und neu starten.
