@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Anvil · Versorgungskontor",
-  description: "Dein privates Auftragsbuch und Discord-Testbot für Anvil Empires.",
+  title: "Pagans · Kontor der Heiden",
+  description: "Das private Versorgungskontor der Pagans: Aufträge, Handwerk und Discord-Logistik für euren Clan und eure Verbündeten in Anvil Empires.",
   icons: {
     icon: "/favicon.svg",
     shortcut: "/favicon.svg",

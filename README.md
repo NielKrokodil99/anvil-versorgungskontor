@@ -1,6 +1,8 @@
-# Anvil Versorgungskontor
+# Pagans · Kontor der Heiden
 
 Private Website und Discord-Auftragsbot für Anvil Empires.
+
+Gestaltet für die **Pagans (Heiden)**: nordische Langschiff-Motive, dunkles Holz und Eisen sowie warme Messing- und Goldakzente.
 
 Die Website ist bereits unter https://anvil-versorgungskontor.tiledcoast.chatgpt.site veröffentlicht und zunächst nur für die Kontorleitung freigegeben.
 
