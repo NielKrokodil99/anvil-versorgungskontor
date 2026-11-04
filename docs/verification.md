@@ -1,5 +1,14 @@
 # Verification record
 
+## Review fixes for the 0.5.0 release PR (2026-11-04)
+
+Review of PR #12 found three viewer issues the suite missed: the waiting Image/3D tab bar was visible without models (`.tabs{display:flex}` overrode `hidden`), a slower older tier download could replace a newer selection, and the focusable canvas had no keyboard controls. All three are fixed.
+
+- New `test/model-viewer-browser.mjs` (part of `npm run test:browser`) serves generated fixture models through request interception and checks the goods dialog (DE/EN) and the sandboxed planner. Reverting each fix individually made its assertion fail ("tab bar stays hidden without models", "a slower, older tier download must not replace the selected tier", "ArrowLeft ArrowLeft changes the view"). In the planner the test pins and switches tabs by keyboard, because pointer clicks after scrolling the tall iframe intermittently missed.
+- Full browser suite against a disposable QA server (Edge headless, software WebGL as now configured for CI, Windows screenshot-path copy as before): **141 audits**, zero axe violations, overflow failures or runtime errors; exit 0. The standalone viewer check passed three consecutive runs.
+- `generated:check`, web unit tests (32 passed, PostgreSQL skipped), root release tests, `typecheck`, `version:check` (0.5.0) and `test/visitor-api-check.mjs` passed.
+- Not rerun locally after these fixes: production build, `test:worker`, D1, Docker (no server or build changes); CI covers them.
+
 ## Goods images and 3D models in orders and the catalog (2026-11-04, unreleased)
 
 Checked on Windows 11 with Node 24.17.0 (Visual Studio bundle) and Microsoft Edge headless via the project's Playwright driver.

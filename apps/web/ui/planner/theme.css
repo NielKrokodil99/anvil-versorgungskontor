@@ -39,4 +39,5 @@ button,[role=tab],select{min-height:24px;min-width:24px}
 .smodel-view{position:relative;width:100%;height:clamp(240px,42vh,380px);border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#17271e;touch-action:none}
 .smodel-view canvas{display:block;width:100%;height:100%;cursor:grab}
 .smodel-view canvas:active{cursor:grabbing}
+.smodel-view canvas:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 .smodel-help{margin:0}

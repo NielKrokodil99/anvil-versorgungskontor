@@ -2,6 +2,8 @@
 
 When a structure is pinned in the planner's plan graph or full graph, its detail panel shows two tabs: **Image** (the wiki icon) and **3D model**. The 3D tab renders the structure with three.js; tier buttons switch between upgrade tiers, and in the plan graph the tier selected in the build list is preselected.
 
+Controls: drag rotates, the mouse wheel or two fingers zoom, right-drag pans. On the focused view, arrow keys rotate, Shift + arrow keys pan, `+`/`-` (or Page Up/Down) zoom and Home resets the view; the visible instructions are linked to the canvas with `aria-describedby`. When a tier is switched while another is still downloading, only the most recent request may replace the model.
+
 Vehicles and siege engines in the goods catalog reuse these models in their item dialog; see [Goods images and 3D models](item-images.md).
 
 ## Runtime pieces

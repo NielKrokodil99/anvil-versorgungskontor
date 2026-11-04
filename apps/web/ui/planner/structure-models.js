@@ -2,7 +2,7 @@
 // Models are optional local assets in /models/structures/ (see docs/structure-models.md); the shared
 // viewer (/model-viewer.js, three.js from /vendor/three/) is loaded only when the 3D tab is first opened.
 const MEDIA={tab:'img',tier:{}};
-let modelIndexRequest=null,viewer=null,viewerRequest=null;
+let modelIndexRequest=null,viewer=null,viewerRequest=null,modelHelpId=0;
 const mediaEscape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 function structMedia(structure,tier){
  if(!structure)return '';
@@ -22,15 +22,15 @@ async function mountModel(box){
  if(!tiers){box.innerHTML=`<p class="hint">${t(Object.keys(index.models||{}).length?'Für diese Struktur gibt es kein 3D-Modell.':'Keine 3D-Modelle installiert.')}</p>`;return;}
  const keys=Object.keys(tiers),wanted=media.dataset.tier?'t'+media.dataset.tier:null;
  const key=keys.includes(MEDIA.tier[code])?MEDIA.tier[code]:keys.includes(wanted)?wanted:keys[0];
- box.innerHTML=`<div class="smodel-bar">${keys.length>1?keys.map(k=>`<button type="button" class="btn sm${k===key?' primary':''}" data-model-tier="${mediaEscape(k)}" aria-pressed="${k===key}">${k==='base'?t('Grundbau'):k.toUpperCase()}</button>`).join(''):''}<button type="button" class="btn sm ghost" data-model-reset>${t('Ansicht zurücksetzen')}</button><span class="hint smodel-status" role="status"></span></div><div class="smodel-view"></div><p class="hint smodel-help">${t('Ziehen dreht, Mausrad oder zwei Finger zoomen, Rechtsklick verschiebt.')}</p>`;
- const status=box.querySelector('.smodel-status'),view=box.querySelector('.smodel-view');
+ box.innerHTML=`<div class="smodel-bar">${keys.length>1?keys.map(k=>`<button type="button" class="btn sm${k===key?' primary':''}" data-model-tier="${mediaEscape(k)}" aria-pressed="${k===key}">${k==='base'?t('Grundbau'):k.toUpperCase()}</button>`).join(''):''}<button type="button" class="btn sm ghost" data-model-reset>${t('Ansicht zurücksetzen')}</button><span class="hint smodel-status" role="status"></span></div><div class="smodel-view"></div><p class="hint smodel-help" id="model-help-${++modelHelpId}">${t('Ziehen dreht, Mausrad oder zwei Finger zoomen, Rechtsklick verschiebt. Tastatur: Pfeiltasten drehen, Umschalt + Pfeiltasten verschieben, + und − zoomen, Pos1 setzt die Ansicht zurück.')}</p>`;
+ const status=box.querySelector('.smodel-status'),view=box.querySelector('.smodel-view'),help=box.querySelector('.smodel-help').id;
  try{
   status.textContent=t('3D-Modell wird geladen …');
   const v=await loadViewer();
   if(!view.isConnected)return;
-  v.attach(view,t('3D-Modell')+': '+t(media.closest('.inspect')?.querySelector('.ttl')?.textContent||code));
-  await v.show('/models/structures/'+tiers[key]);
-  if(status.isConnected)status.textContent='';
+  v.attach(view,t('3D-Modell')+': '+t(media.closest('.inspect')?.querySelector('.ttl')?.textContent||code),help);
+  // A newer tier selection supersedes this load and updates its own status line.
+  if(await v.show('/models/structures/'+tiers[key])&&status.isConnected)status.textContent='';
  }catch{
   if(status.isConnected)status.textContent=t('3D-Modell konnte nicht geladen werden.');
  }

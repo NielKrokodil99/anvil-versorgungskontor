@@ -1,6 +1,6 @@
-import {installUpdateNotice} from '/update-notice.js?v=3ade7315e2d1ae50d9d5';
-const APP_RELEASE={"version":"0.5.0","buildId":"3ade7315e2d1ae50d9d5"};
-import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=3ade7315e2d1ae50d9d5';
+import {installUpdateNotice} from '/update-notice.js?v=81995f06bd62fea3b662';
+const APP_RELEASE={"version":"0.5.0","buildId":"81995f06bd62fea3b662"};
+import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=81995f06bd62fea3b662';
 // itemThumb, itemSymbol, itemMedia and hydrateItemMedia come from ui/item-media.js (inserted by prepare-source.mjs).
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -179,7 +179,7 @@ const ITEM_MEDIA = { "images": { "Animal Bones": "IconAnimalBoneSmall.png", "Ani
 // Goods media in orders and the catalog: every catalog good shows its wiki icon; vehicles and siege engines
 // that are planner building sites also get the optional 3D model (docs/item-images.md, docs/structure-models.md).
 // ITEM_MEDIA ({images,models}) is generated from ui/item-media.json by prepare-source.mjs.
-let itemModelIndex = null, itemViewer = null;
+let itemModelIndex = null, itemViewer = null, itemHelpId = 0;
 const itemImage = id => Object.hasOwn(ITEM_MEDIA.images, id) ? ITEM_MEDIA.images[id] : null;
 const itemModelCode = id => Object.hasOwn(ITEM_MEDIA.models, id) ? ITEM_MEDIA.models[id] : null;
 // Thumbnails are decorative: the good's name always stands next to them.
@@ -238,8 +238,8 @@ async function mountItemModel(media, wanted) {
         return;
     }
     const keys = Object.keys(tiers), key = keys.includes(wanted) ? wanted : keys[0];
-    box.innerHTML = ui `<div class="imodel-bar">${keys.length > 1 ? keys.map(k => ui `<button type="button" class="tab${k === key ? ' active' : ''}" data-imodel-tier="${esc(k)}" aria-pressed="${k === key}">${k === 'base' ? t('Grundbau') : esc(k.toUpperCase())}</button>`).join('') : ''}<button type="button" class="link-button" data-imodel-reset>${t('Ansicht zurücksetzen')}</button><small class="imodel-status" role="status"></small></div><div class="imodel-view"></div><small>${t('Ziehen dreht, Mausrad oder zwei Finger zoomen, Rechtsklick verschiebt.')}</small>`;
-    const status = box.querySelector('.imodel-status'), view = box.querySelector('.imodel-view');
+    box.innerHTML = ui `<div class="imodel-bar">${keys.length > 1 ? keys.map(k => ui `<button type="button" class="tab${k === key ? ' active' : ''}" data-imodel-tier="${esc(k)}" aria-pressed="${k === key}">${k === 'base' ? t('Grundbau') : esc(k.toUpperCase())}</button>`).join('') : ''}<button type="button" class="link-button" data-imodel-reset>${t('Ansicht zurücksetzen')}</button><small class="imodel-status" role="status"></small></div><div class="imodel-view"></div><small id="item-model-help-${++itemHelpId}">${t('Ziehen dreht, Mausrad oder zwei Finger zoomen, Rechtsklick verschiebt. Tastatur: Pfeiltasten drehen, Umschalt + Pfeiltasten verschieben, + und − zoomen, Pos1 setzt die Ansicht zurück.')}</small>`;
+    const status = box.querySelector('.imodel-status'), view = box.querySelector('.imodel-view'), help = view.nextElementSibling.id;
     try {
         status.textContent = t('3D-Modell wird geladen …');
         itemViewer ??= import('/model-viewer.js').then(module => module.createViewer());
@@ -247,9 +247,9 @@ async function mountItemModel(media, wanted) {
         const viewer = await itemViewer;
         if (!view.isConnected)
             return;
-        viewer.attach(view, t('3D-Modell') + ': ' + (item(id)?.name || id));
-        await viewer.show('/models/structures/' + tiers[key]);
-        if (status.isConnected)
+        viewer.attach(view, t('3D-Modell') + ': ' + (item(id)?.name || id), help);
+        // A newer tier selection supersedes this load and updates its own status line.
+        if (await viewer.show('/models/structures/' + tiers[key]) && status.isConnected)
             status.textContent = '';
     }
     catch {

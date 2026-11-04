@@ -6,6 +6,7 @@ import {OrbitControls} from '/vendor/three/examples/jsm/controls/OrbitControls.j
 import {MeshoptDecoder} from '/vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
 
 // One renderer per page: panels are re-rendered often, so callers move its canvas into the newest panel.
+// show() resolves true when its model is displayed and false when a newer show() superseded it.
 export function createViewer(){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const renderer=new THREE.WebGLRenderer({antialias:true});
@@ -34,14 +35,36 @@ export function createViewer(){
   camera.near=radius/200;camera.far=radius*60;camera.position.set(side.x*radius,radius*0.9+size.y*0.35,side.z*radius);
   controls.target.set(0,size.y*0.4,0);controls.update();home={position:camera.position.clone(),target:controls.target.clone()};camera.updateProjectionMatrix();
  };
+ const reset=()=>{if(!home)return;camera.position.copy(home.position);controls.target.copy(home.target);controls.update();render();};
+ // Keyboard equivalents of drag, wheel and right-drag on the focused canvas (instructions are shown by the callers).
+ const moveCamera=offset=>{camera.position.copy(controls.target).add(offset);camera.lookAt(controls.target);controls.update();render();};
+ const orbit=(dTheta,dPhi)=>{const offset=camera.position.clone().sub(controls.target),spherical=new THREE.Spherical().setFromVector3(offset);spherical.theta+=dTheta;spherical.phi=THREE.MathUtils.clamp(spherical.phi+dPhi,0.05,Math.PI-0.05);moveCamera(offset.setFromSpherical(spherical));};
+ const zoom=factor=>{const offset=camera.position.clone().sub(controls.target),length=THREE.MathUtils.clamp(offset.length()*factor,camera.near*4,camera.far/4);moveCamera(offset.setLength(length));};
+ const pan=(dx,dy)=>{camera.updateMatrixWorld();const distance=camera.position.distanceTo(controls.target),move=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0).multiplyScalar(dx*distance).add(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1).multiplyScalar(dy*distance));camera.position.add(move);controls.target.add(move);controls.update();render();};
+ canvas.addEventListener('keydown',event=>{
+  if(event.altKey||event.ctrlKey||event.metaKey)return;
+  const step=Math.PI/24,key=event.key,arrow={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[key];
+  if(arrow&&event.shiftKey)pan(arrow[0]*0.06,arrow[1]*0.06);
+  else if(arrow)orbit(-arrow[0]*step,-arrow[1]*step);
+  else if(['+','=','PageUp'].includes(key))zoom(0.85);
+  else if(['-','_','PageDown'].includes(key))zoom(1/0.85);
+  else if(key==='Home')reset();
+  else return;
+  event.preventDefault();
+ });
+ // Only the most recent show() may replace the model; a slower, older download is discarded.
+ let latest=0;
  return {
-  attach(element,label){host=element;element.appendChild(canvas);canvas.setAttribute('aria-label',label);observer.disconnect();observer.observe(element);resize();},
+  attach(element,label,description){host=element;element.appendChild(canvas);canvas.setAttribute('aria-label',label);if(description)canvas.setAttribute('aria-describedby',description);else canvas.removeAttribute('aria-describedby');observer.disconnect();observer.observe(element);resize();},
   async show(next){
-   if(next===url&&model){render();return;}
+   const request=++latest;
+   if(next===url&&model){render();return true;}
    const gltf=await loader.loadAsync(next);
+   if(request!==latest){dispose(gltf.scene);return false;}
    if(model){scene.remove(model);dispose(model);}
-   model=gltf.scene;url=next;scene.add(model);frameModel();resize();
+   model=gltf.scene;url=next;canvas.dataset.model=next;scene.add(model);frameModel();resize();
+   return true;
   },
-  reset(){if(!home)return;camera.position.copy(home.position);controls.target.copy(home.target);controls.update();render();},
+  reset,
  };
 }
