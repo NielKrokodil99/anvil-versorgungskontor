@@ -11,8 +11,9 @@ const code=o=>`AE-${String(o.id).padStart(4,'0')}`;
 const badge=o=>`<span class="status ${esc(o.status)}"><span class="dot"></span>${esc(state.statuses[o.status])}</span>${o.support?.active?'<span class="status">⚠ Hilfe angefordert</span>':''}`;
 function toast(message,error=false){clearTimeout(toastTimer);$('#toast').textContent=message;$('#toast').className=`toast${error?' error-toast':''}`;toastTimer=setTimeout(()=>$('#toast').classList.add('hidden'),6000);}
 let bootstrapRetryAt=0,bootstrapRetryError,pollNextAt=0;
+function requestError(error,method){return method!=='GET'&&error.code==='DISCORD_RATE_LIMITED'?Object.assign(Error('Discord begrenzt gerade die Berechtigungsprüfungen. Die Aktion wurde nicht ausgeführt. Bitte nach der Wartezeit erneut versuchen.'),{status:error.status,code:error.code,retryAfter:error.retryAfter}):error;}
 async function api(path,method='GET',data,options={}){
- if(!path.startsWith('/auth/')&&Date.now()<bootstrapRetryAt)throw Object.assign(Error(bootstrapRetryError.message),{status:bootstrapRetryError.status,code:bootstrapRetryError.code,retryAfter:bootstrapRetryAt-Date.now()});
+ if(!path.startsWith('/auth/')&&Date.now()<bootstrapRetryAt)throw requestError(Object.assign(Error(bootstrapRetryError.message),{status:bootstrapRetryError.status,code:bootstrapRetryError.code,retryAfter:bootstrapRetryAt-Date.now()}),method);
  const r=await fetch(`/api${path}`,{method,headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined,...options});
  const pollDelay=Number(r.headers.get('X-Kontor-Poll-After'));
  if(Number.isFinite(pollDelay)&&pollDelay>0)pollNextAt=Date.now()+pollDelay*1000;
@@ -21,7 +22,7 @@ async function api(path,method='GET',data,options={}){
  if(r.ok&&Number.isFinite(checkDelay)&&checkDelay>0){bootstrapRetryAt=Date.now()+checkDelay*1000;bootstrapRetryError={message:'Discord begrenzt gerade die Berechtigungsprüfungen. Wir versuchen es nach der Wartezeit erneut.',status:503,code:'DISCORD_RATE_LIMITED'};}
  if(r.status===204&&options.headers?.['X-Kontor-Background']==='1')return null;
  const result=await r.json().catch(()=>null);
- if(!r.ok||!result){const error=Error(result?.error||'Die Verbindung zum Kontor ist gerade nicht verfügbar.');error.status=r.ok?502:r.status;error.code=result?.code;const retry=r.headers.get('retry-after');error.retryAfter=retry?(Number.isFinite(Number(retry))?Number(retry)*1000:Date.parse(retry)-Date.now()):0;if([429,503].includes(error.status)&&Number.isFinite(error.retryAfter)&&error.retryAfter>0&&Date.now()+error.retryAfter>bootstrapRetryAt){bootstrapRetryAt=Date.now()+error.retryAfter;bootstrapRetryError=error;}throw error;}
+ if(!r.ok||!result){const error=Error(result?.error||'Die Verbindung zum Kontor ist gerade nicht verfügbar.');error.status=r.ok?502:r.status;error.code=result?.code;const retry=r.headers.get('retry-after');error.retryAfter=retry?(Number.isFinite(Number(retry))?Number(retry)*1000:Date.parse(retry)-Date.now()):0;if([429,503].includes(error.status)&&Number.isFinite(error.retryAfter)&&error.retryAfter>0&&Date.now()+error.retryAfter>bootstrapRetryAt){bootstrapRetryAt=Date.now()+error.retryAfter;bootstrapRetryError=error;}throw requestError(error,method);}
  return result;
 }
 function showLogin(){$('#shell').classList.add('hidden');$('#login').classList.remove('hidden');state=null;$('#modal').close();$('#login-password').focus();}

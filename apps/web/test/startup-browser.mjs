@@ -131,10 +131,12 @@ export async function checkStartup(browser,base,audit){
    await page.locator('#bot-prepare-form input[name="token"]').fill('fixture-token-not-a-real-secret');
    await page.locator('#bot-prepare-form button').click();
    await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('rate-limiting'));
+   assert.match(await page.locator('#toast').textContent(),/action was not performed/);
    await page.clock.runFor(16000);
    assert.equal(bootstrapCalls,1);assert.equal(setupCalls,1);assert.deepEqual(errors,[]);
    assert.equal(await page.locator('#bot-prepare-form button').isEnabled(),true);
    await page.locator('#bot-prepare-form button').click();assert.equal(setupCalls,1,'Known cooldown must also block manual requests');
+   assert.match(await page.locator('#toast').textContent(),/action was not performed/);
    await page.clock.runFor(5000);
    await page.locator('#bot-prepare-form button').click();await page.waitForSelector('#package-bot-invite:not(.hidden)');
    assert.equal(await page.locator('#package-bot-invite').getAttribute('href'),packageInvite);assert.equal(bootstrapCalls,1);assert.equal(setupCalls,2);assert.deepEqual(errors,[]);

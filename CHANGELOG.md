@@ -4,6 +4,14 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-11-04
+
+### Fixed
+
+- Preserve forum creation errors and exponential retry delays after a definite Discord rejection. Releasing a failed creation reservation no longer increments the order version and discards the error.
+- Log failed order synchronization with the order number, HTTP/API code and a redacted operation, without tokens or order contents.
+- Clarify that a rate-limited submission was not performed and needs an explicit retry; background refreshes still resume automatically.
+
 ## [0.7.2] - 2026-11-04
 
 ### Fixed

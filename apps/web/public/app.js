@@ -1,6 +1,6 @@
-import {installUpdateNotice} from '/update-notice.js?v=a55e932996113af18940';
-const APP_RELEASE={"version":"0.7.2","buildId":"a55e932996113af18940"};
-import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=a55e932996113af18940';
+import {installUpdateNotice} from '/update-notice.js?v=306473360cbc4d1ed286';
+const APP_RELEASE={"version":"0.7.3","buildId":"306473360cbc4d1ed286"};
+import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=306473360cbc4d1ed286';
 // itemThumb, itemSymbol, itemMedia and hydrateItemMedia come from ui/item-media.js (inserted by prepare-source.mjs).
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,9 +16,10 @@ const code = o => ui `AE-${String(o.id).padStart(4, '0')}`;
 const badge = o => ui `<span class="status ${esc(o.status)}"><span class="dot"></span>${esc(t(state.statuses[o.status]))}</span>${o.support?.active ? uiText("<span class=\"status\">\u26A0 Hilfe angefordert</span>") : ''}`;
 function toast(message, error = false) { clearTimeout(toastTimer); $('#toast').textContent = t(message); $('#toast').className = ui `toast${error ? ' error-toast' : ''}`; toastTimer = setTimeout(() => $('#toast').classList.add('hidden'), 6000); }
 let bootstrapRetryAt = 0, bootstrapRetryError, pollNextAt = 0;
+function requestError(error, method) { return method !== 'GET' && error.code === 'DISCORD_RATE_LIMITED' ? Object.assign(Error(uiText("Discord begrenzt gerade die Berechtigungspr\u00FCfungen. Die Aktion wurde nicht ausgef\u00FChrt. Bitte nach der Wartezeit erneut versuchen.")), { status: error.status, code: error.code, retryAfter: error.retryAfter }) : error; }
 async function api(path, method = 'GET', data, options = {}) {
     if (!path.startsWith('/auth/') && Date.now() < bootstrapRetryAt)
-        throw Object.assign(Error(bootstrapRetryError.message), { status: bootstrapRetryError.status, code: bootstrapRetryError.code, retryAfter: bootstrapRetryAt - Date.now() });
+        throw requestError(Object.assign(Error(bootstrapRetryError.message), { status: bootstrapRetryError.status, code: bootstrapRetryError.code, retryAfter: bootstrapRetryAt - Date.now() }), method);
     const r = await fetch(ui `/api${path}`, { method, headers: data ? { 'Content-Type': 'application/json' } : {}, body: data ? JSON.stringify(data) : undefined, ...options });
     const pollDelay = Number(r.headers.get('X-Kontor-Poll-After'));
     if (Number.isFinite(pollDelay) && pollDelay > 0)
@@ -43,7 +44,7 @@ async function api(path, method = 'GET', data, options = {}) {
             bootstrapRetryAt = Date.now() + error.retryAfter;
             bootstrapRetryError = error;
         }
-        throw error;
+        throw requestError(error, method);
     }
     return result;
 }

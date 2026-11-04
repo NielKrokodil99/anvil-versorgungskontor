@@ -21,7 +21,7 @@ function fixture(){
   state.calls.push({path,method,body,url});
   if(path===`/channels/${forumId}`&&method==='GET')return Response.json(forum);
   if(path===`/channels/${forumId}/threads`&&method==='POST'){
-   if(state.failCreate)return Response.json({code:50013},{status:state.failCreate});
+   if(state.failCreate)return Response.json({code:state.failCode||50013},{status:state.failCreate});
    state.thread={id:threadId,type:11,parent_id:forumId,guild_id:guildId,owner_id:botId,name:body.name,applied_tags:body.applied_tags,thread_metadata:{archived:false,locked:false}};
    state.messages.push({...body.message,id:threadId,author:{id:botId},timestamp:new Date().toISOString()});
    if(state.loseCreate){state.loseCreate=false;throw Error('Lost create response');}
@@ -106,6 +106,28 @@ test('Known creation failures can retry, but ambiguous missing tickets require e
  assert.throws(()=>f.domain.retryForumTicket(f.order.id,true),{status:409});
  f.domain.data.orders[0].forum_ticket.attempted_at=new Date(Date.now()-61000).toISOString();
  f.domain.retryForumTicket(f.order.id,true);await f.bot().sync();assert.ok(f.state.thread);
+});
+
+test('Rejected forum creation preserves the error and backs off without incrementing order versions',async t=>{
+ t.mock.timers.enable({apis:['Date']});
+ const log=t.mock.method(console,'warn',()=>{});
+ const f=fixture();f.state.failCreate=403;f.state.failCode=50001;await f.bot().sync();
+ const first=f.domain.order(f.order.id);
+ assert.equal(first.version,1,'Releasing a rejected reservation is not an order change');
+ assert.match(first.discord_error,/403.*50001/);
+ const logged=JSON.parse(log.mock.calls[0].arguments[1]);
+ assert.equal(logged.operation,'POST /channels/:id/threads');assert.equal(logged.code,50001);
+ assert.equal(JSON.stringify(logged).includes(buyer.id),false);
+ assert.equal(first.discord_retry.next_at-Date.now(),60000);
+ const calls=f.state.calls.length;
+ for(let i=0;i<5;i++){t.mock.timers.tick(10000);await f.bot().sync();}
+ assert.equal(f.state.calls.length,calls,'Retries must not bypass cooldown through a version bump');
+ t.mock.timers.tick(10000);await f.bot().sync();
+ assert.equal(f.domain.order(f.order.id).version,1);
+ assert.equal(f.domain.order(f.order.id).discord_retry.next_at-Date.now(),120000);
+ f.state.failCreate=0;t.mock.timers.tick(120000);await f.bot().sync();
+ assert.equal(f.domain.order(f.order.id).synced_version,1);
+ assert.equal(f.domain.order(f.order.id).discord_error,null);
 });
 
 test('Locked tickets remain locked; completion clears help and preserves archived state',async()=>{

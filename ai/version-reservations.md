@@ -9,6 +9,7 @@ Coordinate release numbers here before preparing package versions or tags. Fetch
 | 0.7.0 | `feature/interactive-map` | Interactive world map | PR #13 merged into main at `0f15e2e`; current integration baseline |
 | 0.7.1 | `feature/bot-env-setup` | Environment bot setup and membership retry diagnostics | Main/dev updated at `17a43a3`; v0.7.1 released; manual Docker publication passed; `0.7.1` and `latest` verified; CI skipped by owner request |
 | 0.7.2 | `dev` | Membership budget scheduling and shared cooldown | Released at `d6aabf4`; manual publication 41903830833 passed; `0.7.2` and `latest` verified; CI skipped |
+| 0.7.3 | `dev` | Forum rejection retry/error preservation and submission wording | Urgent follow-up to live 403/50001; validation and publication in progress |
 
 Latest verified published release at reservation time: `v0.4.1`. The owner reassigned `0.5.0` from forum tickets to the completed 3D viewer and moved forum tickets to `0.6.0`. The viewer and map branches are now published as PRs #12 and #13. Do not reuse their branches, overwrite their changes, or assign their release numbers by inference. Fetch and integrate the viewer release before preparing the forum release; update this record when releases are published or the owner changes a reservation.
 

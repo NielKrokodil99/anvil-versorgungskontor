@@ -36,7 +36,7 @@ export class DiscordBot {
    let response;try{response=await this.fetcher(`https://discord.com/api/v10${path}`,{method,headers:{'Content-Type':'application/json',...(auth?{Authorization:`Bot ${this.token}`}:{})},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});}catch{throw new AppError('Discord ist nicht erreichbar. Internetverbindung und DNS prüfen.',502);}
    const result=response.status===204?null:await response.json().catch(()=>null);
    if(response.status===429&&attempt<3){await sleep(Math.min(Math.max(Number(result?.retry_after)||1,0.1)*1000,30000));continue;}
-   if(!response.ok){const error=new AppError(`Discord-Anfrage fehlgeschlagen (${response.status}${result?.code?`, Code ${result.code}`:''}). Token, Kanal und Bot-Rechte prüfen.`,502);error.discordStatus=response.status;error.discordCode=result?.code;throw error;}
+   if(!response.ok){const error=new AppError(`Discord-Anfrage fehlgeschlagen (${response.status}${result?.code?`, Code ${result.code}`:''}). Token, Kanal und Bot-Rechte prüfen.`,502);error.discordStatus=response.status;error.discordCode=result?.code;error.discordOperation=`${method} ${/^\/(channels|guilds)\/\d{17,20}(\/|$)/.test(path)?path.split('?')[0].replace(/\d{17,20}/g,':id'):'Discord API'}`;throw error;}
    return result;
   }
  }
@@ -106,7 +106,7 @@ export class DiscordBot {
       await syncSupportNotice(this,{...order,discord_channel_id:channel},settings);
      }
      await this.store.markSynced(order.id,messageId,channel,order.version);this.refreshIds.delete(order.id);
-    }catch(e){failed=true;await this.store.markSyncError(order.id,e.message,order.version);this.error=e.message;}
+    }catch(e){failed=true;await this.store.markSyncError(order.id,e.message,order.version);this.error=e.message;console.warn('Discord order sync failed',JSON.stringify({orderId:order.id,operation:e.discordOperation,status:e.discordStatus,code:e.discordCode,error:e.message}));}
    }
    if(!failed)this.error=null;
   }finally{this.syncing=false;}

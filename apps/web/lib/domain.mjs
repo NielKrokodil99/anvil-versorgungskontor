@@ -78,7 +78,12 @@ export class Domain{
   const o=this.data.orders.find(o=>o.id===Number(id));
   if(!o?.forum_ticket||o.discord_channel_id)throw new AppError('Nur unbestätigte Forum-Tickets können erneut erstellt werden.',409);
   if(manual&&(!o.discord_error||Date.now()-Date.parse(o.forum_ticket.attempted_at)<60000))throw new AppError('Bitte zuerst mindestens eine Minute auf die automatische Ticket-Suche warten.',409);
-  o.forum_ticket.attempted=false;o.discord_error=null;o.version++;return {ok:true};
+  o.forum_ticket.attempted=false;
+  // A definite Discord rejection releases the reservation without changing the
+  // order version: the in-flight sync must still persist its error and backoff.
+  // Only an explicit admin retry bypasses a previous version's cooldown.
+  if(manual){o.discord_error=null;o.version++;}
+  return {ok:true};
  }
  beginSupportNotice(id,revision){
   const o=this.data.orders.find(o=>o.id===Number(id)),h=o?.support;

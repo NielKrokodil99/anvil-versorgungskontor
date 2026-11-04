@@ -1,5 +1,13 @@
 # Verification record
 
+## Forum rejection retry hotfix, 0.7.3 (2026-11-04)
+
+The owner confirmed the live site was running 0.7.2 with both containers up. Stored bot status showed connected with Discord HTTP 403/code 50001 (Missing access), while unsynced order versions had reached 142 and 213. After correcting forum permissions, the owner confirmed delivery worked. This is an owner-reported live result on 0.7.2, not an agent-run Discord smoke test or proof of 0.7.3 deployment.
+
+Reproduced a separate code defect: definite forum creation rejection called `retryForumTicket`, incrementing the order version before `markSyncError` could persist the original version's error/backoff. The regression failed before the fix and passed afterward, proving stable versions, retained 403/50001 diagnostics, no Discord calls during cooldown, increasing backoff and eventual successful recovery. Automatic reservation release now preserves version; explicit admin recovery still increments it. Sync failures log only order number, HTTP/API code, redacted operation and the application's error text. Submission rate-limit wording now explicitly requires a manual retry.
+
+Node 24.22.2 validation passed: `npm run check`, production build, API, D1, built Worker, and focused Chromium 155 startup/setup tests. All eight DE/EN mobile/desktop axe audits passed with no violations, and the browser tests verify the corrected message for both upstream rejection and local cooldown suppression. The full unrelated browser suite, PostgreSQL and local Docker startup/persistence were not rerun. No migration or environment change is needed. Publication follows the owner's continuing CI-skipped main/image instruction and is recorded separately when complete.
+
 ## Membership budget hotfix, 0.7.2 (2026-11-04)
 
 The owner's 0.7.1 screenshot confirms `DISCORD_RATE_LIMITED` with `Retry-After: 285` while the bot is connected. The urgent follow-up replaces eight-second private-data polling with budget-aware scheduling, a one-minute minimum, and a slower learned fallback after rate limiting. Per-account Node checks are serialized with a bounded queue and share cooldowns across tabs without caching permissions. Deferred background reads return empty 204 responses; manual operations fail closed during cooldown and are never replayed automatically. Successful last-budget mutations keep their success feedback while the next refresh waits.
