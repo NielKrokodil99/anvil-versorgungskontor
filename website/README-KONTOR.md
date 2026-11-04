@@ -1,8 +1,8 @@
-# Privates Anvil-Versorgungskontor
+# Anvil-Versorgungskontor der Pagans
 
 Die Gestaltung ist auf die **Pagans (Heiden)** abgestimmt: ein eigenes Langschiff-Schild, eine nordische Flottenillustration, dunkles Holz und Eisen sowie grüne Fraktionsfarben mit dezenten Messingdetails. Beide SVG-Motive sind eigens für dieses Kontor gezeichnet und stellen kein offizielles Spielwappen dar. Die Fraktionsbezeichnung orientiert sich am [offiziellen Wiki](https://anvilempires.wiki.gg/wiki/Empires). Der gespeicherte Kontorname, Clanfreigaben und Aufträge bleiben unabhängig von der Gestaltung erhalten.
 
-Die Website ist zunächst nur für die Kontorleitung freigegeben. Der Zugang erfolgt über die Anmeldung des Hostingdienstes mit dem eigenen ChatGPT-Konto. Aufträge, Partnerclans und Einstellungen werden gemeinsam in der Online-Datenbank gespeichert, nicht im Browser.
+Die Website ist öffentlich. Besucher können Waren, Rezepte und den Crafting-Planer ohne Anmeldung verwenden. Das Auftragsbuch, Partnerfreigaben und Bot-Einstellungen sind weiterhin ausschließlich für die Kontorleitung zugänglich, nach Anmeldung beim Hostingdienst mit dem eigenen ChatGPT-Konto. Eine Anmeldung allein erteilt keine Verwaltungsrechte. Partner bestellen über Discord mit ihrer freigeschalteten Clanrolle. Aufträge, Partnerclans und Einstellungen werden gemeinsam in der Online-Datenbank gespeichert, nicht im Browser.
 
 ## Sprache
 
@@ -18,7 +18,7 @@ Zeitangaben summieren die hinterlegten Herstellzeiten; Sammeln, Transport, Warte
 
 1. Auf der Website **Discord & Einrichtung** öffnen.
 2. Im [Discord Developer Portal](https://discord.com/developers/applications) eine Anwendung erstellen und unter **Bot** den Token kopieren. **Interactions Endpoint URL** leer lassen; keine privilegierten Intents aktivieren.
-3. Den Token direkt auf der privaten Website eingeben und **Bot prüfen & Einladung erstellen** klicken. Der Token wird vor dem Speichern verschlüsselt.
+3. Als Kontorleitung anmelden, den Token unter **Discord & Einrichtung** eingeben und **Bot prüfen & Einladung erstellen** klicken. Der Token wird vor dem Speichern verschlüsselt.
 4. Den erzeugten Einladungslink öffnen und den Bot auf den eigenen Server einladen.
 5. Einen normalen Textkanal wie **#kontor-test** erstellen. Für den Bot Kanal ansehen, Nachrichten senden, Links einbetten und Nachrichtenverlauf anzeigen erlauben.
 6. In Discord den Entwicklermodus aktivieren. Server-ID und Kanal-ID per Rechtsklick kopieren, auf der Website eintragen und speichern. Als Discord-Administrator sind keine zusätzlichen Mitarbeiterrollen für den eigenen Test nötig.

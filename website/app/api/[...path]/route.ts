@@ -5,6 +5,7 @@ import { readState, mutate, owner } from '../../../lib/persistence';
 import { encryptToken, decryptToken } from '../../../lib/secure-token';
 import { makeZip } from '../../../lib/zip.mjs';
 import botBundle from '../../../lib/bot-bundle.json';
+import { catalog, recipes } from '../../../lib/catalog.mjs';
 
 export const dynamic='force-dynamic';
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -23,9 +24,14 @@ async function route(req:Request){
    if(writes.includes(operation))return json(await mutate(d=>(d as any)[operation](...args)));
    throw new AppError('Unbekannte Bot-Aktion.');
   }
-  const user=await getChatGPTUser();if(!user)throw new AppError('Bitte mit deinem ChatGPT-Konto anmelden.',401);await owner(user);
+  if(path==='/catalog'&&method==='GET')return json({catalog,recipes});
+  const user=await getChatGPTUser();
+  if(path==='/session'&&method==='GET'){
+   const admin=user?((await readState()).state.owner===user.userId):false;
+   return json({authenticated:!!user,admin});
+  }
+  if(!user)throw new AppError('Bitte mit deinem ChatGPT-Konto anmelden.',401);await owner(user);
   const actor={id:user.userId,name:user.displayName,admin:true,staff:true};
-  if(path==='/session'&&method==='GET')return json({authenticated:true});
   if(path==='/logout'&&method==='POST')return json({ok:true});
   if(path==='/state'&&method==='GET'){const {state}=await readState();return json(new Domain(state).snapshot());}
   if(path==='/orders'&&method==='POST'){const data=await body(req);return json(await mutate(d=>d.createOrder(data,actor)),201);}
