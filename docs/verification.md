@@ -44,3 +44,9 @@ The Cloudflare dry-run reported approximately 1.51 MiB total upload (435 KiB gzi
 ## Container workflow integration (2026-11-04)
 
 `actionlint` 1.7.7 passed for the verification and reusable GHCR workflows. YAML parsing, documentation file links, `npm run check`, and Git whitespace checks passed. Official action tags were resolved to pinned commit SHAs. Publication is gated by the existing tests and Docker smoke check; only main/version-tag pushes can publish. No remote Actions run or GHCR image publication is claimed. GitHub fetch was blocked by missing HTTPS credentials in the agent environment during this change.
+
+## Remote CI follow-up (2026-11-04)
+
+The complete verification job passed on GitHub for `98ce002`, including PostgreSQL 17, Worker/D1 checks, browser audits, and an actual Docker build, SQLite startup/restart, and access checks. See [the workflow run](https://github.com/NielKrokodil99/anvil-versorgungskontor/actions/runs/41827913704). This supersedes the initial remote-CI/Docker execution limitations above. CI revealed and verified fixes for checkout-dependent launcher line endings and stale HTTP connections in the restart test. Live Discord OAuth/refresh, a real gateway connection, production TLS and recovery drills remain separate deployment checks.
+
+The same run successfully published `ghcr.io/nielkrokodil99/anvil-versorgungskontor:main` and its full-SHA tag. The verified image digest is `sha256:65c4c5269919017463f9a3742a80d7c33efa0c9efc2a6627adaa551f32dcfea2` (source `98ce002`). Publication does not imply live deployment or live Discord verification.
