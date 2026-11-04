@@ -13,8 +13,9 @@
   <div class="login-footer">Ein unabhängiges Community-Werkzeug für Anvil Empires.</div>
  </section>
  <div id="shell" class="shell hidden">
-  <aside class="sidebar">
-   <a href="#orders" class="brand" aria-label="Pagans – Auftragsbuch öffnen"><span class="brand-icon"><img src="/art/pagan-mark.svg" alt=""></span><span>PAGANS<small>VERSORGUNGSKONTOR</small></span></a>
+  <a class="skip-link" href="#main">Zum Inhalt springen</a>
+  <aside class="sidebar" aria-label="Kontornavigation">
+   <a href="#orders" class="brand"><span class="brand-icon"><img src="/art/pagan-mark.svg" alt=""></span><span>PAGANS<small>VERSORGUNGSKONTOR</small></span></a>
    <div class="faction-strip">DIE HEIDEN</div>
    <div class="side-label">CLAN & VERBÜNDETE</div>
    <nav aria-label="Hauptnavigation">
@@ -26,8 +27,8 @@
    </nav>
    <div class="side-bottom"><div class="network"><span id="side-dot" class="dot"></span><div id="side-status">Discord einrichten</div><button data-page="settings" aria-label="Discord-Einrichtung öffnen">↗</button></div><div class="local-label">Lokales Kontor · Daten auf deinem Rechner</div><button class="profile" data-action="logout"><span class="avatar">K</span><span>Kontorleitung<small>Verwaltung · Abmelden ↗</small></span></button></div>
   </aside>
-  <div class="workspace"><header class="topbar"><div><span class="faction-name">Kontor der Heiden</span><span class="slash">/</span><span id="breadcrumb">Auftragsbuch</span></div><div class="language-switch" role="group" aria-label="Sprache / Language"><button type="button" data-language="de" lang="de" aria-label="Deutsch" aria-pressed="true">DE</button><button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button></div><div class="top-right"><span class="access-label"><span class="dot green"></span>Nur freigegebene Clans</span><span id="today"></span></div></header><main id="main"></main><footer class="app-footer"><span>Die Pagans · Gemeinsam ausgerüstet. Gemeinsam unterwegs.</span><a href="https://anvilempires.wiki.gg/wiki/Empires" target="_blank" rel="noreferrer">Die Fraktionen im offiziellen Wiki ↗</a></footer></div>
+  <div class="workspace"><header class="topbar"><div><span class="faction-name">Kontor der Heiden</span><span class="slash">/</span><span id="breadcrumb">Auftragsbuch</span></div><div class="language-switch" role="group" aria-label="Sprache / Language"><button type="button" data-language="de" lang="de" aria-label="DE – Deutsch" aria-pressed="true">DE</button><button type="button" data-language="en" lang="en" aria-label="EN – English" aria-pressed="false">EN</button></div><div class="top-right"><span class="access-label"><span class="dot green"></span>Nur freigegebene Clans</span><span id="today"></span></div></header><main id="main" tabindex="-1"></main><footer class="app-footer"><span>Die Pagans · Gemeinsam ausgerüstet. Gemeinsam unterwegs.</span><a href="https://anvilempires.wiki.gg/wiki/Empires" target="_blank" rel="noreferrer">Die Fraktionen im offiziellen Wiki ↗</a></footer></div>
  </div>
- <dialog id="modal"><div id="modal-content"></div></dialog>
+ <dialog id="modal" aria-labelledby="modal-title"><div id="modal-content"></div></dialog>
  <div id="toast" role="status" class="toast hidden"></div>
 </body></html>

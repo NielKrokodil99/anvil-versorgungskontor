@@ -8,6 +8,12 @@ export function preparePlanner(){
  const dataStart=source.indexOf('const DATA = ')+13,dataEnd=source.indexOf('\nconst D = DATA',dataStart);if(dataEnd<0)throw Error('Planerdaten fehlen.');
  const data=JSON.parse(source.slice(dataStart,dataEnd).trim().replace(/;$/,''));
  let script=source.slice(dataEnd);
+ // Let graph cards derive their accessible names from all visible text.
+ script=script.replace(/role="button" aria-label="[^"]*"/g,'role="button"');
+ // Recipe controls must not be nested inside the interactive disclosure label.
+ script=script.replace('${sw}<button class="btn sm ghost"', '</summary><div class="tree-actions">${sw}<button class="btn sm ghost"');
+ script=script.replace('</button></summary><ul>${kids}', '</button></div><ul>${kids}');
+ script=script.replace("$(tab).setAttribute('aria-selected', String(v === view));", "$(tab).setAttribute('aria-selected', String(v === view)); $(tab).tabIndex = v === view ? 0 : -1;");
  script=script.replace('localStorage.getItem(STORE)','savedJSON');
  script=script.replace('localStorage.setItem(STORE, JSON.stringify(S))',"savePlanState(S)");
  script=script.replace("const nm = c => item(c).name;","const nm = c => t(item(c).name);").replace("const station = s => D.stations[s] || s;","const station = s => t(D.stations[s] || s);");
@@ -29,6 +35,7 @@ let started=false;
 function savePlanState(state){if(parent===self){try{localStorage.setItem('anvil-kontor-planner-v1',JSON.stringify(state));}catch{}}else parent.postMessage({type:'kontor-planner-save',state},'*');}
 function startPlanner(saved){if(started)return;started=true;const savedJSON=JSON.stringify(saved);
 ${script}
+${read('ui/planner/accessibility.js')}
 window.addEventListener('message',event=>{if(event.source!==parent||event.data?.type!=='kontor-planner-copy-result')return;if(event.data.ok){flash(t('Kopiert'));return;}flash(t('Text zum Kopieren markieren'));document.querySelector('.manual-copy')?.remove();const box=document.createElement('section');box.className='panel manual-copy';const label=document.createElement('p');label.className='hint';label.textContent=t('Text markieren und mit Strg+C kopieren.');const field=document.createElement('textarea');field.value=farmText();field.readOnly=true;field.rows=8;field.style.cssText='width:100%;background:var(--raised);color:var(--ink);border:1px solid var(--line);padding:10px;font:12px var(--mono)';const close=document.createElement('button');close.className='btn';close.textContent=t('Schließen');close.addEventListener('click',()=>box.remove());box.append(label,field,close);document.body.appendChild(box);box.scrollIntoView({block:'nearest'});field.select();});
 let heightRequest=0;function sendHeight(){cancelAnimationFrame(heightRequest);heightRequest=requestAnimationFrame(()=>{if(parent!==self)parent.postMessage({type:'kontor-planner-height',height:Math.ceil(document.body.getBoundingClientRect().height)+12},'*');});}
 new ResizeObserver(sendHeight).observe(document.body);sendHeight();

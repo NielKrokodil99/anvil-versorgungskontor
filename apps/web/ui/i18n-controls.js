@@ -1,8 +1,8 @@
 const shellTranslations=[];
-for(const root of document.querySelectorAll('.sidebar,.topbar,.app-footer,#login')){
+for(const root of document.querySelectorAll('.sidebar,.topbar,.app-footer,#login,.skip-link')){
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentElement.closest('[data-language],#side-status,#today,#breadcrumb,#nav-count'))shellTranslations.push({node,text:node.nodeValue});
- for(const element of root.querySelectorAll('[aria-label],[title],[placeholder]'))for(const attribute of ['aria-label','title','placeholder'])if(element.hasAttribute(attribute))shellTranslations.push({element,attribute,text:element.getAttribute(attribute)});
+ for(const element of [root,...root.querySelectorAll('[aria-label],[title],[placeholder]')])for(const attribute of ['aria-label','title','placeholder'])if(element.hasAttribute(attribute))shellTranslations.push({element,attribute,text:element.getAttribute(attribute)});
 }
 function localizeChrome(){
  document.documentElement.lang=language;document.title=t('Pagans · Kontor der Heiden');
