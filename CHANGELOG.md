@@ -4,6 +4,8 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+- Document Cloudflare free-tier limits, Docker/SQLite and optional PostgreSQL deployment choices, Discord authentication, and alternatives to the Sites-dependent bot bridge.
+
 ## [0.2.0] - 2026-11-04
 
 ### Changed

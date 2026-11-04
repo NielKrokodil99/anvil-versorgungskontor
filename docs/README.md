@@ -2,6 +2,8 @@
 
 - [Development and commands](development.md)
 - [Architecture and source map](architecture.md)
+- [Deployment choices and free-tier costs](deployment-options.md)
+- [Discord authentication and bot alternatives](discord-auth-and-bot.md)
 - [Roadmap and acceptance criteria](roadmap.md)
 - [Release policy](releases.md)
 - [Accessibility and browser verification](accessibility.md)
