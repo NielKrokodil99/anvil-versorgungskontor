@@ -25,7 +25,8 @@ writeFileSync(new URL('requester-sessions.json', output), JSON.stringify({member
 await persistence(runtime.store).mutate(domain=>{
  const payload={clan_id:clan.id,lines:[{item:'Barrel',quantity:2}],mode:'delivery',market:'QA Forum linked ticket'};
  const requester={id:'999999999999999999',name:'QA Partner',roles:['777777777777777777']};
- const linked=domain.createOrder(payload,requester),ticket=domain.beginForumTicket(linked.id,'171717171717171717',env.DISCORD_GUILD_ID);
+ // Self-service provenance is required for a clan-only requester to ask for help.
+ const linked=domain.createRequest(payload,requester),ticket=domain.beginForumTicket(linked.id,'171717171717171717',env.DISCORD_GUILD_ID);
  domain.bindForumTicket(linked.id,ticket.key,'181818181818181818','181818181818181818');domain.support(linked.id,'help',requester,'Need a cart <script>fixture</script> '+ 'x'.repeat(450));
  const pending=domain.createOrder({...payload,clan_id:1,market:'QA Forum unconfirmed ticket'},{id:'444444444444444444',name:'QA Operator'});
  domain.beginForumTicket(pending.id,'171717171717171717',env.DISCORD_GUILD_ID);

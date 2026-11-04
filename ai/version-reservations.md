@@ -4,7 +4,7 @@ Coordinate release numbers here before preparing package versions or tags. Fetch
 
 | Version | Feature branch | Scope | Status |
 | --- | --- | --- | --- |
-| 0.5.0 | `release/v0.5.0` | 3D viewer | PR #12 published; review fixes in progress |
+| 0.5.0 | `release/v0.5.0` | 3D viewer | PR #12 merged into main at `bd04313`; not yet integrated into dev |
 | 0.6.0 | `feature/forum-tickets` | Discord forum tickets, status tags, requester mentions and support actions | PR #11 published; review findings addressed; local checks passed |
 | 0.7.0 | `feature/interactive-map` | Interactive world map | Contributor release PR #13 published; not merged |
 

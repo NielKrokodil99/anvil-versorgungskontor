@@ -1,5 +1,13 @@
 # Verification record
 
+## Forum PR #11 CI fixture correction (2026-11-04)
+
+Both verification runs on `78cc376` failed before API/browser tests: the disposable QA server created its clan-requester forum fixture through `createOrder`, which intentionally does not assign verified requester provenance. Its subsequent help action correctly returned 403. Reproduced locally, then changed the fixture to use `createRequest`; production authorization is unchanged.
+
+On Node 24.22.2, `npm run test:api` and the full `npm run test:browser` passed against a fresh disposable server. Chromium passed all 146 audits with zero axe violations, overflow failures or uncaught runtime errors, including the eight forum screens and admin help-resolution/recovery interactions. Git whitespace checks passed. Updated-head GitHub verification, including Docker, must pass before integration; no live Discord actions were performed.
+
+Merge-readiness inspection: PR #11 is a draft targeting `dev` (`a7a641e`) and GitHub reports it mergeable into that base. Viewer PR #12 is now merged into `main` (`bd04313`, version 0.5.0), but `dev` has not incorporated it. A branch simulation with `git merge-tree --write-tree --name-only origin/main HEAD` reported conflicts in `ui/base-app.js`, `ui/pagan-theme.css`, generated assets, changelog, handoff and this verification record. No branch was merged or release prepared; the owner hold remains in effect.
+
 ## Forum PR #11 review fixes (2026-11-04)
 
 Local `npm run check`, `npm run build`, `npm run test:worker`, `npm run test:d1`, and the shared PostgreSQL 18.6 contract passed on Node 24.22.2. SQLite passed within `check`; all three storage providers exercised the new server-owned requester identity and persistent retry-deadline assertions. Git whitespace checks passed.
