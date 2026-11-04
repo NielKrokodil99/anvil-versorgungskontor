@@ -76,7 +76,7 @@
     "@vitejs/plugin-rsc": "0.5.38",
     "axe-core": "4.14.0",
     "drizzle-kit": "0.31.11",
-    "eslint": "9.39.5",
+    "eslint": "10.14.0",
     "eslint-config-next": "16.4.3",
     "json-rpc-2.0": "1.8.1",
     "meshoptimizer": "^0.25.0",
