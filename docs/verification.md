@@ -1,5 +1,14 @@
 # Verification record
 
+## Planner 3D structure models (2026-11-04, unreleased)
+
+Checked on Windows 11 with Node 24.17.0 (Visual Studio bundle), dependencies installed with `npm ci --ignore-scripts`.
+
+- `npm run generated:check`, web unit tests (28 passed, PostgreSQL contract skipped), root release tests (2/2), `npm run typecheck` and `npm run version:check` passed. New planner test covers the CSP, import map, copied three.js files and the tab markup.
+- Static serving was checked against the real `server/http.mjs` on a database-free local server: three.js and model files return 200 with correct types and `Access-Control-Allow-Origin: *`; `package.json`, missing models and `../` paths return 404.
+- Headless Edge (project Playwright driver, SwiftShader WebGL) loaded the planner in a sandboxed iframe (origin `null`): plan-graph wall with preselected T3, furnace, gate (from a skeletal mesh), grain mill and town keep (direct page) rendered with textures and no console errors; a structure without model shows the notice; English labels verified.
+- Not run: `npm run test:api` and the full browser suite (port 5173 was occupied by another task's server), `npm run build`, `npm run test:worker` (new assertion added), D1, Docker, Firefox/Safari, real phones.
+
 ## Planner structure images (2026-11-04, unreleased)
 
 Checked on Windows 11 with Node 24.17.0 (Visual Studio bundle) and Microsoft Edge 156 headless via the project's Playwright driver. Dependencies were installed with `npm ci --ignore-scripts` because no C++ build tools were available for the native SQLite rebuild; CI remains the reference for a clean install.
