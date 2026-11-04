@@ -9,3 +9,11 @@
 **/data/
 **/outputs/
 **/test-output/
+**/*.sqlite
+**/*.sqlite-*
+**/*.db
+**/*.db-*
+**/coverage/
+.DS_Store
+*.log
+!.env.example

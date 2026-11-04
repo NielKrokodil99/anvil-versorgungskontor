@@ -1,0 +1,47 @@
+services:
+  web:
+    build: .
+    image: ${KONTOR_IMAGE:-anvil-versorgungskontor:local}
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      DATABASE_PROVIDER: ${DATABASE_PROVIDER:-sqlite}
+      SQLITE_PATH: /data/kontor.sqlite
+      DATABASE_URL: ${DATABASE_URL:-}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Set the public origin}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set a random session secret}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:?Set the Discord OAuth client ID}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:?Set the Discord OAuth client secret}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:?Set the community guild ID}
+      DISCORD_ALLOWED_ROLE_IDS: ${DISCORD_ALLOWED_ROLE_IDS:?Set allowed role IDs}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?Set a 32-byte hex key}
+      BRIDGE_KEY: ${BRIDGE_KEY:?Set a random bridge key}
+    volumes:
+      - kontor-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+  bot:
+    profiles: [bot]
+    image: ${KONTOR_IMAGE:-anvil-versorgungskontor:local}
+    restart: unless-stopped
+    init: true
+    command: [node, bot/bridge.mjs]
+    healthcheck:
+      disable: true
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      KONTOR_SITE_URL: http://web:3000
+      KONTOR_ALLOW_HTTP: "true"
+      KONTOR_BRIDGE_KEY: ${BRIDGE_KEY:?Set the bridge key}
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+    read_only: true
+    tmpfs:
+      - /tmp
+volumes:
+  kontor-data:

@@ -1,0 +1,16 @@
+.git
+**/node_modules
+**/.env*
+**/bot.env
+**/.dev.vars*
+**/.sites-runtime
+**/.wrangler
+**/.vinext
+**/dist
+**/.next
+**/test-output
+**/data
+**/*.sqlite*
+**/*.db*
+**/*.log
+**/*.tsbuildinfo

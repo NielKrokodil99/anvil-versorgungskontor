@@ -1,0 +1,41 @@
+# Changelog
+
+This project follows [Semantic Versioning](https://semver.org/). Versions cover the web application and bundled Discord tooling together.
+
+## [Unreleased]
+
+### Added
+
+- Publish verified main/release container images to GHCR with source/SemVer tags, pinned actions, build provenance, and SBOM; document image deployment and GitHub Pages limitations.
+
+- Better Auth Discord OAuth with encrypted tokens, persisted sessions, and fresh community guild/role authorization on protected requests.
+- Shared D1, standalone SQLite, and optional PostgreSQL adapters, auth migrations, and persistence/auth contract tests.
+- Docker image and Compose services with environment-based secrets, persistent storage, optional PostgreSQL and gateway bot.
+- Direct Cloudflare build, target checks, Wrangler dry-run/deploy/migration/secret commands, and deployment/backup runbooks.
+
+### Changed
+
+- **Authentication migration:** Sites identity headers and first-login ownership no longer grant management access. Configure Discord OAuth, official guild ID, and allowed role IDs; every allowed role grants full management. Existing data remains in its state record.
+- Bot bundles now use the standalone bridge credential without requiring a Sites service token. Keep the existing bot-token encryption key when retaining encrypted credentials.
+- Browser QA uses a disposable SQLite server and real signed fixture sessions; background polling pauses in hidden tabs.
+- Database provider selection does not transfer data; cross-provider migration remains a separate task.
+
+## [0.2.0] - 2026-11-04
+
+### Changed
+
+- Move `website/` to `apps/web/`; update automation/hosting working directories accordingly.
+- Add project documentation in `docs/`, agent context in `ai/`, contributor/security guidance, and repository conventions.
+- Establish a shared tooling version, checked release preparation, root development commands, and CI.
+
+### Fixed
+
+- Replace the broken external browser-test helper with a local headless Chromium/axe suite and retained CI reports.
+- Correct accessible names, heading order, dialog labeling, definition-list markup, and table headers; add skip navigation and focus styling.
+- Improve mobile control sizing and planner reflow; make planner tabs keyboard-operable and separate recipe controls from disclosure labels.
+- Resolve the local migration directory explicitly and apply migrations through Wrangler's ledger.
+
+## [0.1.0]
+
+- Imported baseline: public catalog and crafting planner, DE/EN UI, protected administration, D1 state persistence, and Discord bot bundle.
+- No historical release tag or date is asserted for this baseline.

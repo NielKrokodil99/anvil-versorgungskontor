@@ -4,9 +4,9 @@
 
 Gestaltet für die **Pagans (Heiden)**: nordische Langschiff-Motive, dunkles Holz und Eisen sowie grüne Fraktionsfarben mit dezenten Messingdetails.
 
-Die Website ist bereits unter https://anvil-versorgungskontor.tiledcoast.chatgpt.site veröffentlicht. Besucher können Waren, Rezepte und den Crafting-Planer ohne Anmeldung öffnen. Auftragsbuch, Partnerfreigaben und Bot-Einstellungen sind ausschließlich für die Kontorleitung zugänglich.
+Eine frühere Version wurde unter https://anvil-versorgungskontor.tiledcoast.chatgpt.site veröffentlicht. Die hier dokumentierten Änderungen sind noch nicht dorthin ausgerollt. Besucher können Waren, Rezepte und den Crafting-Planer ohne Anmeldung öffnen. Auftragsbuch, Partnerfreigaben und Bot-Einstellungen sind ausschließlich für die Kontorleitung zugänglich.
 
-Der vollständige Quellcode liegt im Ordner [website](website). Die deutsche Einrichtung steht in [README-KONTOR.md](website/README-KONTOR.md).
+Der Quellcode liegt unter [apps/web](apps/web). Die deutsche Einrichtung steht im [Betriebshandbuch](docs/operations.de.md).
 
 ## Discord testen
 
@@ -25,3 +25,25 @@ Die Website bietet **DE / EN** mit gespeicherter Sprachauswahl. Eigene Namen und
 ## Crafting-Planer
 
 Ein eigener Reiter integriert den bereitgestellten Bauplaner mit Rohstoffbedarf, Herstellschritten, Rezeptvarianten, drei Baumansichten und Zeitabschätzungen. Grundlage: 192 Items, 164 Rezepte und 335 Bauplätze aus der mitgelieferten Datei mit Stand 02.11.2026. Die Planung wird im Browser gespeichert und unterstützt DE/EN.
+
+## Entwicklung und Projektstruktur
+
+Node.js 24 und npm verwenden. Einstieg: `npm run install:ci`, `npm run check`, `npm run build`, `npm run dev:test`.
+
+- [Entwicklung und Befehle](docs/development.md)
+- [Architektur](docs/architecture.md) und [Roadmap](docs/roadmap.md)
+- [SemVer und Releases](docs/releases.md) · [Changelog](CHANGELOG.md)
+- [Barrierefreiheit und Browserprüfung](docs/accessibility.md)
+- [Mitwirken](CONTRIBUTING.md) · [Sicherheit](SECURITY.md)
+- [Agent-Kontext](ai/README.md)
+
+## Bereitstellung
+
+Zwei Wege verwenden dieselbe Discord-Anmeldung mit Better Auth und serverseitiger Rollenprüfung:
+
+- [Cloudflare Workers + D1](docs/deploy-cloudflare.md): Wrangler-Build, Migrationen und Secrets; innerhalb der Free-Kontingente kostenlos möglich.
+- [Self-hosted Docker Compose](docs/deploy-docker.md): SQLite auf persistentem Volume, optional PostgreSQL und Discord-Bot als zusätzlicher Dienst.
+
+[GitHub-Container und GitHub-Pages-Grenzen](docs/github-hosting.md) · [Kostenvergleich](docs/deployment-options.md) · [Discord-Zugriff und Bot-Alternativen](docs/discord-auth-and-bot.md) · [Prüfergebnisse und Grenzen](docs/verification.md).
+
+Vor einem Live-Start sind OAuth-Anwendung, Community-Server-ID, erlaubte Rollen und Zieladresse zu konfigurieren. `.env.example` beschreibt die Variablen; Zugangsdaten gehören ausschließlich in die lokale Umgebung bzw. Cloudflare Secrets.

@@ -1,0 +1,19 @@
+:root,:root[data-theme=dark]{--ground:#142019;--surface:#1b2b21;--raised:#25372a;--ink:#e2e9da;--muted:#acbba5;--line:#42523e;--accent:#a1c77f;--accent-ink:#152217;--accent-soft:#304b2b;--warn:#d9b776;--edge:#6b8056;--display:Georgia,'Times New Roman',serif;--body:'Segoe UI',system-ui,sans-serif;--mono:Consolas,monospace;color-scheme:dark}
+html{background:var(--ground)}body{padding:0 16px 24px;font-size:13px}header.top{padding-block:18px 14px;max-width:none}header.top h1{font-size:21px;color:#cdddb7}header.top .sub{font-size:10px;line-height:1.7}.opts{gap:9px 14px}.opts label{font-size:11px}.opts .btn{font-size:11px}.panel{padding:16px;border-radius:4px}.btn{border-radius:3px}.btn.primary{background:#477843;border-color:#8ba96b;color:#f1f6e6}.search input{font-size:12px}.graphwrap{background:#17271e}main{max-width:none;gap:16px;padding-top:16px}.panel h2{font-size:19px;color:#d5e2c4}.right{gap:16px}.summary{font-size:11px}.hint{font-size:11px;line-height:1.7}.num,.n{color:#d8e7cb}.farm .amt{color:#d8e7cb}.tablewrap{font-size:11px}.farm code,.entry code{font-size:9px}.results{font-size:12px}.gn{border-radius:4px}.gn.raw{background:#293b2c}.gn.craft{background:#23372b}.gn.goal,.gn.struct{border-color:#92b16d;background:#32482d}.gn.hl,.gn.sel{border-color:#b5d58d}.edges path{stroke:#718b60}.banner{background:#40543055;border-color:#6c8652;color:#d7e3c3}.empty-state{color:#aebfa5}.inspect{background:#253b2a}.opts input{accent-color:#91b876}.entries input[type=number]{font-size:12px}
+@media(min-width:960px){main{grid-template-columns:minmax(245px,310px) minmax(0,1fr)}aside.list{position:sticky;top:10px;max-height:900px}.graphwrap{max-height:650px}}
+@media(max-width:650px){body{padding-inline:10px}header.top{padding-block:14px}header.top h1{font-size:19px}.opts{gap:10px}.opts label{font-size:11px}.panel{padding:12px}main{gap:12px}.graphwrap{max-height:580px}.right{gap:12px}.summary{gap:8px}.steps{font-size:10px}}
+.farm{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.farm .nm,.stations span{overflow-wrap:anywhere}
+.tree-actions{display:flex;gap:8px;flex-wrap:wrap;padding:8px 0}
+.sechead,.toolbar{flex-wrap:wrap}
+.graphwrap.flat{max-height:650px;overflow:auto}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #b9e49e;outline-offset:3px}
+button,[role=tab],select{min-height:24px;min-width:24px}
+@media(max-width:650px){
+ .tabs{flex-wrap:wrap}
+ .opts button,.listfoot button,.qty button,.x,select{min-height:44px;min-width:44px}
+ .search input,.entries input[type=number]{font-size:16px}
+ .farm input[type=checkbox],.steps input[type=checkbox],.opts input[type=checkbox]{width:24px;height:24px}
+ .entry .row{flex-wrap:wrap}
+}
