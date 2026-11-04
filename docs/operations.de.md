@@ -16,9 +16,11 @@ Zeitangaben summieren die hinterlegten Herstellzeiten; Sammeln, Transport, Warte
 
 ## Weltkarte
 
-Der Reiter **Weltkarte** zeigt beide Welten aus dem Playtest-Client (Stand 02.11.2026) auf den Kartentexturen des Spiels: Städte und Stadtgebäude, Banditenlager und -festungen, Werften, Spawnpunkte für Beeren & Äste, Beerenbüsche und Angelplätze, die Waldverteilung nach Baumtyp sowie benannte Orte (Calligo01) und Gebiete mit Grenzen (Calligo02). Ebenen lassen sich ein- und ausblenden, Orte und Gebiete suchen; der Tooltip zeigt Typ, Region, Weltkoordinaten und Rasterfeld.
+Der Reiter **Weltkarte** zeigt beide Welten aus dem Playtest-Client (Stand 02.11.2026) auf den Kartentexturen des Spiels: Städte und Stadtgebäude, Banditenlager und -festungen, Werften, Spawnpunkte für Beeren & Äste, Beerenbüsche und Angelplätze, Lore-Orte (Statuen, Steinhügel), die Waldverteilung nach Baumtyp sowie benannte Orte (Calligo01) und Gebiete mit Grenzen (Calligo02). Der Tooltip zeigt Typ, Region, Gebiet, Weltkoordinaten und Rasterfeld.
 
-Erzminen, Erzvorkommen an der Oberfläche und Höhleneingänge stehen nicht in den Client-Daten; der Server erzeugt sie zur Laufzeit. Minen gibt es in den Höhlen. Die Karte weist darauf hin. Herkunft, Abbildung und Dateien beschreibt [Weltkarte](world-map.md).
+Filter: Jeder Objekttyp lässt sich einzeln ein- und ausblenden (mit „alle“/„keine“), jeder Schalter zeigt die Trefferzahl unter den aktiven Filtern. Die Suche findet Orte, Gebiete und Typen; ein exakter Orts- oder Gebietsname springt dorthin, ein exakter Typname zeigt nur diesen Typ. Zusätzlich lässt sich auf eine Region der Weltdaten oder ein Gebiet einschränken. Welt, Schalter und Filter bleiben im URL-Hash (teilbarer Link) und im Browser gespeichert.
+
+Erzminen, Erzvorkommen (Eisen, Kupfer, Zinn, Kohle, Silber, Stein/Kalkstein) und Höhleneingänge stehen nicht in den Client-Daten; der Server erzeugt sie zur Laufzeit. Minen gibt es in den Höhlen. Die Karte führt diese Typen unter „Nicht in den Spieldaten“ als nicht wählbare Einträge mit Begründung. Herkunft, Abbildung und Dateien beschreibt [Weltkarte](world-map.md).
 
 ## Den Discord-Bot im eigenen Kanal testen
 

@@ -1,6 +1,6 @@
-import {installUpdateNotice} from '/update-notice.js?v=acf8a109f5df2a3d3b8c';
-const APP_RELEASE={"version":"0.4.1","buildId":"acf8a109f5df2a3d3b8c"};
-import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=acf8a109f5df2a3d3b8c';
+import {installUpdateNotice} from '/update-notice.js?v=31c9426c510ad6943d3d';
+const APP_RELEASE={"version":"0.4.1","buildId":"31c9426c510ad6943d3d"};
+import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=31c9426c510ad6943d3d';
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Number(n).toLocaleString(locale());
@@ -138,10 +138,31 @@ window.addEventListener('message', event => {
         });
     }
 });
-function renderMap() {
-    const url = ui `/map/index.html?lang=${language}&v=${APP_RELEASE.buildId}`;
-    $('#main').innerHTML = head(uiText("KARTE & RESSOURCEN"), uiText("Wo liegt was?"), uiText("St\u00E4dte, Banditenlager, Werften, Spawnpunkte, Wald und Gebiete beider Welten auf der Spielkarte.")) + ui `<div class="planner-notes map-notes"><p>Positionen aus dem Playtest-Client vom 02.11.2026: Weltdaten, Kartendefinition und Kartentexturen des Spiels.</p><p>Erzminen, Erzvorkommen an der Oberfläche und Höhleneingänge stehen nicht in den Spieldaten. Der Server erzeugt sie zur Laufzeit; Minen gibt es in den Höhlen.</p><small><a href="${url}" target="_blank" rel="noopener">Karte im eigenen Tab öffnen ↗</a></small></div><iframe id="map-frame" class="map-frame" src="${url}" title="Interaktive Weltkarte" sandbox="allow-scripts" loading="eager"></iframe>`;
+const MAP_STORAGE = 'anvil-kontor-map-v1';
+// The map frame reports its filter state as a URL hash; only plain form-encoded text is accepted.
+const mapHashValid = value => typeof value === 'string' && value.length <= 2000 && /^[A-Za-z0-9=&._%+*\-]*$/.test(value);
+function mapUrl() { let hash = ''; try {
+    const saved = localStorage.getItem(MAP_STORAGE) || '';
+    if (mapHashValid(saved))
+        hash = saved;
 }
+catch { } return ui `/map/index.html?lang=${language}&v=${APP_RELEASE.buildId}` + (hash ? '#' + hash : ''); }
+function renderMap() {
+    const url = mapUrl();
+    $('#main').innerHTML = head(uiText("KARTE & RESSOURCEN"), uiText("Wo liegt was?"), uiText("St\u00E4dte, Banditenlager, Werften, Spawnpunkte, Wald und Gebiete beider Welten auf der Spielkarte.")) + ui `<div class="planner-notes map-notes"><p>Positionen aus dem Playtest-Client vom 02.11.2026: Weltdaten, Kartendefinition und Kartentexturen des Spiels.</p><p>Erzminen, Erzvorkommen an der Oberfläche und Höhleneingänge stehen nicht in den Spieldaten. Der Server erzeugt sie zur Laufzeit; Minen gibt es in den Höhlen.</p><small>Filter und Kartenauswahl werden in diesem Browser gespeichert. <a id="map-open" href="${url}" target="_blank" rel="noopener">Karte im eigenen Tab öffnen ↗</a></small></div><iframe id="map-frame" class="map-frame" src="${url}" title="Interaktive Weltkarte" sandbox="allow-scripts" loading="eager"></iframe>`;
+}
+window.addEventListener('message', event => {
+    const frame = $('#map-frame');
+    if (!frame || event.source !== frame.contentWindow || event.data?.type !== 'kontor-map-state' || !mapHashValid(event.data.hash))
+        return;
+    try {
+        localStorage.setItem(MAP_STORAGE, event.data.hash);
+    }
+    catch { }
+    const link = $('#map-open');
+    if (link)
+        link.href = ui `/map/index.html?lang=${language}&v=${APP_RELEASE.buildId}#${event.data.hash}`;
+});
 let access = { authenticated: false, admin: false, requester: false };
 function showAccessDenied() {
     if (!access.authenticated || access.requester)

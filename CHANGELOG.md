@@ -7,6 +7,7 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 ### Added
 
 - Add a public **World map** page with an embedded, dependency-free viewer for both playtest worlds (Calligo02 and Calligo01): game map textures as WebP tiles, area borders and names, named places, towns, bandit camps/fortresses, shipyards, berry/branch/berry-bush/fishing spawn points and forest density by tree type, with layer toggles, search, zoom/pan, grid and tooltips. Ore mines, surface ore deposits and cave entrances are documented as absent from the client data. See [world map](docs/world-map.md).
+- Add world map filters: every object type toggles separately with match counts, search by place, area or type, region and area filters, lore sites (statues, cairns), and the saved filter state (URL hash and browser storage, also inside the Kontor). Ore types, ore mines and cave entrances are listed as not available from the game data.
 
 ## [0.4.1] - 2026-11-04
 

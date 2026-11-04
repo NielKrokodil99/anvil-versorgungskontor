@@ -1,5 +1,11 @@
 # Verification record
 
+## World map filters, `feature/map-filters` (2026-11-04)
+
+Local `npm run check` (generated-asset drift, 33 web tests with 32 passed and 1 skipped, root tests, typecheck, version check) and `npm run build` passed on Node 24.17.0. The six map tests now also verify the eight-field point format and area indexes, that every requested filter type is a layer or listed as missing from the game data (with English texts), and that the Kontor only stores plain, bounded map hashes from its own frame. The map data was regenerated with the extraction pipeline; tiles and overlays are byte-identical to the previous import.
+
+A focused Playwright run with local headless Microsoft Edge against the real Node server (visitor access, port 5199) passed 15 checks: DE/EN at 1440px and DE at 390px without runtime errors or document overflow; axe (WCAG 2.0–2.2 A/AA tags) without violations on the Kontor page and inside the map frame; text search, exact type search, region and area filters with correct match counts; all/none and single toggles; state saved by the Kontor, restored after a reload (frame source and new-tab link) and in a standalone tab from the URL hash; a forged `kontor-map-state` message from outside the frame was ignored; the mobile filter panel opens without overflow. The full `npm run test:browser`, `test:api`, `test:worker`, `test:d1` and Docker checks were not run for this branch.
+
 ## World map page, `feature/interactive-map` (2026-11-04)
 
 Local `npm run check` (generated-asset drift, 31 web tests with 30 passed and 1 skipped, root tests, typecheck, version check) and `npm run build` passed on Node 24.17.0 (the Node bundled with Visual Studio; no system Node was available). The four new map tests verify the embedded data, every referenced tile/overlay (all far below 25 MiB), projection consistency of all points, and the Node static allowlist. The Worker build output contains `/map/index.html` and all tiles.
