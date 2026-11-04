@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { memberContract } from './member-contract.mjs';
 import { discordSignIn } from './oauth-fixture.mjs';
 
 export async function contract(runtime, env, fixture) {
@@ -6,7 +7,7 @@ export async function contract(runtime, env, fixture) {
   const first = await discordSignIn(runtime, env);
   const deniedHeaders = { Cookie: first.cookie };
   const deniedSession = await runtime.handler(new Request(`${env.BETTER_AUTH_URL}/api/session`, { headers: deniedHeaders }));
-  assert.deepEqual(await deniedSession.json(), { authenticated: true, admin: false }, 'Successful OAuth without an allowed role must report denied management access');
+  assert.deepEqual(await deniedSession.json(), { authenticated: true, admin: false, requester: false, canClaim: false }, 'Successful OAuth without an allowed role must report denied management access');
   assert.equal((await runtime.handler(new Request(`${env.BETTER_AUTH_URL}/api/state`, { headers: deniedHeaders }))).status, 403);
   fixture.state.roles = env.DISCORD_ALLOWED_ROLE_IDS.split(',');
   const { cookie, user } = await discordSignIn(runtime, env);
@@ -18,7 +19,7 @@ export async function contract(runtime, env, fixture) {
   assert.equal((await anon()).status, 401);
   assert.equal((await anon({ 'oai-authenticated-user-id': 'attacker', 'oai-authenticated-user-email': 'attacker@example.test' })).status, 401);
   assert.equal((await anon({ Cookie: 'better-auth.session_token=forged' })).status, 401);
-  assert.deepEqual(await (await call('/session')).json(), { authenticated: true, admin: true });
+  assert.deepEqual(await (await call('/session')).json(), { authenticated: true, admin: true, requester: true, canClaim: true });
   assert.equal((await call('/auth/get-access-token', 'POST', { providerId: 'discord' })).status, 404);
   const ctx = await runtime.auth.$context;
   const [account] = await runtime.auth.api.listUserAccounts({ headers: new Headers({ Cookie: cookie }) });
@@ -46,6 +47,7 @@ export async function contract(runtime, env, fixture) {
   assert.equal((await call('/bridge', 'POST', { operation: 'orders' })).status, 403);
   assert.equal((await call('/bridge', 'POST', { operation: 'not-an-operation' }, { 'X-Kontor-Bridge-Key': env.BRIDGE_KEY })).status, 400);
   assert.equal((await call('/bridge', 'POST', { operation: 'orders' }, { 'X-Kontor-Bridge-Key': env.BRIDGE_KEY })).status, 200);
+  await memberContract(runtime, env, fixture, call);
   const login = await call('/auth/sign-in/social', 'POST', { provider: 'discord', callbackURL: '/' }, { Origin: env.BETTER_AUTH_URL });
   assert.equal(login.status, 200, await login.clone().text());
   const oauth = new URL((await login.json()).url);

@@ -19,7 +19,7 @@ const versionResponse = await fetch(`${base}/api/version`);
   }
   const session=await request('/api/session');
 assert.equal(session.status,200);
-assert.deepEqual(await session.json(),{authenticated:false,admin:false});
+assert.deepEqual(await session.json(),{authenticated:false,admin:false,requester:false,canClaim:false});
 const catalogResponse=await request('/api/catalog');
 assert.equal(catalogResponse.status,200);
 const catalog=await catalogResponse.json();

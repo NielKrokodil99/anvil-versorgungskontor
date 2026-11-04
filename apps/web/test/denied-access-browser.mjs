@@ -10,14 +10,14 @@ export async function checkDeniedAccess(browser, base, audit) {
       try {
         await context.addCookies([{ name: fixture.name, value: fixture.value, url: base, httpOnly: true, sameSite: 'Lax' }]);
         await context.addInitScript(value => localStorage.setItem('kontor-language', value), language);
-        assert.deepEqual(await (await context.request.get(`${base}/api/session`)).json(), { authenticated: true, admin: false });
+        assert.deepEqual(await (await context.request.get(`${base}/api/session`)).json(), { authenticated: true, admin: false, requester: false, canClaim: false });
         assert.equal((await context.request.get(`${base}/api/state`)).status(), 403, 'Real denied session cannot read management data');
         const page = await context.newPage();
         page.on('pageerror', error => errors.push(error.message));
         await page.goto(base);
         await page.waitForSelector('#modal[open] #access-denied-message');
         assert.equal(await page.locator('#modal-title').textContent(), language === 'en' ? 'Discord access not approved' : 'Discord-Zugriff nicht freigegeben');
-        assert.match(await page.locator('#access-denied-message').textContent(), language === 'en' ? /approved Discord role/ : /freigegebene Discord-Rolle/);
+        assert.match(await page.locator('#access-denied-message').textContent(), language === 'en' ? /approved clan role/ : /freigegebene Clanrolle/);
         assert.equal(await page.locator('#modal [data-action="logout"]').textContent(), language === 'en' ? 'Sign out' : 'Abmelden');
         assert.equal(await page.locator('#modal .primary[data-action="close"]').textContent(), language === 'en' ? 'Continue as visitor' : 'Als Besucher fortfahren');
         assert.equal(await page.locator('nav [data-page="settings"]').isVisible(), false);

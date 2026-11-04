@@ -18,7 +18,8 @@ Fill `.env` locally. Generate **three independent values**, for example with `op
 | `BETTER_AUTH_URL` | Canonical public HTTPS origin, no path, e.g. `https://kontor.example.org`; HTTP loopback is allowed for local testing |
 | `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` | Discord OAuth application credentials |
 | `DISCORD_GUILD_ID` | Official community server ID |
-| `DISCORD_ALLOWED_ROLE_IDS` | Comma-separated management role IDs from that server |
+| `DISCORD_ALLOWED_ROLE_IDS` | Comma-separated Kontor admin role IDs from that server |
+| `DISCORD_MEMBER_ROLE_IDS` | Comma-separated Member role IDs for website requests and Discord claiming |
 | `BETTER_AUTH_SECRET` | Random session/OAuth encryption secret, at least 32 characters |
 | `TOKEN_ENCRYPTION_KEY` | Separate 32-byte hex key for stored bot credentials |
 | `BRIDGE_KEY` | Separate random credential for the bot bridge, at least 32 characters |
@@ -26,7 +27,7 @@ Fill `.env` locally. Generate **three independent values**, for example with `op
 | `DATABASE_URL` | Only for external PostgreSQL; configure TLS according to that server's policy |
 | `BIND_ADDRESS`, `PORT` | Host binding, default `127.0.0.1:3000` |
 
-Register `BETTER_AUTH_URL` + `/api/auth/callback/discord` as the exact OAuth redirect in the Discord Developer Portal. A listed role grants **all** website management actions; there is currently no separate read-only/operator/admin role matrix. Bot staff/clan settings are separate from this website allowlist.
+Register `BETTER_AUTH_URL` + `/api/auth/callback/discord` as the exact OAuth redirect in the Discord Developer Portal. A listed role grants **all** website management actions; there is currently no separate read-only/operator/admin role matrix. Member roles allow requests and Discord claiming; active clan roles allow requests only. See the [permission matrix and upgrade steps](member-requests.md).
 
 ```sh
 docker compose config --quiet
@@ -42,7 +43,7 @@ For production, put a TLS reverse proxy in front of the loopback binding, preser
 
 ## Optional gateway bot
 
-Set `DISCORD_BOT_TOKEN` in `.env`. First use the management UI to save the bot's guild/channel and staff/clan policy, then:
+Set `DISCORD_BOT_TOKEN` in `.env`. First use the management UI to save the bot's guild/channel and requester clan approvals, then:
 
 ```sh
 docker compose --profile bot up --detach --wait

@@ -16,7 +16,8 @@ services:
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:?Set the Discord OAuth client ID}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:?Set the Discord OAuth client secret}
       DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:?Set the community guild ID}
-      DISCORD_ALLOWED_ROLE_IDS: ${DISCORD_ALLOWED_ROLE_IDS:?Set allowed role IDs}
+      DISCORD_ALLOWED_ROLE_IDS: ${DISCORD_ALLOWED_ROLE_IDS:?Set Kontor admin role IDs}
+      DISCORD_MEMBER_ROLE_IDS: ${DISCORD_MEMBER_ROLE_IDS:-}
       TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?Set a 32-byte hex key}
       BRIDGE_KEY: ${BRIDGE_KEY:?Set a random bridge key}
     volumes:

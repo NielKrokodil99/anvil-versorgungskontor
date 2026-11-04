@@ -1,7 +1,8 @@
 import release from '../release.json' with { type: 'json' };
-import { Domain, AppError } from '../domain.mjs';
+import { Domain, AppError, snowflake } from '../domain.mjs';
 import { persistence } from './persistence.mjs';
 import { identity, authHandler } from './auth.mjs';
+import { authConfig } from './config.mjs';
 import { encryptToken, decryptToken } from './secure-token.mjs';
 import { makeZip } from '../zip.mjs';
 import botBundle from '../bot-bundle.json' with { type: 'json' };
@@ -45,7 +46,19 @@ return async function route(req){
    const provided=req.headers.get('x-kontor-bridge-key');let difference=0;if(provided&&env.BRIDGE_KEY&&provided.length===env.BRIDGE_KEY.length){for(let i=0;i<provided.length;i++)difference|=provided.charCodeAt(i)^env.BRIDGE_KEY.charCodeAt(i);}else difference=1;if(difference||!provided||!env.BRIDGE_KEY)throw new AppError('Bot-Zugriff verweigert.',403);
    const {operation,args=[]}=await body(req);if(!Array.isArray(args)||args.length>5)throw new AppError('Ungültige Bot-Anfrage.');
    if(operation==='heartbeat'){const incoming=args[0];return json(await mutate(d=>{d.data.bot={state:String(incoming?.state||'unbekannt').slice(0,60),error:incoming?.error?String(incoming.error).slice(0,500):null,user:incoming?.user?String(incoming.user).slice(0,80):null};d.data.botHeartbeat=Date.now();return {ok:true};}));}
-   const reads=['settings','clans','clanForRoles','orders','order'];const writes=['createOrder','transition','markSynced','markSyncError'];
+   if(operation==='settings'){const {state}=await readState();const config=authConfig(env);return json({...state.settings,guildId:config.guildId,adminRoleIds:config.roles,memberRoleIds:config.memberRoles});}
+   if(operation==='actOnOrder'){
+    const [id,action,member]=args,config=authConfig(env);
+    if(!member||!snowflake(member.id)||member.guildId!==config.guildId||member.pending===true||!Array.isArray(member.roles)||member.roles.some(role=>!snowflake(role))||typeof member.name!=='string'||!member.name.trim()||member.name.length>80)throw new AppError('Discord-Mitgliedschaft ungültig.',403);
+    const admin=member.roles.some(role=>config.roles.includes(role)),canClaim=admin||member.roles.some(role=>config.memberRoles.includes(role));
+    if(!canClaim||!['accept','completed'].includes(action))throw new AppError('Für diese Aktion ist die Mitgliedsrolle erforderlich.',403);
+    return json(await mutate(d=>{
+     const order=d.order(id);
+     if(!order||!order.discord_message_id||order.discord_message_id!==member.messageId||order.discord_channel_id!==member.channelId)throw new AppError('Diese Nachricht gehört nicht zum Auftrag.',403);
+     return d.transition(id,action,{id:member.id,name:member.name,admin,canClaim});
+    }));
+   }
+   const reads=['orders','order'];const writes=['markSynced','markSyncError'];
    if(reads.includes(operation)){const {state}=await readState();return json((new Domain(state))[operation](...args));}
    if(writes.includes(operation))return json(await mutate(d=>(d)[operation](...args)));
    throw new AppError('Unbekannte Bot-Aktion.');
@@ -55,8 +68,20 @@ return async function route(req){
   let access={authenticated:false,admin:false,actor:null};
   // Missing deployment configuration never enables a fallback identity.
   if(env.BETTER_AUTH_SECRET)access=await identity(getAuth(),env,req,fetcher);
-  if(path==='/session'&&method==='GET')return json({authenticated:access.authenticated,admin:access.admin});
+  const {state:accessState}=await readState();
+  const requester=new Domain(accessState).canRequest(access.actor);
+  if(path==='/session'&&method==='GET')return json({authenticated:access.authenticated,admin:access.admin,requester,canClaim:!!access.actor?.canClaim});
   if(!access.authenticated)throw new AppError('Bitte mit deinem Discord-Konto anmelden.',401);
+  if(path==='/requests'&&method==='GET')return json(new Domain(accessState).requesterSnapshot(access.actor));
+  if(path==='/requests'&&method==='POST'){
+   const data=await body(req);return json(await mutate(d=>d.requestView(d.createRequest(data,access.actor))),201);
+  }
+  const requestPlan=/^\/requests\/(\d+)\/plan$/.exec(path);
+  if(requestPlan&&method==='GET'){
+   const domain=new Domain(accessState),order=domain.order(Number(requestPlan[1]));
+   if(!requester||!order||order.buyer_id!==access.actor?.id)throw new AppError('Anfrage nicht gefunden.',404);
+   return json(domain.plan(order.id));
+  }
   if(!access.admin)throw new AppError('Deine Discord-Rollen sind nicht für dieses Kontor freigegeben.',403);
   const actor=access.actor;
   
@@ -66,7 +91,7 @@ return async function route(req){
   match=/^\/orders\/(\d+)\/plan$/.exec(path);if(match&&method==='GET'){const {state}=await readState();return json(new Domain(state).plan(Number(match[1])));}
   if(path==='/clans'&&method==='POST'){const data=await body(req);return json(await mutate(d=>d.saveClan(data)),201);}
   match=/^\/clans\/(\d+)$/.exec(path);if(match&&method==='PUT'){const data=await body(req);return json(await mutate(d=>d.saveClan(data,Number(match[1]))));}
-  if(path==='/settings'&&method==='PUT'){const data=await body(req);return json(await mutate(d=>d.saveSettings(data)));}
+  if(path==='/settings'&&method==='PUT'){const data=await body(req);if(data.guildId!==authConfig(env).guildId)throw new AppError('Der Bot muss denselben Community-Server wie die Anmeldung verwenden.');return json(await mutate(d=>d.saveSettings({...data,staffRoleIds:[]})));}
   if(path==='/discord/prepare'&&method==='POST'){
    const data=await body(req);if(typeof data.token!=='string'||data.token.length<20||data.token.length>300||/\s/.test(data.token))throw new AppError('Bitte einen gültigen Bot-Token eingeben.');
    const application=await discord(data.token,'/oauth2/applications/@me'),encrypted=await encryptToken(data.token,env);

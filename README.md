@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>A supply hall for your Anvil Empires community.</strong><br>
-  Plan equipment, coordinate orders, and keep your clan supplied through Discord.
+  Request supplies on the web, claim the work in Discord, and keep your clan supplied.
 </p>
 
 <p align="center">
@@ -29,14 +29,14 @@
 
 Built for the **Pagans (Heiden)**, the **Kontor der Heiden** combines a public goods catalog and crafting planner with a protected order book and a Discord order bot. Its interface draws on longships, dark timber, iron, and green faction colors with brass accents.
 
-Visitors can browse and plan without an account. Supply managers sign in with Discord to manage orders, partner clans, and bot settings.
+Visitors can browse and plan without an account. Members and approved partner clans sign in with Discord to create requests and track their own orders. The Kontor role grants administration.
 
 ## Features
 
 - **Goods and recipes** — browse the public catalog and inspect crafting requirements.
 - **Crafting planner** — calculate raw materials, production steps, recipe variants, and estimated crafting times, with three tree views and plans saved in your browser.
 - **Shared order book** — coordinate pickup, delivery, and market-sale orders with your team.
-- **Discord integration** — accept orders through the bundled gateway bot and configure partner-clan and staff roles in the management UI.
+- **Discord integration** — post website requests as embeds; members claim and finish them with Discord buttons. Approve requester clan roles in the management UI.
 - **Role-based management access** — Better Auth handles Discord sign-in; the server checks community membership and allowed role IDs on every protected request.
 - **English and German** — switch languages in the app; your preference is saved, while player names and order text stay unchanged.
 - **Mobile and keyboard support** — responsive layouts, accessible dialogs, and automated headless Chromium/axe checks. See the [accessibility scope](docs/accessibility.md) for coverage and remaining manual checks.
@@ -78,7 +78,7 @@ BETTER_AUTH_URL=https://kontor.example.org
 
 `BETTER_AUTH_URL` is **your application's public origin**. Better Auth is built into the app; it does not need a separate authentication server. Replace the example with your own HTTPS address.
 
-Fill in the Discord OAuth credentials, community server ID, and comma-separated `DISCORD_ALLOWED_ROLE_IDS`. Generate a separate value for each of `BETTER_AUTH_SECRET`, `TOKEN_ENCRYPTION_KEY`, and `BRIDGE_KEY` by running this command three times:
+Fill in the Discord OAuth credentials and community server ID. Set `DISCORD_ALLOWED_ROLE_IDS` to the Kontor admin role IDs and `DISCORD_MEMBER_ROLE_IDS` to the Member role IDs (comma-separated). Generate a separate value for each of `BETTER_AUTH_SECRET`, `TOKEN_ENCRYPTION_KEY`, and `BRIDGE_KEY` by running this command three times:
 
 ```sh
 openssl rand -hex 32
@@ -104,20 +104,20 @@ The default host binding is `127.0.0.1:3000`. Configure your HTTPS reverse proxy
 
 ### 3. Start the included bot
 
-Set `DISCORD_BOT_TOKEN` in `.env`. In **Discord & setup**, configure the bot's server, order channel, and staff roles, and invite it to your server using the setup tools. Then run:
+Set `DISCORD_BOT_TOKEN` in `.env`. In **Discord & setup**, configure the bot's server and notification channel, and invite it to your server using the setup tools. Then run:
 
 ```sh
 docker compose --profile bot pull
 docker compose --profile bot up --no-build --detach --wait
 ```
 
-Use a dedicated test channel and try **`/testauftrag`** to check the order flow. Web and bot share the order book through the internal API; the bot does not open the database directly.
+Use a dedicated test channel. Submit a website request, claim its embed with the Member role, then mark it finished. The admin portal also has a test-order button. Web and bot share the order book through the internal API; the bot does not open the database directly.
 
 ## Discord access
 
 Discord sign-in confirms identity. Management access additionally requires membership in the configured community server and at least one role listed in `DISCORD_ALLOWED_ROLE_IDS`. Each allowed role grants full website management access.
 
-Users without an approved role see a dialog explaining the requirement and can sign out or continue browsing as visitors. Bot staff and partner-clan roles are configured separately from the website allowlist. See [Discord authentication and bot setup](docs/discord-auth-and-bot.md).
+Users without an approved role see a dialog explaining the requirement and can sign out or continue browsing as visitors. Member roles grant requests and Discord claiming; active clan roles grant website requests only. Requesters see their own orders, while the Kontor role grants management. See the [permission matrix and upgrade steps](docs/member-requests.md). See [Discord authentication and bot setup](docs/discord-auth-and-bot.md).
 
 ## Updates and versioning
 

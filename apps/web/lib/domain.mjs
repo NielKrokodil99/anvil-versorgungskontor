@@ -10,6 +10,25 @@ export class Domain{
  settings(){return this.data.settings;}
  clans(){return this.data.clans;}
  clanForRoles(roles){return this.clans().filter(c=>c.active&&c.role_id&&roles.includes(c.role_id));}
+ requestClans(actor){
+  if(!actor)return [];
+  return this.clans().filter(c=>c.active&&(actor.admin||(actor.member&&c.id===1)||(c.role_id&&actor.roles?.includes(c.role_id))));
+ }
+ canRequest(actor){return !!actor&&(actor.admin||actor.member||this.requestClans(actor).length>0);}
+ createRequest(data,actor){
+  if(!this.canRequest(actor))throw new AppError('Deine Discord-Rollen sind nicht für Anfragen freigegeben.',403);
+  if(!this.requestClans(actor).some(c=>c.id===Number(data.clan_id)))throw new AppError('Dieser Clan ist nicht für dein Konto freigegeben.',403);
+  return this.createOrder({...data,buyer_name:actor.name},actor);
+ }
+ requesterSnapshot(actor){
+  if(!this.canRequest(actor))throw new AppError('Deine Discord-Rollen sind nicht für Anfragen freigegeben.',403);
+  const orders=this.orders().filter(o=>o.buyer_id===actor.id).map(o=>this.requestView(o));
+  return {orders,clans:this.requestClans(actor).map(({id,name,active})=>({id,name,active})),catalog,recipes,statuses,modes};
+ }
+ requestView(o){
+  const {id,clan_id,clan_name,buyer_name,lines,mode,market,notes,price,status,assignee_name,created_at,updated_at,events}=o;
+  return {id,clan_id,clan_name,buyer_name,lines,mode,market,notes,price,status,assignee_name,created_at,updated_at,events};
+ }
  orders(){return this.data.orders.map(o=>({...o,clan_name:this.clans().find(c=>c.id===o.clan_id)?.name||'Unbekannt'})).sort((a,b)=>b.id-a.id);}
  order(id){return this.orders().find(o=>o.id===Number(id))||null;}
  saveSettings(d){if(d.guildId&&!snowflake(d.guildId))throw new AppError('Ungültige Server-ID.');if(d.channelId&&!snowflake(d.channelId))throw new AppError('Ungültige Kanal-ID.');if(!Array.isArray(d.staffRoleIds)||d.staffRoleIds.length>20||d.staffRoleIds.some(v=>!snowflake(v)))throw new AppError('Ungültige Mitarbeiter-Rollen-IDs.');this.data.settings={name:text(d.name,'Kontorname',60),guildId:d.guildId||'',channelId:d.channelId||'',staffRoleIds:d.staffRoleIds};return this.settings();}
@@ -23,7 +42,7 @@ export class Domain{
   if(this.orders().length>=1500)throw new AppError('Das Auftragsbuch ist voll. Bitte exportieren und eine Archivierung mit der Kontorleitung abstimmen.');
   const now=new Date().toISOString(),o={id:this.data.nextOrderId++,clan_id:clan.id,buyer_id:actor.id,buyer_name:text(d.buyer_name||actor.name,'Besteller',80),lines:[...merged].map(([item,quantity])=>({item,quantity})),mode:d.mode,market:text(d.market,'Markt / Treffpunkt',120),notes:text(d.notes||'','Hinweise',1000,false),price,status:'open',assignee_id:null,assignee_name:null,created_at:now,updated_at:now,version:1,synced_version:0,discord_message_id:null,discord_channel_id:null,discord_error:null,request_id:requestId,events:[{actor:actor.name,action:'Auftrag erstellt',created_at:now}]};this.data.orders.push(o);return this.order(o.id);
  }
- transition(id,action,actor){const o=this.data.orders.find(o=>o.id===Number(id));if(!o)throw new AppError('Auftrag nicht gefunden.',404);let next;if(action==='accept'){if(!actor.staff)throw new AppError('Nur Mitarbeiter können Aufträge annehmen.',403);if(o.status!=='open')throw new AppError('Dieser Auftrag wurde bereits angenommen oder geschlossen.',409);next='accepted';o.assignee_id=actor.id;o.assignee_name=actor.name;}else if(action==='cancel'){if(['completed','cancelled'].includes(o.status))throw new AppError('Dieser Auftrag ist bereits geschlossen.',409);if(!actor.admin&&!(actor.staff&&o.assignee_id===actor.id)&&!(o.status==='open'&&o.buyer_id===actor.id))throw new AppError('Keine Berechtigung zum Stornieren.',403);next='cancelled';}else{if(!actor.staff||(!actor.admin&&o.assignee_id!==actor.id))throw new AppError('Nur der zuständige Bearbeiter kann den Status ändern.',403);next={accepted:'working',working:'ready',ready:o.mode==='pickup'?'completed':'transit',transit:'completed'}[o.status];if(!next||action!==next)throw new AppError('Dieser Statuswechsel ist nicht möglich.',409);}o.status=next;o.version++;o.updated_at=new Date().toISOString();o.events.push({actor:actor.name,action:statuses[next],created_at:o.updated_at});return this.order(o.id);}
+ transition(id,action,actor){const o=this.data.orders.find(o=>o.id===Number(id));if(!o)throw new AppError('Auftrag nicht gefunden.',404);let next;if(action==='accept'){if(!actor.canClaim&&!actor.admin)throw new AppError('Nur Mitglieder können Aufträge annehmen.',403);if(o.status!=='open')throw new AppError('Dieser Auftrag wurde bereits angenommen oder geschlossen.',409);next='accepted';o.assignee_id=actor.id;o.assignee_name=actor.name;}else if(action==='cancel'){if(['completed','cancelled'].includes(o.status))throw new AppError('Dieser Auftrag ist bereits geschlossen.',409);if(!actor.admin&&!(actor.canClaim&&o.assignee_id===actor.id)&&!(o.status==='open'&&o.buyer_id===actor.id))throw new AppError('Keine Berechtigung zum Stornieren.',403);next='cancelled';}else{if((!actor.canClaim&&!actor.admin)||(!actor.admin&&o.assignee_id!==actor.id))throw new AppError('Nur der zuständige Bearbeiter kann den Status ändern.',403);next=action==='completed'&&['accepted','working','ready','transit'].includes(o.status)?'completed':{accepted:'working',working:'ready',ready:o.mode==='pickup'?'completed':'transit',transit:'completed'}[o.status];if(!next||action!==next)throw new AppError('Dieser Statuswechsel ist nicht möglich.',409);}o.status=next;o.version++;o.updated_at=new Date().toISOString();o.events.push({actor:actor.name,action:statuses[next],created_at:o.updated_at});return this.order(o.id);}
  markSynced(id,messageId,channelId,version){const o=this.data.orders.find(o=>o.id===Number(id));if(!o)throw new AppError('Auftrag nicht gefunden.',404);o.discord_message_id=messageId;o.discord_channel_id=channelId;o.synced_version=version;o.discord_error=null;return {ok:true};}
  markSyncError(id,message){const o=this.data.orders.find(o=>o.id===Number(id));if(o)o.discord_error=text(message,'Fehlermeldung',500,false);return {ok:true};}
  plan(id){const o=this.order(id);if(!o)throw new AppError('Auftrag nicht gefunden.',404);return materialPlan(o.lines);}
