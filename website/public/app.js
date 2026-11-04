@@ -4,7 +4,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const num = n => Number(n).toLocaleString(locale());
 const date = d => new Date(d).toLocaleString(locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 let state, page = 'orders', filter = 'active', search = '', catSearch = '', category = '', polling = false, toastTimer;
-const pageNames = { orders: 'Auftragsbuch', catalog: 'Waren & Rezepte', clans: 'Partnerclans', settings: 'Discord & Einrichtung' };
+const pageNames = { orders: 'Auftragsbuch', catalog: 'Waren & Rezepte', planner: 'Crafting-Planer', clans: 'Partnerclans', settings: 'Discord & Einrichtung' };
 const symbols = { 'Nahrung': '♨', 'Holz': '♧', 'Erze & Metalle': '◈', 'Materialien': '▱', 'Waffen': '⚔', 'Rüstungen': '♜', 'Kleidung': '♙', 'Pfeile': '➶', 'Belagerung': '♖', 'Tiere': '♞', 'Schiffe & Transport': '⚓' };
 const localCatalog = () => state.catalog.map(i => ({ ...i, name: language === 'en' ? i.id : i.name }));
 const quantityLabel = (n, de, one, many) => language === 'de' ? de : n === 1 ? one : many;
@@ -28,7 +28,7 @@ function updateConnectionStatus() { if (!$('#web-bot-status'))
 function navigate(next) { if (!pageNames[next])
     return; page = next; history.replaceState(null, '', ui `#${page}`); renderPage(); }
 function renderPage() { if (!state)
-    return; $$('[data-page]').forEach(el => el.classList.toggle('active', el.dataset.page === page)); $('#breadcrumb').textContent = t(pageNames[page]); ({ orders: renderOrders, catalog: renderCatalog, clans: renderClans, settings: renderSettings }[page])(); }
+    return; $$('[data-page]').forEach(el => el.classList.toggle('active', el.dataset.page === page)); $('#breadcrumb').textContent = t(pageNames[page]); ({ orders: renderOrders, catalog: renderCatalog, planner: renderPlanner, clans: renderClans, settings: renderSettings }[page])(); }
 const head = (kicker, title, description, actions = '') => ui `<div class="page-head${page === 'orders' ? ' faction-hero' : ''}"><div><div class="kicker">${esc(kicker)}</div><h1>${esc(title)}</h1><p>${esc(description)}</p></div><div class="head-actions">${actions}</div></div>`;
 function filteredOrders() { return state.orders.filter(o => { const inTab = filter === 'active' ? !['completed', 'cancelled'].includes(o.status) : filter === 'work' ? ['accepted', 'working', 'ready'].includes(o.status) : filter === 'archive' ? ['completed', 'cancelled'].includes(o.status) : o.status === filter; const haystack = ui `${code(o)} ${o.clan_name} ${o.buyer_name} ${o.market} ${o.lines.map(l => ui `${l.item} ${item(l.item)?.name}`).join(' ')}`; return inTab && haystack.toLocaleLowerCase('de').includes(search.toLocaleLowerCase('de')); }); }
 function renderOrders() {
@@ -46,6 +46,66 @@ function renderCatalog() { const categories = [...new Set(localCatalog().map(i =
 function renderCatalogResults() { const items = localCatalog().filter(i => (!category || i.category === category) && ui `${i.name} ${i.id}`.toLocaleLowerCase('de').includes(catSearch.toLocaleLowerCase('de'))); $('#catalog-count').textContent = ui `${num(items.length)} ${quantityLabel(items.length, uiText("Artikel"), 'item', 'items')}`; $('#catalog-results').innerHTML = items.length ? items.map(i => ui `<button class="item-card" data-item="${esc(i.id)}"><span class="item-symbol">${symbols[i.category] || '◇'}</span><span class="category-label">${esc(t(i.category))}</span><h3>${esc(i.name)}</h3><p>${esc(i.id)}</p>${state.recipes.some(r => r.item === i.id) ? uiText("<span class=\"recipe-state\">\u25C8 Rezept ansehen \u2197</span>") : ui `<span class="recipe-state missing">${['Horse', 'Donkey'].includes(i.id) ? uiText("Z\u00E4hmung / Zucht") : uiText("Rezept noch nicht hinterlegt")} ↗</span>`}</button>`).join('') : uiText("<p>Keine Artikel gefunden.</p>"); }
 function renderClans() { $('#main').innerHTML = head(uiText("VERB\u00DCNDETE & FREIGABEN"), uiText("Euer Bund. Eure Verb\u00FCndeten."), uiText("Nur Mitglieder mit einer freigegebenen Discord-Clanrolle d\u00FCrfen bestellen."), ui `<button class="primary" data-action="new-clan">＋ Partnerclan hinzufügen</button>`) + ui `<p class="info-line">Jeder Partnerclan erhält eine eigene Discord-Rolle. Weise diese Rolle den Mitgliedern auf deinem Server zu. Mitarbeiterrollen richtest du unter „Discord & Einrichtung“ ein.</p><div class="clan-grid">${state.clans.map(c => ui `<article class="clan-card"><div class="clan-card-head"><span class="avatar">${esc(c.name[0])}</span><div><h3>${esc(c.name)}</h3><span class="tag ${c.active ? '' : 'inactive'}">${c.id === 1 ? uiText("Eigener Clan") : c.active ? uiText("Freigeschaltet") : uiText("Gesperrt")}</span></div></div><p>${c.id === 1 ? uiText("Interne Bestellungen der Kontorleitung und eurer Mitarbeiter.") : uiText("Bestellberechtigung \u00FCber die zugeordnete Discord-Rolle.")}</p><div class="role">${esc(c.role_id || uiText("Intern \u00B7 keine Partnerrolle erforderlich"))}</div><div class="clan-card-bottom"><small>${state.orders.filter(o => o.clan_id === c.id).length} Aufträge gesamt</small><button data-edit-clan="${c.id}">Bearbeiten ↗</button></div></article>`).join('')}</div>`; }
 function renderSettings() { const s = state.settings, d = state.discord, ready = d.configured && s.guildId && s.channelId; $('#main').innerHTML = head(uiText("PRIVATES KONTOR & DISCORD-TEST"), uiText("Dein Discord. Dein Testkanal."), uiText("Richte den Bot einmal ein und teste den gesamten Bestellablauf in einem eigenen Kanal.")) + ui `<div class="settings-grid"><div><section class="panel"><div class="eyebrow">01 · BOT VORBEREITEN</div><h2>Bot prüfen & Einladung erstellen</h2><p>Lege im <a href="https://discord.com/developers/applications" target="_blank" rel="noreferrer">Discord Developer Portal ↗</a> eine Anwendung an. Unter „Bot“ den Token kopieren und hier eingeben. „Interactions Endpoint URL“ bleibt leer.</p><form id="bot-prepare-form"><label>Discord-Bot-Token<input name="token" type="password" autocomplete="off" required placeholder="Token direkt aus dem Developer Portal"><small>Der Token wird verschlüsselt gespeichert und erscheint nicht im Export.</small></label><div class="form-actions"><button class="primary" type="submit">Bot prüfen & Einladung erstellen →</button></div></form>${d.inviteUrl ? ui `<div class="divider"></div><p><span class="tag">Bot geprüft</span></p><a class="export-link" href="${esc(d.inviteUrl)}" target="_blank" rel="noreferrer">Bot zu meinem Discord-Server hinzufügen ↗</a><p class="supply-note">Einladung auf Discord bestätigen und danach hier fortfahren. Der Bot benötigt keine Administratorrechte.</p>` : ''}</section><section class="panel"><div class="eyebrow">02 · GETRENNT TESTEN</div><h2>Server & Testkanal festlegen</h2><p>Erstelle einen normalen Textkanal wie <strong>#kontor-test</strong> und gib dem Bot dort Lese- und Schreibrechte. Aktiviere in Discord den Entwicklermodus, um IDs per Rechtsklick zu kopieren.</p><form id="settings-form"><div class="form-grid"><label class="full">Name des Kontors<input name="name" value="${esc(s.name)}" required maxlength="60"></label><label>Discord-Server-ID<input name="guildId" value="${esc(s.guildId)}" required inputmode="numeric" placeholder="Server → ID kopieren"></label><label>Discord-Testkanal-ID<input name="channelId" value="${esc(s.channelId)}" required inputmode="numeric" placeholder="#kontor-test → ID kopieren"></label><label class="full">Mitarbeiter-Rollen-IDs (optional, mit Komma trennen)<input name="staffRoleIds" value="${esc(s.staffRoleIds.join(', '))}" placeholder="Rollen für Produzenten und Transporteure"><small>Als Discord-Administrator kannst du direkt testen. Andere Mitarbeiter benötigen eine dieser Rollen.</small></label></div><div class="form-actions"><button type="submit">Server & Testkanal speichern</button></div></form></section><section class="panel"><div class="eyebrow">03 · STARTEN & AUSPROBIEREN</div><h2>Dein fertiges Bot-Paket</h2><p>ZIP entpacken und <strong>Start-Bot.cmd</strong> doppelt anklicken. Voraussetzung: Node.js 24 oder neuer. Der Bot verwendet dasselbe Auftragsbuch wie diese Website.</p>${ready ? uiText("<a class=\"export-link\" href=\"/api/bot/download\" download>Pers\u00F6nliches Discord-Bot-Paket herunterladen \u2193</a>") : uiText("<p class=\"info-line\">Zuerst den Bot pr\u00FCfen und Server sowie Testkanal speichern. Danach steht dein pers\u00F6nliches Paket bereit.</p>")}<p class="supply-note">Das persönliche Paket enthält Zugangsdaten. Bewahre es bei dir auf. Das Bot-Fenster bleibt für Discord offen; deine Website ist unabhängig davon online.</p><div class="divider"></div><div id="web-bot-status" class="info-line">${esc(t(d.state))}${d.user ? ' · ' + esc(d.user) : ''}</div><p id="web-bot-error" class="error">${esc(d.error || '')}</p><button class="primary" data-action="test-order"${d.live && d.state === 'verbunden' ? '' : ' disabled'}>Testauftrag in Discord senden →</button><p class="supply-note">Oder im Testkanal <strong>/testauftrag</strong> eingeben. Der markierte Testauftrag benötigt keine echte Ware. Danach „Annehmen → Bearbeiten → Bereit → Abschließen“ durchspielen.</p></section></div><aside><section class="panel"><div class="eyebrow">NUR FÜR DICH</div><h2>Deine Website bleibt privat.</h2><p>Du öffnest dein Kontor mit deinem ChatGPT-Konto. Partner sehen die Website nicht. Sie können über Discord bestellen, sobald du ihre Clanrolle unter „Partnerclans“ freigeschaltet hast.</p><p>Aufträge aus Discord erscheinen hier. Änderungen auf der Website werden vom laufenden Bot nach Discord übertragen.</p></section><section class="panel"><h2>Dein erster Discord-Test</h2><ol class="guide"><li><strong>Bot einladen.</strong> Token prüfen und den erzeugten Link öffnen.</li><li><strong>Testkanal speichern.</strong> Einen separaten Textkanal wie <code>#kontor-test</code> verwenden.</li><li><strong>Paket starten.</strong> ZIP herunterladen, entpacken und <code>Start-Bot.cmd</code> öffnen.</li><li><strong>Auftrag testen.</strong> Im Kanal <code>/testauftrag</code> nutzen und alle Schaltflächen durchgehen.</li><li><strong>Partner freigeben.</strong> Clanrolle eintragen und mit <code>/bestellen</code> testen lassen.</li></ol><p class="info-line">Bot-Rechte: Kanal ansehen, Nachrichten senden, Links einbetten und Nachrichtenverlauf anzeigen. Keine privilegierten Intents erforderlich.</p></section><section class="panel"><h2>Aufträge & Sicherung</h2><p>Abholung wird nach Übergabe abgeschlossen. Lieferungen und Marktverkäufe wechseln zuerst zu „Unterwegs“.</p><p>Nach Änderungen an Server, Kanal oder Token: Bot beenden, neues Paket herunterladen und erneut starten.</p><a class="export-link" href="/api/export" download>Aufträge und Clans exportieren ↓</a><p class="supply-note">Der Export enthält keine Bot-Token und keine Zugangsdaten.</p></section></aside></div>`; }
+const PLANNER_STORAGE = 'anvil-kontor-planner-v1';
+function plannerState(value) {
+    if (!value || !Array.isArray(value.list))
+        return null;
+    const strings = v => Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string' && x.length <= 160))].slice(0, 2000) : [];
+    const choices = Object.fromEntries(Object.entries(value.choice || {}).filter(([key, v]) => key.length <= 160 && typeof v === 'string' && v.length <= 180).slice(0, 2000));
+    return { list: value.list.filter(e => e && ['s', 'i'].includes(e.t) && typeof e.id === 'string' && e.id.length <= 160 && Number.isFinite(e.q) && e.q >= 1 && e.q <= 1000000).slice(0, 500).map(e => ({ t: e.t, id: e.id, q: Math.round(e.q), lvl: Math.max(0, Math.min(32, Math.round(e.lvl || 0))) })), choice: choices, raw: strings(value.raw), done: strings(value.done), doneSteps: strings(value.doneSteps), example: !!value.example, opts: { round: value.opts?.round !== false, crates: !!value.opts?.crates, view: ['graph', 'all', 'list'].includes(value.opts?.view) ? value.opts.view : 'graph', allBuild: typeof value.opts?.allBuild === 'string' ? value.opts.allBuild.slice(0, 160) : '' } };
+}
+function renderPlanner() {
+    $('#main').innerHTML = head(uiText("HANDWERK & BAUPLANUNG"), uiText("Crafting-Aufwand im Blick."), uiText("Plane Geb\u00E4ude und Gegenst\u00E4nde bis zum Rohstoff \u2013 mit Rezeptvarianten, Herstellschritten und Zeitbedarf.")) + ui `<div class="planner-notes"><p>Dein Bauplaner mit 192 Materialien und Gegenständen, 164 Rezepten und 335 Bauplätzen. Datenstand der eingebundenen Datei: 02.11.2026.</p><p>Die geschätzte Zeit summiert die hinterlegten Herstellzeiten. Sammeln, Transport, Wartezeiten und parallele Produktion werden nicht eingerechnet.</p><small>Deine Planung und abgehakten Schritte werden in diesem Browser gespeichert. Die Beispielliste kannst du jederzeit leeren oder neu laden.</small></div><iframe id="planner-frame" class="planner-frame" src="/planner/index.html?lang=${language}" title="Crafting- und Bauplaner" sandbox="allow-scripts allow-downloads" allow="clipboard-write" loading="eager"></iframe>`;
+}
+window.addEventListener('message', event => {
+    const frame = $('#planner-frame');
+    if (!frame || event.source !== frame.contentWindow || !event.data || typeof event.data !== 'object')
+        return;
+    if (event.data.type === 'kontor-planner-ready') {
+        let saved = null;
+        try {
+            saved = plannerState(JSON.parse(localStorage.getItem(PLANNER_STORAGE) || 'null'));
+        }
+        catch { }
+        frame.contentWindow.postMessage({ type: 'kontor-planner-init', state: saved }, '*');
+    }
+    else if (event.data.type === 'kontor-planner-save') {
+        const saved = plannerState(event.data.state);
+        if (!saved)
+            return;
+        const serialized = JSON.stringify(saved);
+        if (serialized.length > 1000000)
+            return;
+        try {
+            localStorage.setItem(PLANNER_STORAGE, serialized);
+        }
+        catch { }
+    }
+    else if (event.data.type === 'kontor-planner-height') {
+        const height = Number(event.data.height);
+        if (Number.isFinite(height) && height > 0)
+            frame.style.height = Math.min(2400, Math.max(820, Math.ceil(height))) + 'px';
+    }
+    else if (event.data.type === 'kontor-planner-copy' && typeof event.data.text === 'string' && event.data.text.length <= 200000) {
+        const respond = ok => frame.contentWindow?.postMessage({ type: 'kontor-planner-copy-result', ok }, '*');
+        Promise.resolve().then(async () => { if (!navigator.clipboard?.writeText)
+            throw Error('Clipboard unavailable'); await navigator.clipboard.writeText(event.data.text); respond(true); }).catch(() => {
+            const field = document.createElement('textarea');
+            field.value = event.data.text;
+            field.style.position = 'fixed';
+            field.style.opacity = '0';
+            document.body.appendChild(field);
+            field.select();
+            let copied = false;
+            try {
+                copied = document.execCommand('copy');
+            }
+            catch { }
+            field.remove();
+            respond(copied);
+        });
+    }
+});
 function modal(title, body, footer = '', eyebrow = uiText("VERSORGUNGSKONTOR")) { $('#modal-content').innerHTML = ui `<div class="modal-head"><div><div class="eyebrow">${esc(eyebrow)}</div><h2>${esc(title)}</h2></div><button class="close" data-action="close" aria-label="Schließen">×</button></div>${body}${footer ? ui `<div class="modal-footer">${footer}</div>` : ''}`; if (!$('#modal').open)
     $('#modal').showModal(); }
 function itemOptions(selected = 'Trencher Bread') { return [...new Set(localCatalog().map(i => i.category))].map(c => ui `<optgroup label="${esc(t(c))}">${localCatalog().filter(i => i.category === c).map(i => ui `<option value="${esc(i.id)}"${i.id === selected ? ' selected' : ''}>${esc(i.name)} · ${esc(i.id)}</option>`).join('')}</optgroup>`).join(''); }
@@ -245,7 +305,7 @@ document.addEventListener('submit', async (e) => {
 setInterval(async () => { if (!state || polling)
     return; polling = true; try {
     const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName);
-    await refresh(!$('#modal').open && !typing && page !== 'settings');
+    await refresh(!$('#modal').open && !typing && page !== 'settings' && page !== 'planner');
 }
 catch { }
 finally {

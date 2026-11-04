@@ -21,3 +21,7 @@ Die Website und der Bot teilen sich das Online-Auftragsbuch. Der Bot muss für D
 ## Sprache
 
 Die Website bietet **DE / EN** mit gespeicherter Sprachauswahl. Eigene Namen und Bestelltexte bleiben unverändert.
+
+## Crafting-Planer
+
+Ein eigener Reiter integriert den bereitgestellten Bauplaner mit Rohstoffbedarf, Herstellschritten, Rezeptvarianten, drei Baumansichten und Zeitabschätzungen. Grundlage: 192 Items, 164 Rezepte und 335 Bauplätze aus der mitgelieferten Datei mit Stand 02.11.2026. Die Planung wird im Browser gespeichert und unterstützt DE/EN.

@@ -1,5 +1,6 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {localizeSource} from './scripts/localize-source.mjs';
+import {preparePlanner} from './scripts/prepare-planner.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8'),write=(p,s)=>writeFileSync(new URL(p,import.meta.url),s);
 let markup=read('./ui/base-index.html').split('<body>')[1].split('</body>')[0];markup=markup.replace('Lokales Kontor · Daten auf deinem Rechner','Privates Kontor · gemeinsam online gespeichert').replace('Verwaltung · Abmelden ↗','Privater Zugang · Abmelden ↗');write('./lib/shell-markup.json',JSON.stringify(markup));
 let app=read('./ui/base-app.js');
@@ -26,7 +27,12 @@ app=app.replaceAll('>${esc(c)}</option>',' value="${esc(c)}">${esc(t(c))}</optio
 app=app.replaceAll('.textContent=pageNames[page]','.textContent=t(pageNames[page])').replaceAll('.textContent=message;','.textContent=t(message);').replaceAll('.textContent=error.message','.textContent=t(error.message)').replaceAll('.textContent=e.message','.textContent=t(e.message)').replaceAll('.textContent=d.state+', '.textContent=t(d.state)+');
 app=app.replace("$('#side-status').textContent=state.discord.state==='verbunden'?'Discord verbunden':'Discord '+(state.discord.configured?'getrennt':'einrichten');", "$('#side-status').textContent=state.discord.state==='verbunden'?t('Discord verbunden'):state.discord.configured?t('Discord getrennt'):t('Discord einrichten');");
 app=app.replace('try{const session=await api(\'/session\');',read('./ui/i18n-controls.js')+"\ntry{const session=await api('/session');");
+app=app.replace("catalog:'Waren & Rezepte',","catalog:'Waren & Rezepte',planner:'Crafting-Planer',");
+app=app.replace('catalog:renderCatalog,','catalog:renderCatalog,planner:renderPlanner,');
+app=app.replace("page!=='settings'","page!=='settings'&&page!=='planner'");
+app=app.replace('function modal(',read('./ui/planner/host.js')+'\nfunction modal(');
 write('./public/app.js',localizeSource(app));
 write('./public/i18n.js','const translations='+read('./ui/en.json')+';\n'+read('./ui/i18n-runtime.mjs'));
+preparePlanner();
 const domain=read('./lib/domain.mjs').split('\n').filter(l=>l.startsWith('export class AppError')||l.startsWith('export const statuses=')||l.startsWith('export const modes=')).join('\n');
 const files={'bridge.mjs':read('./bot/bridge.mjs'),'discord.mjs':read('./bot/discord.mjs'),'catalog.mjs':read('./lib/catalog.mjs'),'store.mjs':domain,'Start-Bot.cmd':read('./bot/Start-Bot.cmd'),'ANLEITUNG.txt':read('./bot/ANLEITUNG.txt')};write('./lib/bot-bundle.json',JSON.stringify(files));console.log('Website und Bot-Paket vorbereitet (ohne Zugangsdaten im Quellcode).');
