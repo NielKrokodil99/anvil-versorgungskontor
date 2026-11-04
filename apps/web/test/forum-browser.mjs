@@ -20,6 +20,7 @@ export async function checkForumTickets(browser,base,audit){
    assert.equal(await page.locator('#modal [data-transition="help_clear"]').count(),role==='admin'?1:0);
    assert.equal(await page.locator('#modal script').count(),0);
    assert.match(await page.locator('#modal').textContent(),/Need a cart <script>fixture<\/script>/);
+   assert.equal(await page.locator('#modal .support-note').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,'Long help text wraps within the dialog');
    await audit(page,`forum-ticket-${role}-${width}-${language}`,page);
    await page.keyboard.press('Escape');
    if(role==='admin'){

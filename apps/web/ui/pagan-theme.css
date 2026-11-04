@@ -74,3 +74,5 @@ body{background:radial-gradient(ellipse at 100% 0%,#354c3545,transparent 48%),va
 .startup-card[data-stopped] .loading-spinner{display:none}
 @keyframes kontor-loading{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.loading-spinner{animation:none}}
+
+.support-note{overflow-wrap:anywhere;white-space:pre-wrap}

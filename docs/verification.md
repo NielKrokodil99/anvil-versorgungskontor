@@ -1,5 +1,15 @@
 # Verification record
 
+## Forum tickets, feature branch for reserved 0.6.0 (2026-11-04)
+
+Implementation milestone `5563262` is on `feature/forum-tickets`. The owner explicitly requires **no merge or release until further instruction**. Package versions remain unchanged; 0.5.0 belongs to the separate 3D viewer. Feature CI may verify Docker, but this branch does not publish an image.
+
+Local `npm run check`, `npm run build`, `npm run test:api`, `npm run test:worker`, `npm run test:d1`, and the shared PostgreSQL 18.6 contract passed. Headless Chromium passed **146 audits** with zero axe violations, page-overflow failures or uncaught runtime errors. After a final support-text wrapping refinement, all eight forum screens passed focused axe/layout and interaction checks with a long unbroken description; check/build/built-Worker also passed again. Mobile forum details were visually inspected. Documentation link targets and Git whitespace checks passed.
+
+Coverage includes exact tag names and optional tags, preserved unrelated tags, requester-only mentions, current Member/Kontor permissions, clan-owner help, wrong-message rejection, one winner for concurrent creation/claims, help cooldown/resolution, one confirmed support notice, lost-response recovery across bot restart and archived threads, locked-thread handling, permanent-versus-ambiguous creation failures, explicit recovery, safe embed limits and escaped descriptions. Portal checks cover scoped ticket links, fixed German tag names in both languages, admin help resolution, and recovery confirmation/cancel behavior at 320/1440px. The existing requester/admin/anonymous/planner/update matrix remains green.
+
+Discord HTTP responses were fixtures. No real threads, pings, credentials, production data or deployed host were used. A live server smoke test must verify forum visibility, permissions, tags and mention delivery after an authorized release. Automated accessibility tests do not certify full WCAG conformance; existing manual-review limits remain.
+
 ## Startup recovery and loading performance, patch 0.4.1 (2026-11-04)
 
 Local `npm run check`, `npm run build`, `npm run test:api`, `npm run test:worker`, `npm run test:d1`, and the shared PostgreSQL 18.6 contract passed on Node 24.22.2. Headless Chromium passed **138 audits** with zero axe violations, document-overflow failures or uncaught runtime errors. The mobile English loading screen was visually inspected. Documentation link targets and Git whitespace checks passed. [Release CI](https://github.com/NielKrokodil99/anvil-versorgungskontor/actions/runs/41856850200) passed, including actual Docker startup/persistence and GHCR publication. Anonymous `0.4.1` and `latest` manifests match `sha256:7bae4a27b9081f9b2b2badfe68c732db79a91df881c1f75d1ce7dcb4db3ba388`. No production host or live Discord verification is implied.
