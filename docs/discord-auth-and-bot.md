@@ -25,3 +25,10 @@ Discord can deliver slash-command interactions to an HTTPS endpoint. A Worker co
 For that future path, persist interaction IDs for idempotency, share command authorization/domain rules, and use a durable outbox with retries for order-message updates. Mutation-triggered dispatch replaces continuous order polling; scheduled recovery handles failed deliveries. Never let an acknowledged background task be the only copy of an unsent update. Test duplicate deliveries, invalid signatures, stale requests, Discord rate limits, and restart/retry behavior.
 
 The initial two-path deployment keeps the gateway bot to preserve current behavior. An HTTP-interactions rewrite can later remove its always-on hosting requirement.
+
+
+## Why the Discord settings page remains
+
+Bundling the gateway bot in the Docker image provides its executable and runtime. The settings page still stores the bot’s guild, order channel and staff roles, shows its connection status, and sends test orders. Website access roles in `DISCORD_ALLOWED_ROLE_IDS` remain separate from bot staff/clan authorization. The bot reads these operational settings through the shared application bridge.
+
+Docker operators start the included service with the Compose `bot` profile and provide `DISCORD_BOT_TOKEN` in their host environment. The UI’s token-check/invitation tool and the optional ZIP download remain available; the ZIP is an alternative for a separate host, including the Workers deployment path. It is no longer presented as the default Docker startup step. Restart the bot after changing its guild/channel; recreate it with Compose after changing its environment token.

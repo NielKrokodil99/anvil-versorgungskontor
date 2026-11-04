@@ -36,7 +36,9 @@ export function installUpdateNotice(current) {
   document.body.append(panel);
   const status = document.createElement('span');
   status.className = 'update-check-status'; status.setAttribute('role', 'status');
-  button.after(status);
+  const control = document.createElement('div');
+  control.className = 'version-control';
+  button.before(control); control.append(button, status);
   let available, dismissed, busy = false, lastCheck = 0, feedback;
   const words = () => messages[document.documentElement.lang === 'en' ? 'en' : 'de'];
   function render() {

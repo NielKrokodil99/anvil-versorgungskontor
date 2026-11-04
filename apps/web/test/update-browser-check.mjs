@@ -2,6 +2,40 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import release from '../lib/release.json' with { type: 'json' };
 
+export async function checkVersionLayout(browser, base, audit) {
+  for (const width of [1440, 768, 390, 320]) {
+    for (const language of ['de', 'en']) {
+      const context = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await context.newPage();
+      let offline = false;
+      await page.route('**/api/version', route => route.fulfill(offline ? { status: 503, body: '' } : { json: release }));
+      try {
+        await page.goto(base);
+        await page.waitForSelector('#shell:not(.hidden)');
+        await page.locator(`[data-language="${language}"]`).click();
+        const button = page.locator('#app-version');
+        await button.scrollIntoViewIfNeeded();
+        const geometry = () => page.evaluate(() => {
+          const box = document.querySelector('#app-version').getBoundingClientRect();
+          return { x: box.x, y: box.y + scrollY, width: box.width, height: box.height, pageHeight: document.documentElement.scrollHeight };
+        });
+        const before = await geometry();
+        await button.click();
+        await page.waitForFunction(() => document.querySelector('.update-check-status')?.textContent);
+        assert.deepEqual(await geometry(), before, `Version check must not move the button (${width}/${language})`);
+        assert.equal(await page.locator('.update-check-status').isVisible(), true, 'Check feedback must remain visible on mobile');
+        await audit(page, `version-check-${width}-${language}`, width === 320 ? page : undefined);
+        offline = true;
+        await button.click();
+        await page.waitForFunction(() => /Unable|nicht möglich/.test(document.querySelector('.update-check-status')?.textContent));
+        assert.deepEqual(await geometry(), before, `Failed check must not move the button (${width}/${language})`);
+        const box = await page.locator('.update-check-status').boundingBox();
+        assert.ok(box.x >= 0 && box.x + box.width <= width, 'Feedback must fit the viewport');
+      } finally { await context.close(); }
+    }
+  }
+}
+
 export async function checkUpdates(browser, base, audit) {
   const context = await browser.newContext({ viewport: { width: 320, height: 900 } });
   const fixture = JSON.parse(readFileSync(new URL('../test-output/session.json', import.meta.url), 'utf8'));

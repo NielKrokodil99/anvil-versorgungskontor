@@ -4,6 +4,11 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep the version button stationary when update checks show feedback, and make feedback visible on mobile. Add geometry and viewport checks across four widths in DE/EN.
+- Make Discord setup instructions Docker-first, retain the separate ZIP launcher as an optional alternative, and clarify bot service restart/recreation steps in DE/EN.
+
 ## [0.3.1] - 2026-11-04
 
 ### Fixed

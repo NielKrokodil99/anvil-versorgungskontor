@@ -1,4 +1,4 @@
-import { checkUpdates } from './update-browser-check.mjs';
+import { checkUpdates, checkVersionLayout } from './update-browser-check.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -110,6 +110,7 @@ try {
     }
     await context.close();
   }
+  await checkVersionLayout(browser, base, audit);
   await checkUpdates(browser, base, audit);
   const authContext = await browser.newContext();
   const authPage = await authContext.newPage();

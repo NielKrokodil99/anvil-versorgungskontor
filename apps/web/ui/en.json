@@ -48,5 +48,18 @@
  "Bitte mit deinem Discord-Konto anmelden.":"Please sign in with your Discord account.",
  "Deine Discord-Rollen sind nicht für dieses Kontor freigegeben.":"Your Discord roles do not grant access to this supply hall.",
  "Discord-Anmeldung bitte erneuern.":"Please sign in with Discord again.",
- "Discord-Berechtigungen sind gerade nicht prüfbar.":"Discord permissions cannot be checked right now."
+ "Discord-Berechtigungen sind gerade nicht prüfbar.":"Discord permissions cannot be checked right now.",
+"Bot starten & Verbindung prüfen":"Start the bot & check its connection",
+"Bei Docker ist der Bot bereits im Image enthalten. Setze":"With Docker, the bot is already included in the image. Set",
+"in der":"in the",
+"auf dem Server und starte nach dem Speichern von Server und Kanal das Compose-Profil":"on the server, then save the server and channel settings and start the Compose profile",
+"Der Bot läuft auf deinem Docker-Host und verwendet dasselbe Auftragsbuch wie diese Website.":"The bot runs on your Docker host and uses the same order book as this website.",
+"Alternative: Bot separat starten":"Alternative: run the bot separately",
+"Für Workers oder einen separaten Rechner: ZIP entpacken und":"For Workers or a separate computer: extract the ZIP and run",
+"mit Node.js 24 oder neuer starten.":"with Node.js 24 or later.",
+"Bot starten.":"Start the bot.",
+"Bei Docker das Compose-Profil":"For Docker, enable the Compose profile",
+"aktivieren. Ein zusätzlicher Rechner ist dafür nicht nötig.":"on your host. No additional computer is needed.",
+"Nach Änderungen an Server oder Kanal: den Bot-Dienst neu starten. Nach Änderungen am Token in der Docker-Umgebung: den Bot-Dienst mit Compose neu erstellen. Beim separaten ZIP-Bot stattdessen das Paket erneuern.":"After changing the server or channel, restart the bot service. After changing the token in the Docker environment, recreate the bot service with Compose. For the separate ZIP bot, replace its package instead.",
+"Starte zuerst den Bot-Dienst und warte auf „Discord verbunden“.":"Start the bot service first and wait for Discord connected."
 }

@@ -72,7 +72,7 @@ return async function route(req){
    const application=await discord(data.token,'/oauth2/applications/@me'),encrypted=await encryptToken(data.token,env);
    return json(await mutate(d=>{d.data.encryptedToken=encrypted;d.data.applicationId=application.id;return d.botStatus();}));
   }
-  if(path==='/discord/test'&&method==='POST'){return json(await mutate(d=>{if(!d.botStatus().live||d.botStatus().state!=='verbunden')throw new AppError('Starte zuerst das heruntergeladene Bot-Paket und warte auf „Discord verbunden“.');return d.createOrder({clan_id:1,lines:[{item:'Trencher Bread',quantity:1}],mode:'pickup',market:'TEST · keine echte Lieferung',notes:'TESTAUFTRAG: Annahme, Bearbeitung und Abschluss im Discord-Testkanal prüfen.'},actor);}),201);}
+  if(path==='/discord/test'&&method==='POST'){return json(await mutate(d=>{if(!d.botStatus().live||d.botStatus().state!=='verbunden')throw new AppError('Starte zuerst den Bot-Dienst und warte auf „Discord verbunden“.');return d.createOrder({clan_id:1,lines:[{item:'Trencher Bread',quantity:1}],mode:'pickup',market:'TEST · keine echte Lieferung',notes:'TESTAUFTRAG: Annahme, Bearbeitung und Abschluss im Discord-Testkanal prüfen.'},actor);}),201);}
   if(path==='/bot/download'&&method==='GET'){
    const {state}=await readState();if(!state.encryptedToken||!state.settings.guildId||!state.settings.channelId)throw new AppError('Zuerst Bot prüfen sowie Server und Testkanal speichern.');
    if(!env.BRIDGE_KEY)throw new AppError('Der geschützte Botzugang ist noch nicht eingerichtet.',503);
