@@ -63,7 +63,7 @@ jobs:
           curl --fail --silent http://127.0.0.1:5173/api/session > /dev/null
           npm run test:api
           npm run test:browser
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: browser-verification
