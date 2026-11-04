@@ -1,6 +1,6 @@
 # Privates Anvil-Versorgungskontor
 
-Die Gestaltung ist auf die **Pagans (Heiden)** abgestimmt: ein eigenes Langschiff-Schild, eine nordische Flottenillustration, dunkles Holz und Eisen sowie Messing- und Goldakzente. Beide SVG-Motive sind eigens für dieses Kontor gezeichnet und stellen kein offizielles Spielwappen dar. Die Fraktionsbezeichnung orientiert sich am [offiziellen Wiki](https://anvilempires.wiki.gg/wiki/Empires). Der gespeicherte Kontorname, Clanfreigaben und Aufträge bleiben unabhängig von der Gestaltung erhalten.
+Die Gestaltung ist auf die **Pagans (Heiden)** abgestimmt: ein eigenes Langschiff-Schild, eine nordische Flottenillustration, dunkles Holz und Eisen sowie grüne Fraktionsfarben mit dezenten Messingdetails. Beide SVG-Motive sind eigens für dieses Kontor gezeichnet und stellen kein offizielles Spielwappen dar. Die Fraktionsbezeichnung orientiert sich am [offiziellen Wiki](https://anvilempires.wiki.gg/wiki/Empires). Der gespeicherte Kontorname, Clanfreigaben und Aufträge bleiben unabhängig von der Gestaltung erhalten.
 
 Die Website ist zunächst nur für die Kontorleitung freigegeben. Der Zugang erfolgt über die Anmeldung des Hostingdienstes mit dem eigenen ChatGPT-Konto. Aufträge, Partnerclans und Einstellungen werden gemeinsam in der Online-Datenbank gespeichert, nicht im Browser.
 

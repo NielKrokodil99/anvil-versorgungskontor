@@ -2,7 +2,7 @@
 
 Private Website und Discord-Auftragsbot für Anvil Empires.
 
-Gestaltet für die **Pagans (Heiden)**: nordische Langschiff-Motive, dunkles Holz und Eisen sowie warme Messing- und Goldakzente.
+Gestaltet für die **Pagans (Heiden)**: nordische Langschiff-Motive, dunkles Holz und Eisen sowie grüne Fraktionsfarben mit dezenten Messingdetails.
 
 Die Website ist bereits unter https://anvil-versorgungskontor.tiledcoast.chatgpt.site veröffentlicht und zunächst nur für die Kontorleitung freigegeben.
 
