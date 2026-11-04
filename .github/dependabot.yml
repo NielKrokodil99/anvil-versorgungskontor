@@ -2,13 +2,41 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /apps/web
+    target-branch: main
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Runtime APIs and their development-side peers must update together.
+    # Keep unrelated major upgrades outside these patch/minor groups.
     groups:
+      react:
+        patterns: [react, react-dom, react-server-dom-webpack, "@types/react", "@types/react-dom"]
+        update-types: [minor, patch]
+      next:
+        patterns: [next, eslint-config-next]
+        update-types: [minor, patch]
+      cloudflare:
+        patterns: ["@cloudflare/*", wrangler, miniflare, vinext, vite, "@vitejs/*"]
+        update-types: [minor, patch]
+      production:
+        dependency-type: production
+        patterns: ["*"]
+        update-types: [minor, patch]
       development:
         dependency-type: development
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # The deployed runtime and .nvmrc are Node 24; revisit on a runtime upgrade.
+      - dependency-name: "@types/node"
+        versions: [">=25"]
   - package-ecosystem: github-actions
     directory: /
+    target-branch: main
     schedule:
       interval: monthly
+    open-pull-requests-limit: 3
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
