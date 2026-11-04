@@ -20,7 +20,7 @@ npm run test:api
 npm run test:browser
 ```
 
-Browser tests require Chrome/Chromium (`CHROME_BIN` for a custom path). Reports/screenshots are ignored under `apps/web/test-output/`. Tests create orders and reject non-loopback targets. Never use a production database for tests. A test fixture cannot validate real Discord credentials, refresh responses, or OAuth callback completion.
+Browser tests require Chrome/Chromium (`CHROME_BIN` for a custom path). Reports/screenshots are ignored under `apps/web/test-output/`. Tests create orders and reject non-loopback targets. Never use a production database for tests. The shared storage contract completes first-time and returning OAuth callbacks using mocked Discord token/profile responses and verifies session creation and state replay rejection. It cannot validate real Discord credentials, live callback delivery, or refresh responses.
 
 For HMR/Worker development, `npm run build`, `npm run db:migrate:local`, and `npm run dev` retain the Vinext/D1 workflow. That preview no longer accepts Sites mock identity. Configure local Worker bindings/secrets separately for live Discord testing, or use the disposable QA server for authenticated UI work. `npm start` previews the built Worker locally.
 

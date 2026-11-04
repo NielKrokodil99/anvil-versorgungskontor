@@ -63,3 +63,10 @@ GitHub's release workflow remains the gate for fresh PostgreSQL/D1/Docker execut
 ## Stable container alias (2026-11-04)
 
 Workflow-only change: `actionlint` 1.7.7 and Git whitespace checks passed. The pinned Docker metadata-action implementation confirms `latest=auto` emits latest for stable SemVer tags and excludes prereleases, SHA and main/raw tags. The manual promotion workflow’s read-only selection step was executed against GitHub and accepted published release `v0.3.0` with successful tag CI at its current commit. The registry mutation and digest comparison run in the **Promote stable image** workflow using the job-scoped package credential; consult that workflow run for publication results. No application release bump or runtime change is required.
+
+
+## OAuth SQLite regression, patch 0.3.1 (2026-11-04)
+
+A real deployment exposed `Transaction function cannot return a promise` during Discord account creation. The previous contract seeded user/account rows separately and checked OAuth initiation, so it missed Better Auth’s combined async `createOAuthUser` path. A new test drives the actual sign-in and callback routes with mocked Discord token/profile HTTP responses. Before the fix it reproduced the exact better-sqlite3 transaction stack and `unable_to_create_user` redirect.
+
+The Node runtime now enables Better Auth adapter transactions only for PostgreSQL. SQLite uses the supported sequential adapter fallback, as D1 already did; synchronous migration transactions remain intact. No schema, role, cookie, or secret changes are required. First-time/returning callback completion, persisted session validity, OAuth state replay rejection, role revocation, and the existing API/storage checks pass locally on SQLite, real Miniflare D1, and disposable PostgreSQL 18.6. `npm run check` also passes. Provider HTTP responses are fixtures; this does not assert live Discord callback/refresh success.

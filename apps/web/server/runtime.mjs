@@ -65,7 +65,10 @@ export async function createNodeRuntime(env, { fetcher = fetch } = {}) {
       async compareAndSwap(revision, payload) { return (await pool.query('UPDATE kontor_state SET payload=$1,revision=revision+1 WHERE id=$2 AND revision=$3', [payload, 'kontor', revision])).rowCount === 1; },
     };
   } else throw new Error('DATABASE_PROVIDER must be sqlite or postgres.');
-  const auth = createAuth(env, database, schema, provider === 'postgres' ? 'pg' : 'sqlite', true);
+  // Better Auth uses async transaction callbacks. better-sqlite3 transactions
+  // are synchronous, so use the adapter's sequential fallback for SQLite.
+  // PostgreSQL supports the async callback; migration transactions above remain.
+  const auth = createAuth(env, database, schema, provider === 'postgres' ? 'pg' : 'sqlite', provider === 'postgres');
   const handler = createApplication({ env, store, getAuth: () => auth, fetcher });
   return { handler, auth, store, migrate, close, database, schema };
 }

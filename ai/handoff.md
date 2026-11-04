@@ -39,3 +39,6 @@ Local 0.3.0 tests/types/build/API/Worker checks passed; headless Chrome passed 9
 
 
 Stable image alias (2026-11-04): the owner requested `latest` for stable releases. Container metadata now uses `latest=auto` with only SemVer/SHA/main rules, so prereleases and main do not emit latest. `promote-stable.yml` can backfill or repair the alias from GitHub’s latest stable release after verifying successful tag CI at the same commit; it preserves and compares manifest digests. This changes publishing policy only; the application remains 0.3.0 and existing Git tags must not be moved.
+
+
+OAuth hotfix (2026-11-04): the owner’s Docker host reached Discord callback but failed with better-sqlite3’s “Transaction function cannot return a promise.” Node runtime incorrectly enabled async Better Auth adapter transactions for both providers. Enable them only for PostgreSQL; SQLite uses sequential operations, like D1. New `test/oauth-fixture.mjs` completes genuine callback routing with mocked token/profile endpoints, including new/returning users, sessions and replay rejection; the shared contract now uses this instead of seeded accounts. It reproduced the exact failure before the fix, then passed SQLite/D1/PostgreSQL. No production auth bypass or database reset was added. Patch release 0.3.1 will update latest after CI.

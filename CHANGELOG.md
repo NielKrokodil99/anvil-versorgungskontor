@@ -4,6 +4,11 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+### Fixed
+
+- Fix Discord OAuth account creation on Docker/SQLite by disabling incompatible async Better Auth transactions for the synchronous better-sqlite3 driver. PostgreSQL retains async auth transactions; SQLite migration transactions are unchanged.
+- Cover first-time and returning OAuth callbacks, persisted sessions and replay rejection in the shared SQLite/D1/PostgreSQL contract with mocked Discord responses.
+
 ### Changed
 
 - Stable container releases also publish `latest`; prereleases and main builds keep their existing tags. Add a guarded manual workflow to promote an already verified stable image without rebuilding it.

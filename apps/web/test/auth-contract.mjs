@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import { seedSession } from './auth-fixture.mjs';
+import { discordSignIn } from './oauth-fixture.mjs';
 
 export async function contract(runtime, env, fixture) {
-  const { cookie } = await seedSession(runtime.auth, env);
+  const first = await discordSignIn(runtime, env);
+  const { cookie, user } = await discordSignIn(runtime, env);
+  assert.equal(user.id, first.user.id, 'Returning OAuth sign-in reuses the account');
   const call = (path, method = 'GET', data, headers = {}) => runtime.handler(new Request(`${env.BETTER_AUTH_URL}/api${path}`, {
     method, headers: { Cookie: cookie, 'Content-Type': 'application/json', ...headers }, body: data ? JSON.stringify(data) : undefined,
   }));
