@@ -1,5 +1,13 @@
 # Verification record
 
+## Forum 0.6.0 release and Docker publication (2026-11-04)
+
+The owner authorized merging and publishing the forum release. PR #11 merged into main at `3f974f5e1ac7dc86bc9c80f8f629b7675707d4f7`; its tree matches the already verified PR head `9dc41cb`. The annotated `v0.6.0` tag points to this merge, and [release notes](https://github.com/NielKrokodil99/anvil-versorgungskontor/releases/tag/v0.6.0) are published.
+
+[Release run 41889212985](https://github.com/NielKrokodil99/anvil-versorgungskontor/actions/runs/41889212985) passed generated-source/type/version checks, SQLite/PostgreSQL/D1 contracts, production build, built-Worker smoke, API/headless-Chrome tests, actual Docker build/startup/persistence and Compose PostgreSQL configuration checks, followed by GHCR publication. The separate [main run 41889148048](https://github.com/NielKrokodil99/anvil-versorgungskontor/actions/runs/41889148048) also passed verification and publication for the moving `main` image.
+
+Anonymous registry manifest/config reads confirmed `ghcr.io/nielkrokodil99/anvil-versorgungskontor:0.6.0` and `latest` share digest `sha256:8fdd1bcf8cfafb9bfe8d5b89c91b195057e4f11f0f9f8340ff933f61dfe923a8`. The image declares version `0.6.0`, source revision `3f974f5e1ac7dc86bc9c80f8f629b7675707d4f7`, and `linux/amd64`. No local Docker engine, production host deployment or live Discord test is claimed. Web and bot must be updated together; follow the forum permissions/tag setup and backup/rollback steps in the release notes.
+
 ## Forum 0.6.0 preparation for main (2026-11-04)
 
 The owner authorized main integration and retargeting PR #11, superseding the former dev-only integration hold. `fafba43` combines the forum feature with main's 0.5.0 viewer/dependency baseline. Authored conflicts retain item images in forum order details and material plans alongside ticket links, support text and recovery actions; outputs were regenerated. A new browser assertion verifies that the combined forum details load their item images.
