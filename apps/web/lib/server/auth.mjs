@@ -33,7 +33,7 @@ function membershipUnavailable(code, retryAfterSeconds = 10, upstreamStatus, net
   return error;
 }
 
-export async function membership(config, accountId, accessToken, fetcher = fetch) {
+export async function membership(config, accountId, accessToken, fetcher = fetch, observe = () => {}) {
   if (!snowflake(accountId) || !accessToken) throw new AppError('Discord-Anmeldung bitte erneuern.', 403);
   let response;
   try {
@@ -44,6 +44,7 @@ export async function membership(config, accountId, accessToken, fetcher = fetch
     const networkCode = ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET'].includes(error?.cause?.code) ? error.cause.code : undefined;
     throw membershipUnavailable(error?.name === 'TimeoutError' ? 'DISCORD_TIMEOUT' : 'DISCORD_UNREACHABLE', 10, undefined, networkCode);
   }
+  observe(response);
   if ([401, 403, 404].includes(response.status)) return false;
   if (response.status === 429) {
     const body = await response.json().catch(() => null);
@@ -64,7 +65,7 @@ export async function membership(config, accountId, accessToken, fetcher = fetch
   return member.pending === true ? false : member.roles;
 }
 
-export async function identity(auth, env, request, fetcher = fetch) {
+export async function identity(auth, env, request, fetcher = fetch, checkMembership = membership) {
   const session = await auth.api.getSession({ headers: request.headers });
   if (!session) return { authenticated: false, admin: false, actor: null };
   const accounts = await auth.api.listUserAccounts({ headers: request.headers });
@@ -75,7 +76,7 @@ export async function identity(auth, env, request, fetcher = fetch) {
   catch { throw new AppError('Discord-Anmeldung bitte erneuern.', 403); }
   if (token.accessTokenExpiresAt && new Date(token.accessTokenExpiresAt).getTime() <= Date.now()) throw new AppError('Discord-Anmeldung bitte erneuern.', 403);
   const config = authConfig(env);
-  const roles = await membership(config, account.accountId, token.accessToken, fetcher);
+  const roles = await checkMembership(config, account.accountId, token.accessToken, fetcher);
   const admin = roles !== false && roles.some(role => config.roles.includes(role));
   const member = roles !== false && roles.some(role => config.memberRoles.includes(role));
   return {

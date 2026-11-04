@@ -10,10 +10,16 @@ const item=id=>state.catalog.find(i=>i.id===id);
 const code=o=>`AE-${String(o.id).padStart(4,'0')}`;
 const badge=o=>`<span class="status ${esc(o.status)}"><span class="dot"></span>${esc(state.statuses[o.status])}</span>${o.support?.active?'<span class="status">⚠ Hilfe angefordert</span>':''}`;
 function toast(message,error=false){clearTimeout(toastTimer);$('#toast').textContent=message;$('#toast').className=`toast${error?' error-toast':''}`;toastTimer=setTimeout(()=>$('#toast').classList.add('hidden'),6000);}
-let bootstrapRetryAt=0,bootstrapRetryError;
+let bootstrapRetryAt=0,bootstrapRetryError,pollNextAt=0;
 async function api(path,method='GET',data,options={}){
- if(path.startsWith('/bootstrap')&&Date.now()<bootstrapRetryAt)throw Object.assign(Error(bootstrapRetryError.message),{status:bootstrapRetryError.status,code:bootstrapRetryError.code,retryAfter:bootstrapRetryAt-Date.now()});
+ if(!path.startsWith('/auth/')&&Date.now()<bootstrapRetryAt)throw Object.assign(Error(bootstrapRetryError.message),{status:bootstrapRetryError.status,code:bootstrapRetryError.code,retryAfter:bootstrapRetryAt-Date.now()});
  const r=await fetch(`/api${path}`,{method,headers:data?{'Content-Type':'application/json'}:{},body:data?JSON.stringify(data):undefined,...options});
+ const pollDelay=Number(r.headers.get('X-Kontor-Poll-After'));
+ if(Number.isFinite(pollDelay)&&pollDelay>0)pollNextAt=Date.now()+pollDelay*1000;
+ else if(path.startsWith('/bootstrap'))pollNextAt=Date.now()+60000;
+ const checkDelay=Number(r.headers.get('X-Kontor-Check-After'));
+ if(r.ok&&Number.isFinite(checkDelay)&&checkDelay>0){bootstrapRetryAt=Date.now()+checkDelay*1000;bootstrapRetryError={message:'Discord begrenzt gerade die Berechtigungsprüfungen. Wir versuchen es nach der Wartezeit erneut.',status:503,code:'DISCORD_RATE_LIMITED'};}
+ if(r.status===204&&options.headers?.['X-Kontor-Background']==='1')return null;
  const result=await r.json().catch(()=>null);
  if(!r.ok||!result){const error=Error(result?.error||'Die Verbindung zum Kontor ist gerade nicht verfügbar.');error.status=r.ok?502:r.status;error.code=result?.code;const retry=r.headers.get('retry-after');error.retryAfter=retry?(Number.isFinite(Number(retry))?Number(retry)*1000:Date.parse(retry)-Date.now()):0;if([429,503].includes(error.status)&&Number.isFinite(error.retryAfter)&&error.retryAfter>0&&Date.now()+error.retryAfter>bootstrapRetryAt){bootstrapRetryAt=Date.now()+error.retryAfter;bootstrapRetryError=error;}throw error;}
  return result;
@@ -82,6 +88,6 @@ document.addEventListener('submit',async e=>{e.preventDefault();const form=e.tar
   case'password-form':await api('/password','POST',data);showLogin();toast('Passwort geändert. Bitte erneut anmelden.');break;
  }
  }catch(error){if(errorBox)errorBox.textContent=error.message;else toast(error.message,true);if(form.id==='bot-form'){submit.textContent='Bot verbinden';await refresh(false);}}finally{submit.disabled=false;}});
-setInterval(async()=>{if(!state||polling)return;polling=true;try{const typing=['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName);await refresh(!$('#modal').open&&!typing&&page!=='settings');}catch{}finally{polling=false;}},8000);
+setInterval(async()=>{if(!state||polling)return;polling=true;pollNextAt=Date.now()+60000;try{const typing=['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName);await refresh(!$('#modal').open&&!typing&&page!=='settings',true);}catch{}finally{polling=false;}},1000);
 $('#modal').addEventListener('click',e=>{if(e.target===$('#modal'))$('#modal').close();});
 try{const session=await api('/session');if(session.authenticated){page=pageNames[location.hash.slice(1)]?location.hash.slice(1):'orders';await refresh();}else showLogin();}catch{showLogin();$('#login-error').textContent='Das Kontor ist nicht erreichbar. Bitte das Programm neu starten.';}

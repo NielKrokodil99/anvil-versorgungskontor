@@ -22,7 +22,7 @@ export async function checkBotSetup(browser,base,audit){
    assert.equal(await page.locator('#bot-invite').isVisible(),false);
    const invite=botInviteUrl('111111111111111111',payload.state.settings.guildId);
    payload.state.discord={state:'Fehler',configured:true,applicationId:'111111111111111111',inviteUrl:invite,live:true,error:'Missing channel access'};
-   await page.clock.runFor(8001);await page.waitForSelector('#bot-invite:not(.hidden)');
+   await page.clock.runFor(61001);await page.waitForSelector('#bot-invite:not(.hidden)');
    assert.equal(await page.locator('#bot-invite').getAttribute('href'),invite);
    assert.equal(await page.locator('#bot-validation').textContent(),language==='en'?'Bot token verified.':'Bot-Token geprüft.');
    assert.equal(await page.locator('[data-action="test-order"]').isDisabled(),true);

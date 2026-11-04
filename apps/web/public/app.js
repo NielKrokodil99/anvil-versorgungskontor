@@ -1,6 +1,6 @@
-import {installUpdateNotice} from '/update-notice.js?v=61455de0bd2c26dccd93';
-const APP_RELEASE={"version":"0.7.1","buildId":"61455de0bd2c26dccd93"};
-import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=61455de0bd2c26dccd93';
+import {installUpdateNotice} from '/update-notice.js?v=a55e932996113af18940';
+const APP_RELEASE={"version":"0.7.2","buildId":"a55e932996113af18940"};
+import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=a55e932996113af18940';
 // itemThumb, itemSymbol, itemMedia and hydrateItemMedia come from ui/item-media.js (inserted by prepare-source.mjs).
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,11 +15,23 @@ const item = id => localCatalog().find(i => i.id === id);
 const code = o => ui `AE-${String(o.id).padStart(4, '0')}`;
 const badge = o => ui `<span class="status ${esc(o.status)}"><span class="dot"></span>${esc(t(state.statuses[o.status]))}</span>${o.support?.active ? uiText("<span class=\"status\">\u26A0 Hilfe angefordert</span>") : ''}`;
 function toast(message, error = false) { clearTimeout(toastTimer); $('#toast').textContent = t(message); $('#toast').className = ui `toast${error ? ' error-toast' : ''}`; toastTimer = setTimeout(() => $('#toast').classList.add('hidden'), 6000); }
-let bootstrapRetryAt = 0, bootstrapRetryError;
+let bootstrapRetryAt = 0, bootstrapRetryError, pollNextAt = 0;
 async function api(path, method = 'GET', data, options = {}) {
-    if (path.startsWith('/bootstrap') && Date.now() < bootstrapRetryAt)
+    if (!path.startsWith('/auth/') && Date.now() < bootstrapRetryAt)
         throw Object.assign(Error(bootstrapRetryError.message), { status: bootstrapRetryError.status, code: bootstrapRetryError.code, retryAfter: bootstrapRetryAt - Date.now() });
     const r = await fetch(ui `/api${path}`, { method, headers: data ? { 'Content-Type': 'application/json' } : {}, body: data ? JSON.stringify(data) : undefined, ...options });
+    const pollDelay = Number(r.headers.get('X-Kontor-Poll-After'));
+    if (Number.isFinite(pollDelay) && pollDelay > 0)
+        pollNextAt = Date.now() + pollDelay * 1000;
+    else if (path.startsWith('/bootstrap'))
+        pollNextAt = Date.now() + 60000;
+    const checkDelay = Number(r.headers.get('X-Kontor-Check-After'));
+    if (r.ok && Number.isFinite(checkDelay) && checkDelay > 0) {
+        bootstrapRetryAt = Date.now() + checkDelay * 1000;
+        bootstrapRetryError = { message: uiText("Discord begrenzt gerade die Berechtigungspr\u00FCfungen. Wir versuchen es nach der Wartezeit erneut."), status: 503, code: 'DISCORD_RATE_LIMITED' };
+    }
+    if (r.status === 204 && options.headers?.['X-Kontor-Background'] === '1')
+        return null;
     const result = await r.json().catch(() => null);
     if (!r.ok || !result) {
         const error = Error(result?.error || uiText("Die Verbindung zum Kontor ist gerade nicht verf\u00FCgbar."));
@@ -37,15 +49,17 @@ async function api(path, method = 'GET', data, options = {}) {
 }
 async function showLogin() { const result = await api('/auth/sign-in/social', 'POST', { provider: 'discord', callbackURL: '/' }); location.assign(result.url); }
 let refreshing = null;
-async function refresh(render = true) { while (refreshing)
-    await refreshing.catch(() => { }); const operation = refreshData(render); refreshing = operation; try {
+async function refresh(render = true, background = false) { while (refreshing)
+    await refreshing.catch(() => { }); if (state && Date.now() < bootstrapRetryAt)
+    return; const operation = refreshData(render, background); refreshing = operation; try {
     return await operation;
 }
 finally {
     if (refreshing === operation)
         refreshing = null;
 } }
-async function refreshData(render = true) { const payload = await api(state?.catalog ? '/bootstrap?catalog=0' : '/bootstrap', 'GET', undefined, { signal: AbortSignal.timeout(15000) }); const previous = access; access = payload.access; state = { catalog: state?.catalog, recipes: state?.recipes, ...payload.state }; if (previous.admin !== access.admin || previous.requester !== access.requester) {
+async function refreshData(render = true, background = false) { const payload = await api(state?.catalog ? '/bootstrap?catalog=0' : '/bootstrap', 'GET', undefined, { signal: AbortSignal.timeout(15000), ...(background ? { headers: { 'X-Kontor-Background': '1' } } : {}) }); if (!payload)
+    return; const previous = access; access = payload.access; state = { catalog: state?.catalog, recipes: state?.recipes, ...payload.state }; if (previous.admin !== access.admin || previous.requester !== access.requester) {
     $('#modal').close();
     render = true;
 } $('#shell').classList.remove('hidden'); $('#login').classList.add('hidden'); $('#side-status').textContent = state.discord.state === 'verbunden' ? t('Discord verbunden') : state.discord.configured ? t('Discord getrennt') : t('Discord einrichten'); $('#side-dot').className = 'dot' + (state.discord.state === 'verbunden' ? ' green' : ''); $('#nav-count').textContent = state.orders.filter(o => !['completed', 'cancelled'].includes(o.status)).length; $('#today').textContent = new Date().toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }); updateAccessChrome(); if (render)
@@ -581,15 +595,15 @@ document.addEventListener('submit', async (e) => {
         submit.disabled = false;
     }
 });
-setInterval(async () => { if (!state || !access.authenticated || document.hidden || polling || refreshing)
-    return; polling = true; try {
+setInterval(async () => { if (!state || !access.authenticated || document.hidden || !navigator.onLine || polling || refreshing || Date.now() < Math.max(pollNextAt, bootstrapRetryAt))
+    return; polling = true; pollNextAt = Date.now() + 60000; try {
     const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName);
-    await refresh(!$('#modal').open && !typing && page !== 'settings' && page !== 'planner' && page !== 'map');
+    await refresh(!$('#modal').open && !typing && page !== 'settings' && page !== 'planner' && page !== 'map', true);
 }
 catch { }
 finally {
     polling = false;
-} }, 8000);
+} }, 1000);
 $('#modal').addEventListener('click', e => { if (e.target === $('#modal'))
     $('#modal').close(); });
 const shellTranslations = [];

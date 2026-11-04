@@ -4,6 +4,14 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-11-04
+
+### Fixed
+
+- Pace background refreshes using Discord's remaining membership-check budget and reset delay, leaving capacity for user actions. Unknown budgets poll at most once per minute instead of every eight seconds.
+- Serialize concurrent membership checks per account and share rate-limit cooldowns across tabs on the Node server. Deferred background reads return no private data; roles are still checked fresh before protected operations.
+- Stop manual requests during known cooldowns without replaying mutations, and preserve successful action feedback when its follow-up refresh must wait.
+
 ## [0.7.1] - 2026-11-04
 
 ### Added

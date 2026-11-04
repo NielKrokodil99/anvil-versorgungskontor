@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { memberContract } from './member-contract.mjs';
 import { discordSignIn } from './oauth-fixture.mjs';
 import { botSetupContract } from './bot-setup-contract.mjs';
+import { createApplication } from '../lib/server/application.mjs';
 
 export async function contract(runtime, env, fixture) {
   fixture.state.roles = [];
@@ -28,6 +29,12 @@ export async function contract(runtime, env, fixture) {
   const bootstrap=await bootstrapResponse.json();
   assert.equal(fixture.state.membershipChecks-beforeBootstrap,1,'Bootstrap performs one fresh Discord check');
   assert.equal(bootstrap.access.admin,true);
+  assert.equal(bootstrapResponse.headers.get('x-kontor-poll-after'),'60');
+  const beforePoll=fixture.state.membershipChecks;
+  const deferred=await call('/bootstrap?catalog=0','GET',undefined,{'X-Kontor-Background':'1'});
+  assert.equal(deferred.status,204);
+  assert.equal(await deferred.text(),'','A deferred poll cannot return private state');
+  assert.equal(fixture.state.membershipChecks,beforePoll,'A second tab cannot spend reserved capacity on polling');
   assert.ok(bootstrap.state.settings && bootstrap.state.catalog.length);
   const compact=await (await call('/bootstrap?catalog=0')).json();
   assert.equal(Object.hasOwn(compact.state,'catalog'),false);
@@ -51,8 +58,10 @@ export async function contract(runtime, env, fixture) {
   assert.equal((await call('/state')).status, 503, 'Discord outage cannot grant access');
   fixture.state.status = 429;
   fixture.state.retryAfter = 65.5;
+  const limitedHandler=createApplication({env,store:runtime.store,getAuth:()=>runtime.auth,fetcher:fixture.fetcher});
+  const beforeLimit=fixture.state.membershipChecks;
   for (const path of ['/bootstrap', '/bootstrap?catalog=0']) {
-    const limited = await call(path);
+    const limited = await limitedHandler(new Request(`${env.BETTER_AUTH_URL}/api${path}`,{headers:{Cookie:cookie}}));
     assert.equal(limited.status, 503);
     assert.equal(limited.headers.get('retry-after'), '66', 'Forward Discord cooldown to startup and polling');
     assert.equal(limited.headers.get('cache-control'), 'no-store');
@@ -61,6 +70,7 @@ export async function contract(runtime, env, fixture) {
     assert.equal(failure.upstreamStatus, 429);
     assert.equal(Object.hasOwn(failure, 'state'), false, 'Rate limits must not expose cached private state');
   }
+  assert.equal(fixture.state.membershipChecks-beforeLimit,1,'The server shares the cooldown across requests');
   delete fixture.state.retryAfter;
   fixture.state.status = 200;
   fixture.state.roles = [];

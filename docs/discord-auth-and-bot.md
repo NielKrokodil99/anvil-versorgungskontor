@@ -16,6 +16,8 @@ Test successful membership, wrong guild, disallowed roles, revocation, session e
 
 ## Troubleshooting membership-check failures
 
+Version 0.7.2 reduces normal background membership checks from every eight seconds to at most once per minute, and spaces them further when Discord reports a low remaining budget. On Node/Docker, one server-side queue per guild/account serializes checks and shares known cooldowns across browser tabs. During a cooldown, new protected requests fail closed without calling Discord again. Background polls defer automatically; order submissions require an explicit retry and are never silently replayed. No environment changes are required. After updating, reload every open Kontor tab so old polling code stops. An existing Discord cooldown still has to expire; redeploying cannot clear it. See the architecture document for replica/Worker limits.
+
 A 503 from `/api/bootstrap` can mean the app cannot verify the signed-in user's Discord membership. It does not by itself mean the account lacks an allowed role. Anonymous bootstrap can still work because it does not call Discord. A successful request to Discord's public `/gateway` endpoint from the web container confirms basic connectivity, but does not test the authenticated membership endpoint or its rate limit.
 
 Version 0.7.1 adds a `code` and, where available, `upstreamStatus` to the error response. Version 0.6.0 reports only the generic message. Updated builds also emit `Discord membership check failed` diagnostics in the web service logs containing the category, HTTP status, retry delay and recognized network error code. These diagnostics omit credentials, user/guild IDs and raw response bodies.

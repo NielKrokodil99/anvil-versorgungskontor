@@ -28,9 +28,11 @@ export async function checkStartup(browser,base,audit){
    for(const redundant of ['/api/session','/api/state','/api/catalog','/api/requests'])assert.equal(calls.includes(redundant),false,`Startup must not fetch ${redundant}`);
    assert.deepEqual(errors,[]);
    const compact=page.waitForResponse(r=>r.url()===`${base}/api/bootstrap?catalog=0`);
-   await page.clock.runFor(8001);
-   const payload=await(await compact).json();
-   assert.equal(Object.hasOwn(payload.state,'catalog'),false);
+   await page.clock.runFor(61001);
+   const compactResponse=await compact;
+   assert.equal(compactResponse.request().headers()['x-kontor-background'],'1');
+   // Browser virtual time does not advance the server's clock; it correctly defers this poll.
+   assert.equal(compactResponse.status(),204);
    await page.locator('nav [data-page="catalog"]').click();await page.waitForSelector('.item-card');
   }finally{release();await context.close();}
  }
@@ -93,10 +95,10 @@ export async function checkStartup(browser,base,audit){
     return attempts===1?route.fulfill({status:503,headers:{'Retry-After':'20'},json:{code:'DISCORD_RATE_LIMITED',error:'Discord begrenzt gerade die Berechtigungsprüfungen. Wir versuchen es nach der Wartezeit erneut.'}}):route.fulfill({json:{access:{authenticated:true,admin:false,requester:false,canClaim:false},state:{orders:[],clans:[],discord:{configured:false,state:'nicht eingerichtet'}}}});
    });
    const failed=page.waitForResponse(r=>r.url().endsWith('/api/bootstrap?catalog=0'));
-   await page.clock.runFor(8001);await (await failed).finished();
+   await page.clock.runFor(61001);await (await failed).finished();
    await page.clock.runFor(19000);assert.equal(attempts,1,'Background polls must not contact the server during Retry-After');
    const recovered=page.waitForResponse(r=>r.url().endsWith('/api/bootstrap?catalog=0'));
-   await page.clock.runFor(6000);await recovered;
+   await page.clock.runFor(42000);await recovered;
    await page.waitForFunction(()=>document.querySelector('nav [data-page="settings"]').classList.contains('hidden'));
    assert.equal(attempts,2);assert.deepEqual(errors,[]);
   }finally{await context.close();}
@@ -132,8 +134,40 @@ export async function checkStartup(browser,base,audit){
    await page.clock.runFor(16000);
    assert.equal(bootstrapCalls,1);assert.equal(setupCalls,1);assert.deepEqual(errors,[]);
    assert.equal(await page.locator('#bot-prepare-form button').isEnabled(),true);
+   await page.locator('#bot-prepare-form button').click();assert.equal(setupCalls,1,'Known cooldown must also block manual requests');
+   await page.clock.runFor(5000);
    await page.locator('#bot-prepare-form button').click();await page.waitForSelector('#package-bot-invite:not(.hidden)');
    assert.equal(await page.locator('#package-bot-invite').getAttribute('href'),packageInvite);assert.equal(bootstrapCalls,1);assert.equal(setupCalls,2);assert.deepEqual(errors,[]);
+  }finally{await context.close();}
+ }
+ // A low budget slows polls while a deliberate action stays usable. Spending the
+ // last request must report mutation success, not turn its follow-up refresh into failure.
+ {
+  const context=await browser.newContext();
+  try{
+   await context.addCookies([{name:fixture.name,value:fixture.value,url:base,httpOnly:true,sameSite:'Lax'}]);
+   await context.addInitScript(()=>localStorage.setItem('kontor-language','en'));
+   const page=await context.newPage(),errors=[];let polls=0,mutations=0,initial;
+   page.on('pageerror',error=>errors.push(error.message));
+   await page.clock.install();
+   await page.route('**/api/bootstrap',async route=>{
+    const response=await route.fetch();initial=await response.json();
+    initial.state.discord={...initial.state.discord,configured:true,live:true,state:'verbunden'};
+    await route.fulfill({json:initial,headers:{'X-Kontor-Poll-After':'285'}});
+   });
+   await page.route('**/api/bootstrap?catalog=0',route=>{polls++;return route.fulfill({json:initial,headers:{'X-Kontor-Poll-After':'60'}});});
+   await page.route('**/api/discord/test',route=>{mutations++;return route.fulfill({status:201,json:{id:999},headers:{'X-Kontor-Poll-After':'285','X-Kontor-Check-After':'285'}});});
+   await page.goto(`${base}/#settings`);await page.waitForSelector('#shell:not(.hidden)');
+   await page.clock.runFor(61000);assert.equal(polls,0,'Polls must honor the budget from successful responses');
+   await page.locator('[data-action="test-order"]').click();
+   await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('Test order saved'));
+   assert.equal(mutations,1);assert.equal(polls,0,'A successful write must not immediately consume another membership check');
+   assert.equal(await page.locator('[data-action="test-order"]').isDisabled(),true,'Keep the submitted test action disabled until refreshed');
+   await page.clock.runFor(284000);assert.equal(polls,0);
+   const recovered=page.waitForResponse(r=>r.url().endsWith('/api/bootstrap?catalog=0'));
+   await page.clock.runFor(2000);await recovered;
+   assert.equal(polls,1);assert.equal(mutations,1,'Mutations must never be replayed automatically');
+   assert.deepEqual(errors,[]);
   }finally{await context.close();}
  }
  // Offline startup waits for reconnection, with no repeated requests.

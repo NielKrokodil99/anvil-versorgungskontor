@@ -2,6 +2,7 @@ import release from '../release.json' with { type: 'json' };
 import { Domain, AppError, snowflake } from '../domain.mjs';
 import { persistence } from './persistence.mjs';
 import { identity, authHandler } from './auth.mjs';
+import { createMembershipGate } from './membership-gate.mjs';
 import { authConfig } from './config.mjs';
 import { encryptToken, decryptToken } from './secure-token.mjs';
 import { makeZip } from '../zip.mjs';
@@ -13,7 +14,7 @@ export function createApplication({env, store, getAuth, fetcher = fetch}) {
 const settingsOverride={guildId:env.DISCORD_GUILD_ID||'',...(env.DISCORD_CHANNEL_ID?{channelId:env.DISCORD_CHANNEL_ID}:{}),channelManaged:!!env.DISCORD_CHANNEL_ID};
 const domainFor=state=>new Domain(state,settingsOverride);
 const {readState, mutate} = persistence(store,settingsOverride);
-const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...headers}});
+const checkMembership=createMembershipGate();
 async function body(req) {
   if (Number(req.headers.get('content-length') || 0) > 100_000) throw new AppError('Anfrage zu groß.', 413);
   const reader = req.body?.getReader(), chunks = []; let size = 0;
@@ -37,6 +38,9 @@ async function body(req) {
 }
 async function discord(token,path,method='GET',data){let response;try{response=await fetch(`https://discord.com/api/v10${path}`,{method,headers:{Authorization:`Bot ${token}`,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(12000)});}catch{throw new AppError('Discord ist nicht erreichbar. Bitte erneut versuchen.',502);}const result=await response.json().catch(()=>null);if(!response.ok)throw new AppError(`Discord hat die Anfrage abgelehnt (${response.status}). Bot-Token, Einladung und Kanalrechte prüfen.`,502);return result;}
 return async function route(req){
+ let pollAfter,checkAfter;
+ const responseHeaders=()=>({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...(pollAfter?{'X-Kontor-Poll-After':String(pollAfter)}:{}),...(checkAfter?{'X-Kontor-Check-After':String(checkAfter)}:{})});
+ const json=(data,status=200,headers={})=>Response.json(data,{status,headers:{...responseHeaders(),...headers}});
  try{
   const url=new URL(req.url),path=url.pathname.replace(/^\/api/,''),method=req.method;
   if(path.startsWith('/auth/')){
@@ -71,7 +75,7 @@ return async function route(req){
   if(path==='/catalog'&&method==='GET')return json({catalog,recipes});
   let access={authenticated:false,admin:false,actor:null};
   // Missing deployment configuration never enables a fallback identity.
-  if(env.BETTER_AUTH_SECRET)access=await identity(getAuth(),env,req,fetcher);
+  if(env.BETTER_AUTH_SECRET)access=await identity(getAuth(),env,req,fetcher,(...args)=>checkMembership(...args,{background:path==='/bootstrap'&&method==='GET'&&req.headers.get('X-Kontor-Background')==='1',onPollDelay:(poll,check)=>{pollAfter=poll;checkAfter=check;}}));
   const accessState=access.actor?(await readState()).state:null;
   const domain=accessState?domainFor(accessState):null;
   const requester=domain?.canRequest(access.actor)||false;
@@ -120,6 +124,8 @@ return async function route(req){
   if(path==='/export'&&method==='GET'){const {state}=await readState();return new Response(JSON.stringify({exported_at:new Date().toISOString(),...domainFor(state).snapshot()},null,2),{headers:{'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="anvil-kontor-export.json"','Cache-Control':'no-store'}});}
   throw new AppError('Nicht gefunden.',404);
  }catch(e){
+  // A postponed poll returns no private data and grants no access from old roles.
+  if(e instanceof AppError&&e.code==='BACKGROUND_REFRESH_DEFERRED')return new Response(null,{status:204,headers:responseHeaders()});
   const known=e instanceof AppError;
   const headers=known&&Number.isFinite(e.retryAfterSeconds)&&e.retryAfterSeconds>0?{'Retry-After':String(Math.ceil(e.retryAfterSeconds))}:{};
   return json({error:known?e.message:'Die Aktion konnte nicht abgeschlossen werden. Bitte erneut versuchen.',...(known&&e.code?{code:e.code,upstreamStatus:e.upstreamStatus}:{})},Number.isInteger(e.status)&&e.status>=400&&e.status<=599?e.status:500,headers);

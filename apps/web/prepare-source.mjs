@@ -38,19 +38,19 @@ app=app.replace("page!=='settings'","page!=='settings'&&page!=='planner'&&page!=
 app=app.replace('function modal(',read('./ui/planner/host.js')+'\n'+read('./ui/map/host.js')+'\nfunction modal(');
 // Public visitors can plan and browse; the existing API still authorizes administration.
 app=app.replace("if(r.status===401&&path!=='/login')showLogin();",'');
-app=app.replace("state=await api('/state');","const payload=await api(state?.catalog?'/bootstrap?catalog=0':'/bootstrap','GET',undefined,{signal:AbortSignal.timeout(15000)});const previous=access;access=payload.access;state={catalog:state?.catalog,recipes:state?.recipes,...payload.state};if(previous.admin!==access.admin||previous.requester!==access.requester){$('#modal').close();render=true;}");
+app=app.replace("state=await api('/state');","const payload=await api(state?.catalog?'/bootstrap?catalog=0':'/bootstrap','GET',undefined,{signal:AbortSignal.timeout(15000),...(background?{headers:{'X-Kontor-Background':'1'}}:{})});if(!payload)return;const previous=access;access=payload.access;state={catalog:state?.catalog,recipes:state?.recipes,...payload.state};if(previous.admin!==access.admin||previous.requester!==access.requester){$('#modal').close();render=true;}");
 app=app.replace('if(render)renderPage();else if(page===\'settings\')updateConnectionStatus();',"updateAccessChrome();if(render)renderPage();else if(access.admin&&page==='settings')updateConnectionStatus();");
 app=app.replace('function renderPage(){if(!state)return;',"function renderPage(){if(!state)return;updateAccessChrome();");
 app=app.replace('({orders:renderOrders,',"if(!access.admin&&!['catalog','planner','map'].includes(page)){if(access.requester)renderRequests();else renderVisitor();return;}({orders:renderOrders,");
 app=app.replace('function newOrder(selected){',"function newOrder(selected){if(!access.requester){visitorOrder();return;}");
 app=app.replace('>Artikel bestellen →</button>',">${t(access.requester?'Artikel bestellen':'Anfragen auf der Website')} →</button>");
 app=app.replace("case'new-order':", "case'login':await showLogin();break;case'new-order':");
-app=app.replace('if(!state||polling)return;',"if(!state||!access.authenticated||document.hidden||polling||refreshing)return;");
+app=app.replace('if(!state||polling)return;',"if(!state||!access.authenticated||document.hidden||!navigator.onLine||polling||refreshing||Date.now()<Math.max(pollNextAt,bootstrapRetryAt))return;");
 const bootStart=app.indexOf("try{const session=await api('/session');");
 if(bootStart<0)throw Error('Startup entrypoint missing');
 app=app.slice(0,bootStart)+read('./ui/startup.js');
 // Serialize refreshes so background polling cannot race a user-triggered update.
-app=app.replace('async function refresh(render=true){','let refreshing=null;\nasync function refresh(render=true){while(refreshing)await refreshing.catch(()=>{});const operation=refreshData(render);refreshing=operation;try{return await operation;}finally{if(refreshing===operation)refreshing=null;}}\nasync function refreshData(render=true){');
+app=app.replace('async function refresh(render=true){','let refreshing=null;\nasync function refresh(render=true,background=false){while(refreshing)await refreshing.catch(()=>{});if(state&&Date.now()<bootstrapRetryAt)return;const operation=refreshData(render,background);refreshing=operation;try{return await operation;}finally{if(refreshing===operation)refreshing=null;}}\nasync function refreshData(render=true,background=false){');
 app=app.replace('function modal(',()=>read('./ui/visitors.js')+'\nfunction modal(');
 // Wiki icons and optional 3D models for catalog goods in orders and the catalog.
 const itemMedia=JSON.parse(read('./ui/item-media.json'));
