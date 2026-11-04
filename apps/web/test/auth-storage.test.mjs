@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { contract } from './auth-contract.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,6 +26,14 @@ test('SQLite: real Better Auth sessions, roles, API isolation, concurrency, and 
   try {
     await runtime.migrate(); await runtime.migrate();
     await contract(runtime, env, fixture);
+    const backupPath = join(directory, 'backup.sqlite');
+    const backup = spawnSync(process.execPath, ['server/backup.mjs', backupPath], { env: { ...process.env, SQLITE_PATH: env.SQLITE_PATH, DATABASE_PROVIDER: 'sqlite' }, encoding: 'utf8' });
+    assert.equal(backup.status, 0, backup.stderr);
+    const restored = await createNodeRuntime({ ...env, SQLITE_PATH: backupPath }, fixture);
+    try {
+      await restored.migrate();
+      assert.equal((await restored.store.read()).payload, (await runtime.store.read()).payload);
+    } finally { await restored.close(); }
     await runtime.close();
     runtime = await createNodeRuntime(env, fixture);
     await runtime.migrate();

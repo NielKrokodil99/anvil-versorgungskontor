@@ -15,7 +15,7 @@ function run(args) {
 }
 function validateTarget() {
   if (!/^[a-f0-9]{32}$/i.test(env.CLOUDFLARE_ACCOUNT_ID || '') ||
-      !/^[a-f0-9-]{36}$/i.test(env.CLOUDFLARE_D1_DATABASE_ID || '') ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(env.CLOUDFLARE_D1_DATABASE_ID || '') ||
       env.CLOUDFLARE_D1_DATABASE_ID === '00000000-0000-4000-8000-000000000000') {
     throw new Error('Set the actual CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_D1_DATABASE_ID.');
   }

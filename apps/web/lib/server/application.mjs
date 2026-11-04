@@ -34,7 +34,11 @@ async function discord(token,path,method='GET',data){let response;try{response=a
 return async function route(req){
  try{
   const url=new URL(req.url),path=url.pathname.replace(/^\/api/,''),method=req.method;
-  if(path.startsWith('/auth/'))return await authHandler(getAuth(),req);
+  if(path.startsWith('/auth/')){
+   // Vinext supplies a Request wrapper; workerd requires an explicit URL here.
+   const authRequest=new Request(req.url,{method,headers:[...req.headers],...(method==='POST'?{body:JSON.stringify(await body(req))}:{})});
+   return await authHandler(getAuth(),authRequest);
+  }
   if(req.headers.get('origin')&&req.headers.get('origin')!==url.origin)throw new AppError('Zugriff von fremder Website verweigert.',403);
   if(path==='/bridge'&&method==='POST'){
    const provided=req.headers.get('x-kontor-bridge-key');let difference=0;if(provided&&env.BRIDGE_KEY&&provided.length===env.BRIDGE_KEY.length){for(let i=0;i<provided.length;i++)difference|=provided.charCodeAt(i)^env.BRIDGE_KEY.charCodeAt(i);}else difference=1;if(difference||!provided||!env.BRIDGE_KEY)throw new AppError('Bot-Zugriff verweigert.',403);

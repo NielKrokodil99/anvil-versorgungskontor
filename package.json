@@ -29,6 +29,7 @@
     "cloudflare:secret": "npm --prefix apps/web run cloudflare:secret",
     "dev:test": "npm --prefix apps/web run dev:test",
     "test:d1": "npm --prefix apps/web run test:d1",
-    "test:docker": "npm --prefix apps/web run test:docker"
+    "test:docker": "npm --prefix apps/web run test:docker",
+    "test:worker": "npm --prefix apps/web run test:worker"
   }
 }

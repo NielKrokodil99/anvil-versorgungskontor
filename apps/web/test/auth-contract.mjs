@@ -12,6 +12,12 @@ export async function contract(runtime, env, fixture) {
   assert.equal((await anon({ Cookie: 'better-auth.session_token=forged' })).status, 401);
   assert.deepEqual(await (await call('/session')).json(), { authenticated: true, admin: true });
   assert.equal((await call('/auth/get-access-token', 'POST', { providerId: 'discord' })).status, 404);
+  const ctx = await runtime.auth.$context;
+  const [account] = await runtime.auth.api.listUserAccounts({ headers: new Headers({ Cookie: cookie }) });
+  await ctx.internalAdapter.updateAccount(account.id, { accessTokenExpiresAt: new Date(0) });
+  assert.equal((await call('/state')).status, 403, 'Expired access without a refresh token requires sign-in');
+  await ctx.internalAdapter.updateAccount(account.id, { accessTokenExpiresAt: new Date(Date.now() + 3_600_000) });
+  assert.equal((await call('/orders', 'POST', { notes: 'x'.repeat(100_001) })).status, 413);
   fixture.state.roles = [];
   assert.equal((await call('/state')).status, 403, 'Role revocation applies to the very next request');
   fixture.state.roles = env.DISCORD_ALLOWED_ROLE_IDS.split(',');

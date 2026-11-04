@@ -45,6 +45,7 @@ export async function identity(auth, env, request, fetcher = fetch) {
   let token;
   try { token = await auth.api.getAccessToken({ headers: request.headers, body: { accountId: account.id } }); }
   catch { throw new AppError('Discord-Anmeldung bitte erneuern.', 403); }
+  if (token.accessTokenExpiresAt && new Date(token.accessTokenExpiresAt).getTime() <= Date.now()) throw new AppError('Discord-Anmeldung bitte erneuern.', 403);
   const allowed = await membership(authConfig(env), account.accountId, token.accessToken, fetcher);
   return {
     authenticated: true, admin: allowed,

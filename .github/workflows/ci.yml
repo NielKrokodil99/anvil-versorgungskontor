@@ -46,6 +46,7 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: node scripts/release.mjs --check "$RELEASE_TAG"
       - run: npm run build
+      - run: npm run test:worker
       - run: npm run test:d1
       - name: API and headless Chrome checks
         shell: bash

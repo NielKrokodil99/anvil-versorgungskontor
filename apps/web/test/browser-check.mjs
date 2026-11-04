@@ -109,6 +109,20 @@ try {
     }
     await context.close();
   }
+  const authContext = await browser.newContext();
+  const authPage = await authContext.newPage();
+  await authContext.route('https://discord.com/**', route => route.fulfill({ contentType: 'text/plain', body: 'QA intercepted the Discord redirect.' }));
+  await authPage.goto(base);
+  await authPage.locator('.profile[data-action="login"]').click();
+  await authPage.waitForURL('https://discord.com/**');
+  assert.ok(new URL(authPage.url()).searchParams.get('scope').includes('guilds.members.read'));
+  const fixture = JSON.parse(readFileSync(new URL('session.json', out), 'utf8'));
+  await authContext.addCookies([{ name: fixture.name, value: fixture.value, url: base, httpOnly: true, sameSite: 'Lax' }]);
+  await authPage.goto(base);
+  await authPage.locator('.profile[data-action="logout"]').click();
+  await authPage.waitForSelector('.profile[data-action="login"]');
+  assert.equal((await authContext.request.get(`${base}/api/state`)).status(), 401, 'UI logout invalidates the server session');
+  await authContext.close();
   assert.deepEqual(report.errors, [], 'Browser runtime errors');
   assert.equal(failures.length, 0, `${failures.length} accessibility/responsive failures; see test-output/browser-report.json`);
 } finally {

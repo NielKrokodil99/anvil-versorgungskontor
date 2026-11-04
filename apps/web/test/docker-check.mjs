@@ -23,7 +23,8 @@ try {
   assert.ok((await (await fetch(`${base}/api/catalog`)).json()).catalog.length);
   assert.equal((await fetch(`${base}/api/state`, { headers: { 'oai-authenticated-user-id': 'spoof' } })).status, 401);
   assert.equal((await fetch(`${base}/api/auth/get-access-token`, { method: 'POST' })).status, 404);
-  docker(['restart', '--wait', 'web']);
+  docker(['restart', 'web']);
+  docker(['up', '--detach', '--wait', 'web']);
   assert.equal((await fetch(`${base}/healthz`)).status, 200);
   console.log('Docker image, SQLite migration/restart, visitor and access boundaries passed.');
 } finally { docker(['down', '--volumes', '--remove-orphans']); }

@@ -28,7 +28,8 @@
     "cloudflare:secret": "node scripts/cloudflare.mjs secret",
     "dev:test": "node test/start-server.mjs",
     "test:d1": "node test/d1-integration.mjs",
-    "test:docker": "node test/docker-check.mjs"
+    "test:docker": "node test/docker-check.mjs",
+    "test:worker": "node test/worker-smoke.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
