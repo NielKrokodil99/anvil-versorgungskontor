@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Anvil Empires Weltkarte</title>
+<style>
+:root{--ground:#142019;--surface:#1b2b21;--raised:#25372a;--ink:#e2e9da;--muted:#acbba5;--line:#42523e;--accent:#a1c77f;--accent-soft:#304b2b;--warn:#d9b776;--display:Georgia,'Times New Roman',serif;--body:'Segoe UI',system-ui,sans-serif;--mono:Consolas,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--ground);color:var(--ink);font:13px/1.5 var(--body);display:grid;grid-template-columns:minmax(260px,310px) minmax(0,1fr);grid-template-rows:100%;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--raised);border:1px solid var(--line);border-radius:3px;padding:5px 9px;min-height:28px}
+button:hover{border-color:var(--accent)}
+:focus-visible{outline:3px solid #b9e49e;outline-offset:2px}
+[hidden]{display:none!important}
+aside{display:flex;flex-direction:column;gap:12px;padding:14px;overflow:auto;background:var(--surface);border-right:1px solid var(--line);min-width:0}
+h1{font:400 20px/1.2 var(--display);color:#d5e2c4;margin:0}
+h2{font:600 11px var(--body);letter-spacing:1.4px;text-transform:uppercase;color:var(--accent);margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+h2 .mini{font:400 11px var(--body);letter-spacing:0;text-transform:none;display:flex;gap:4px}
+h2 .mini button{min-height:24px;min-width:24px;padding:1px 7px;font-size:11px}
+.sub{font-size:11px;color:var(--muted);margin:2px 0 0}
+.worlds{display:flex;gap:4px}
+.worlds button{flex:1}
+.worlds button[aria-pressed=true]{background:#385a33;border-color:#7b9a60;color:#edf3e1}
+.filters{display:grid;gap:8px}
+.filters label{display:grid;gap:3px;font-size:11px;color:var(--muted)}
+.filters input,.filters select{width:100%;padding:6px 8px;background:#141c20;border:1px solid var(--line);border-radius:3px;font-size:13px}
+.filter-state{font-size:11px;color:var(--warn);display:flex;justify-content:space-between;gap:6px;align-items:center}
+.filter-state button{min-height:24px;padding:1px 7px;font-size:11px}
+.layers{display:grid;gap:2px;margin:0;padding:0;list-style:none}
+.layers label{display:grid;grid-template-columns:auto 14px minmax(0,1fr) auto;gap:7px;align-items:center;padding:4px 5px;border-radius:3px;cursor:pointer}
+.layers label:hover{background:var(--raised)}
+.layers input{accent-color:#91b876;margin:0}
+.layers .n{font:11px var(--mono);color:var(--muted);white-space:nowrap}
+.layers .n b{color:var(--ink);font-weight:400}
+.layers.missing label{cursor:default;color:var(--muted)}
+.layers.missing label:hover{background:none}
+.swatch{width:12px;height:12px;border:1px solid #0008}
+.swatch.dot{border-radius:50%}.swatch.ring{border-radius:50%;background:transparent!important;border:2px solid #fff}.swatch.triangle{clip-path:polygon(50% 0,100% 100%,0 100%)}.swatch.diamond{transform:rotate(45deg) scale(.8)}.swatch.star{clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}.swatch.label{background:transparent!important;border:0;font:700 10px var(--display);color:#f4e3b0;line-height:12px;text-align:center}.swatch.label:after{content:'Aa'}.swatch.area{opacity:.85}.swatch.line{height:3px;border:0}.swatch.none{background:transparent!important;border:1px dashed var(--muted)}
+.note{font-size:11px;color:#c7d4be;background:#273923;border:1px solid #77975d55;border-left:3px solid #91bc71;border-radius:3px;padding:9px 10px;line-height:1.6}
+.note.warn{background:#3a3424;border-color:#9b8a5a66;border-left-color:#d9b776}
+.note p{margin:0 0 6px}.note p:last-child{margin:0}
+.meta{font-size:10px;color:var(--muted);line-height:1.6}
+main{position:relative;min-width:0;min-height:0}
+.map{position:absolute;inset:0;overflow:hidden;background:#0d1512;touch-action:none;cursor:grab;outline:none}
+.map.dragging{cursor:grabbing}
+.stage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.stage img{position:absolute;display:block;user-select:none;-webkit-user-drag:none;pointer-events:none;image-rendering:auto}
+.stage img.overlay{left:0;top:0}
+canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.controls{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px;z-index:3}
+.controls button{width:36px;height:36px;padding:0;font-size:18px;background:#1b2b21e6}
+.readout{position:absolute;left:12px;bottom:12px;z-index:3;font:11px var(--mono);background:#141c20d9;border:1px solid var(--line);border-radius:3px;padding:4px 8px;color:var(--muted)}
+.tip{position:absolute;z-index:4;max-width:290px;pointer-events:none;background:#1b2b21f2;border:1px solid #7b9a60;border-radius:4px;padding:8px 10px;font-size:12px;box-shadow:0 6px 18px #0007}
+.tip b{display:block;color:#e8f1dc;font-size:13px}
+.tip span{display:block;color:var(--muted);font-size:11px}
+.toggle-panel{display:none}
+@media(max-width:760px){
+ body{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr)}
+ aside{max-height:48vh;border-right:0;border-bottom:1px solid var(--line)}
+ aside.collapsed>*:not(.head){display:none}
+ .toggle-panel{display:inline-block;margin-top:6px}
+ .controls button{width:44px;height:44px}
+ .filters input,.filters select{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<aside id="panel" aria-label="Kartenfilter">
+ <div class="head"><h1>Weltkarte</h1><p class="sub" id="world-note"></p><button type="button" class="toggle-panel" id="toggle-panel" aria-expanded="true" aria-controls="panel">Filter ein-/ausklappen</button></div>
+ <div><h2>Welt</h2><div class="worlds" id="worlds" role="group" aria-label="Welt wählen"></div></div>
+ <div class="filters">
+  <h2>Filter</h2>
+  <label for="search">Ort, Gebiet oder Typ<input id="search" list="names" placeholder="z. B. Billhook Bay oder Werft" autocomplete="off"></label>
+  <datalist id="names"></datalist>
+  <label for="region-filter">Region der Weltdaten<select id="region-filter"></select></label>
+  <label for="zone-filter" id="zone-label">Gebiet<select id="zone-filter"></select></label>
+  <div class="filter-state" id="filter-state" hidden><span id="filter-summary"></span><button type="button" id="reset-filters">Filter zurücksetzen</button></div>
+ </div>
+ <div><h2><span>Objekte</span><span class="mini"><button type="button" id="layers-all">alle</button><button type="button" id="layers-none">keine</button></span></h2><ul class="layers" id="layers"></ul></div>
+ <div><h2>Flächen &amp; Hilfslinien</h2><ul class="layers" id="overlays"></ul></div>
+ <div><h2>Nicht in den Spieldaten</h2><ul class="layers missing" id="missing"></ul></div>
+ <div class="note warn" id="missing-note"><p><strong>Erze, Minen und Höhleneingänge</strong> erzeugt der Server zur Laufzeit; sie stehen nicht in den Client-Daten.</p><p>Minen mit Eisen, Kupfer, Zinn, Kohle und Stein gibt es in den Höhlen (Unterwelt). Laut Vorlage können Höhleneingänge an den Spawnpunkten für Beeren &amp; Äste entstehen.</p></div>
+ <div class="meta" id="meta"></div>
+</aside>
+<main>
+<div class="map" id="map" tabindex="0" role="application" aria-label="Interaktive Weltkarte. Ziehen oder Pfeiltasten zum Verschieben, Mausrad oder Plus/Minus zum Zoomen.">
+ <div class="stage" id="stage"></div>
+ <canvas id="canvas"></canvas>
+ <div class="controls"><button type="button" id="zoom-in" aria-label="Hineinzoomen">+</button><button type="button" id="zoom-out" aria-label="Herauszoomen">−</button><button type="button" id="zoom-fit" aria-label="Ganze Karte zeigen">⤢</button></div>
+ <div class="readout" id="readout" aria-live="off"></div>
+ <div class="tip" id="tip" hidden></div>
+</div>
+</main>
+<script>
+const DATA=/*__MAP_DATA__*/null;
+const EN=/*__MAP_EN__*/{};
+const lang=new URLSearchParams(location.search).get('lang')==='en'?'en':'de';
+const t=s=>lang==='en'&&EN[s]?EN[s]:s;
+document.documentElement.lang=lang;document.title=t('Anvil Empires Weltkarte');
+for(const el of document.querySelectorAll('h1,h2>span:first-child,h2:not(:has(span)),.filters label,.toggle-panel,#reset-filters,#layers-all,#layers-none'))
+ for(const node of el.childNodes)if(node.nodeType===3&&node.textContent.trim())node.textContent=node.textContent.replace(node.textContent.trim(),t(node.textContent.trim()));
+for(const el of document.querySelectorAll('.note p'))el.innerHTML=t(el.innerHTML);
+for(const el of document.querySelectorAll('[aria-label],[placeholder]'))for(const a of ['aria-label','placeholder'])if(el.hasAttribute(a))el.setAttribute(a,t(el.getAttribute(a)));
+const $=id=>document.getElementById(id);
+const map=$('map'),stage=$('stage'),canvas=$('canvas'),ctx=canvas.getContext('2d'),tip=$('tip');
+const fmt=n=>Math.round(n).toLocaleString(lang==='en'?'en-GB':'de-DE');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STORE='anvil-kontor-map-v1';
+// Punkt: [px, py, Name, Region, Welt-X, Welt-Y, Gebietsindex, Art]
+let worldId=null,world=null,W=0,H=0,view={s:1,x:0,y:0},tiles=new Map(),focus=null,frame=0,fitted=false,moved=false;
+let state={layers:{},overlays:{},region:'',zone:'',q:''};
+const layerOf={};for(const l of DATA.layers)layerOf[l.id]=l;
+const zoneName=i=>i>=0&&world.zones?world.zones[i]:'';
+// Zusammengesetzte Arten wie „12× Gläubigen-Statue, 2× Sockel“ teilweise übersetzen
+const tk=s=>String(s).split(', ').map(part=>part.replace(/^(\d+× )?(.+)$/,(m,n,name)=>(n||'')+t(name))).join(', ');
+
+/* Zustand: URL-Hash (#w=…&l=…&o=…&r=…&z=…&q=…), im Kontor zusätzlich über die Elternseite gespeichert */
+function encode(){
+ const on=o=>Object.keys(o).filter(k=>o[k]).join('.');
+ const p=new URLSearchParams({w:worldId,l:on(state.layers),o:on(state.overlays)});
+ if(state.region)p.set('r',state.region);if(state.zone)p.set('z',state.zone);if(state.q)p.set('q',state.q);
+ return p.toString();
+}
+function decode(hash){
+ const p=new URLSearchParams(hash.replace(/^#/,''));if(!p.has('w'))return null;
+ // Fehlt l/o, gilt die Vorgabe; ein leeres l=/o= ist eine bewusst leere Auswahl.
+ const list=k=>p.has(k)?Object.fromEntries((p.get(k)||'').split('.').filter(Boolean).map(id=>[id,true])):null;
+ return {w:p.get('w'),layers:list('l'),overlays:list('o'),region:p.get('r')||'',zone:p.get('z')||'',q:(p.get('q')||'').slice(0,80)};
+}
+function persist(){
+ const hash=encode();
+ try{history.replaceState(null,'','#'+hash);}catch{}
+ try{localStorage.setItem(STORE,hash);}catch{}
+ if(parent!==self)parent.postMessage({type:'kontor-map-state',hash},'*');
+}
+function defaults(){
+ state.layers=Object.fromEntries(DATA.layers.map(l=>[l.id,l.visible]));
+ state.overlays={grid:false,regions:false};for(const w of Object.values(DATA.worlds))for(const o of w.overlays)state.overlays[o.id]=o.visible;
+ state.region='';state.zone='';state.q='';
+}
+
+function matches(p,lid){
+ if(state.region&&p[3]!==state.region)return false;
+ if(state.zone&&zoneName(p[6])!==state.zone)return false;
+ if(state.q){const q=state.q.toLowerCase();if(![p[2],t(p[2]),t(layerOf[lid].name),zoneName(p[6]),p[7]||'',tk(p[7]||'')].some(s=>String(s).toLowerCase().includes(q)))return false;}
+ return true;
+}
+const shown=(p,lid)=>state.layers[lid]&&matches(p,lid);
+
+function setWorld(id,keepFilters){
+ worldId=id;world=DATA.worlds[id];W=world.width;H=world.height;
+ if(!keepFilters){state.region='';state.zone='';}
+ for(const b of $('worlds').children)b.setAttribute('aria-pressed',String(b.dataset.world===id));
+ $('world-note').textContent=t(world.note);
+ stage.textContent='';tiles=new Map();
+ stage.style.width=W+'px';stage.style.height=H+'px';
+ const L0=world.tiles.levels[0];
+ // Unterste Stufe als Hintergrund, damit beim Nachladen keine Lücken entstehen
+ for(let ty=0;ty<L0.rows;ty++)for(let tx=0;tx<L0.cols;tx++)addTile(0,tx,ty,true);
+ for(const o of world.overlays){const img=document.createElement('img');img.className='overlay';img.alt='';img.src=`overlays/${o.file}`;img.style.width=W+'px';img.style.height=H+'px';img.dataset.overlay=o.id;img.hidden=!state.overlays[o.id];img.style.zIndex=o.id==='borders'?3:2;stage.appendChild(img);}
+ const regions=[...new Set(world.regions.filter(r=>r.objects>0).map(r=>r.name))].sort();
+ $('region-filter').innerHTML=`<option value="">${t('Alle Regionen')}</option>`+regions.map(r=>`<option value="${r}">${t('Region')} ${r}</option>`).join('');
+ const zones=[...new Set(world.zones||[])].filter(Boolean).sort((a,b)=>a.localeCompare(b));
+ $('zone-label').hidden=!zones.length;
+ $('zone-filter').innerHTML=`<option value="">${t('Alle Gebiete')}</option>`+zones.map(z=>`<option value="${esc(z)}">${esc(z)}</option>`).join('');
+ const types=DATA.layers.filter(l=>world.points[l.id]?.length).map(l=>t(l.name));
+ const names=[...(world.points.places||[]),...(world.points.zones||[])].map(p=>p[2]).filter(Boolean);
+ $('names').innerHTML=[...new Set([...names,...types])].sort((a,b)=>a.localeCompare(b)).map(n=>`<option value="${esc(n)}">`).join('');
+ $('meta').innerHTML=`${t('Datenstand')}: ${esc(DATA.stamp)} · ${t('Quelle')}: ${esc(t(DATA.source))}<br>${t('Welt')} ${esc(world.title)} · ${fmt(world.playable[0])} × ${fmt(world.playable[1])} ${t('Einheiten')} · ${t('Maßstab')} ${world.scale} ${t('Einheiten/Pixel')}<br>${t('Positionen aus den Weltdaten; Kartenabbildung über die Kartendefinition des Spiels, geprüft an Küsten und Gebietsmitten.')}`;
+ syncControls();fit();
+}
+function syncControls(){
+ $('region-filter').value=state.region;$('zone-filter').value=state.zone;$('search').value=state.q;
+ const active=[state.region&&`${t('Region')} ${state.region}`,state.zone,state.q&&`„${state.q}“`].filter(Boolean);
+ $('filter-state').hidden=!active.length;$('filter-summary').textContent=active.length?`${t('Gefiltert')}: ${active.join(' · ')}`:'';
+ buildLists();
+}
+function buildLists(){
+ const pts=world.points;
+ $('layers').innerHTML=DATA.layers.filter(l=>pts[l.id]?.length).map(l=>{const total=pts[l.id].length,hit=pts[l.id].filter(p=>matches(p,l.id)).length;
+  return `<li><label><input type="checkbox" data-layer="${l.id}" ${state.layers[l.id]?'checked':''}><span class="swatch ${l.shape}" style="background:${l.color}"></span><span>${esc(t(l.name))}</span><span class="n" title="${t('sichtbar mit Filter / gesamt')}"><b>${fmt(hit)}</b>${hit!==total?` / ${fmt(total)}`:''}</span></label></li>`;}).join('');
+ $('overlays').innerHTML=[...world.overlays.map(o=>`<li><label><input type="checkbox" data-overlay="${o.id}" ${state.overlays[o.id]?'checked':''}><span class="swatch area" style="background:${o.color}"></span><span>${esc(t(o.name))}</span><span class="n">${fmt(o.count)}</span></label></li>`),
+  `<li><label><input type="checkbox" data-overlay="grid" ${state.overlays.grid?'checked':''}><span class="swatch line" style="background:#f4e3b0"></span><span>${t('Kartenraster')} (${world.grid[0]}×${world.grid[1]})</span><span class="n"></span></label></li>`,
+  `<li><label><input type="checkbox" data-overlay="regions" ${state.overlays.regions?'checked':''}><span class="swatch line" style="background:#9fc589"></span><span>${t('Regionen der Weltdaten')}</span><span class="n">${world.regions.length}</span></label></li>`].join('');
+ $('missing').innerHTML=(DATA.missing||[]).map(m=>`<li><label title="${esc(t(m.info))}"><input type="checkbox" disabled aria-describedby="missing-note"><span class="swatch none"></span><span>${esc(t(m.name))}</span><span class="n">–</span></label></li>`).join('');
+}
+function addTile(z,tx,ty,base){
+ const key=`${z}/${tx}_${ty}`;if(tiles.has(key))return;
+ const L=world.tiles.levels[z],T=world.tiles.size,f=L.factor;
+ const img=document.createElement('img');img.alt='';img.decoding='async';
+ img.src=`tiles/${world.title}/${key}.webp`;
+ const w=Math.min(T,L.width-tx*T),h=Math.min(T,L.height-ty*T);
+ Object.assign(img.style,{left:tx*T*f+'px',top:ty*T*f+'px',width:w*f+0.5+'px',height:h*f+0.5+'px',zIndex:base?0:1});
+ stage.appendChild(img);tiles.set(key,{img,z,base});
+}
+function updateTiles(){
+ const levels=world.tiles.levels;let z=levels.length-1;
+ for(let i=0;i<levels.length;i++)if(1/levels[i].factor>=view.s*(devicePixelRatio||1)*0.9){z=i;break;}
+ const L=levels[z],T=world.tiles.size*L.factor,r=map.getBoundingClientRect();
+ const x0=Math.max(0,Math.floor(-view.x/view.s/T)),y0=Math.max(0,Math.floor(-view.y/view.s/T));
+ const x1=Math.min(L.cols-1,Math.floor((r.width-view.x)/view.s/T)),y1=Math.min(L.rows-1,Math.floor((r.height-view.y)/view.s/T));
+ for(let ty=y0;ty<=y1;ty++)for(let tx=x0;tx<=x1;tx++)addTile(z,tx,ty,z===0);
+ for(const [key,tile] of tiles)if(!tile.base&&tile.z!==z){tile.img.remove();tiles.delete(key);}
+}
+function apply(){stage.style.transform=`translate(${view.x}px,${view.y}px) scale(${view.s})`;cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{updateTiles();draw();});}
+function fit(){const r=map.getBoundingClientRect();if(r.width<10||r.height<10){fitted=false;return;}fitted=true;moved=false;const s=Math.min(r.width/W,r.height/H)*0.98;view={s,x:(r.width-W*s)/2,y:(r.height-H*s)/2};apply();}
+function zoomAt(f,cx,cy){moved=true;const r=map.getBoundingClientRect();const min=Math.min(r.width/W,r.height/H)*0.5,max=2.5;const s=Math.max(min,Math.min(max,view.s*f));f=s/view.s;view.x=cx-(cx-view.x)*f;view.y=cy-(cy-view.y)*f;view.s=s;apply();}
+function flyTo(px,py,s){const r=map.getBoundingClientRect();s=Math.max(view.s,s);moved=true;view={s,x:r.width/2-px*s,y:r.height/2-py*s};apply();}
+const toScreen=(px,py)=>[px*view.s+view.x,py*view.s+view.y];
+const toTex=(sx,sy)=>[(sx-view.x)/view.s,(sy-view.y)/view.s];
+const toWorld=(px,py)=>[(px-W/2)*world.scale+world.origin[0],(py-H/2)*world.scale+world.origin[1]];
+function gridCell(px,py){const [x0,y0,x1,y1]=world.playableRect,[gx,gy]=world.grid;const c=Math.floor((px-x0)/(x1-x0)*gx),r=Math.floor((py-y0)/(y1-y0)*gy);return c>=0&&r>=0&&c<gx&&r<gy?String.fromCharCode(65+c)+(r+1):'–';}
+function shape(id,x,y,rad,color){
+ ctx.fillStyle=color;ctx.strokeStyle='#0b120ecc';ctx.lineWidth=1.5;ctx.beginPath();
+ const k=layerOf[id].shape;
+ if(k==='square')ctx.rect(x-rad,y-rad,rad*2,rad*2);
+ else if(k==='triangle'){ctx.moveTo(x,y-rad*1.2);ctx.lineTo(x+rad*1.1,y+rad*0.8);ctx.lineTo(x-rad*1.1,y+rad*0.8);ctx.closePath();}
+ else if(k==='diamond'){ctx.moveTo(x,y-rad*1.3);ctx.lineTo(x+rad*1.3,y);ctx.lineTo(x,y+rad*1.3);ctx.lineTo(x-rad*1.3,y);ctx.closePath();}
+ else if(k==='star'){for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?rad*0.5:rad*1.35;ctx.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q);}ctx.closePath();}
+ else if(k==='ring'){ctx.arc(x,y,rad,0,7);ctx.strokeStyle=color;ctx.lineWidth=2.5;ctx.stroke();return;}
+ else ctx.arc(x,y,rad,0,7);
+ ctx.fill();ctx.stroke();
+}
+function draw(){
+ const r=map.getBoundingClientRect(),d=devicePixelRatio||1;
+ if(canvas.width!==Math.round(r.width*d)||canvas.height!==Math.round(r.height*d)){canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);}
+ ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,r.width,r.height);
+ if(state.overlays.grid){const [x0,y0,x1,y1]=world.playableRect,[gx,gy]=world.grid;ctx.strokeStyle='#f4e3b066';ctx.lineWidth=1;ctx.font='600 12px Georgia,serif';ctx.fillStyle='#f4e3b0cc';
+  for(let i=0;i<=gx;i++){const [sx]=toScreen(x0+(x1-x0)*i/gx,0);ctx.beginPath();ctx.moveTo(sx,toScreen(0,y0)[1]);ctx.lineTo(sx,toScreen(0,y1)[1]);ctx.stroke();if(i<gx)ctx.fillText(String.fromCharCode(65+i),sx+6,Math.max(16,toScreen(0,y0)[1]+16));}
+  for(let j=0;j<=gy;j++){const [,sy]=toScreen(0,y0+(y1-y0)*j/gy);ctx.beginPath();ctx.moveTo(toScreen(x0,0)[0],sy);ctx.lineTo(toScreen(x1,0)[0],sy);ctx.stroke();if(j<gy)ctx.fillText(String(j+1),Math.max(6,toScreen(x0,0)[0]+6),sy+16);}}
+ if(state.overlays.regions||state.region){ctx.setLineDash([6,5]);ctx.font='12px Segoe UI,sans-serif';
+  for(const g of world.regions){if(!state.overlays.regions&&g.name!==state.region)continue;const sel=g.name===state.region;ctx.strokeStyle=sel?'#ffe28acc':'#9fc58999';ctx.fillStyle=sel?'#ffe28a':'#9fc589';ctx.lineWidth=sel?2:1;const [a,b]=toScreen(g.x0,g.y0),[c,e]=toScreen(g.x1,g.y1);ctx.strokeRect(a,b,c-a,e-b);ctx.fillText(`${t('Region')} ${g.name}`,a+6,b+16);}ctx.setLineDash([]);}
+ const rad=Math.max(2.5,Math.min(7,view.s*40)),boxes=[];
+ // Beschriftungen nur zeichnen, wenn sie keine bereits gesetzte überdecken
+ const label=(text,x,y,font,color,align)=>{ctx.font=font;const w=ctx.measureText(text).width,h=parseInt(font.match(/(\d+)px/)[1],10);
+  const x0=align==='center'?x-w/2:x,b=[x0-2,y-h,x0+w+2,y+4];if(b[2]<0||b[0]>r.width||b[3]<0||b[1]>r.height)return;
+  if(boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))return;boxes.push(b);
+  ctx.textAlign=align;ctx.lineWidth=3;ctx.strokeStyle='#101915dd';ctx.fillStyle=color;ctx.strokeText(text,x,y);ctx.fillText(text,x,y);ctx.textAlign='start';};
+ const size=view.s>0.2?14:view.s>0.09?12:11;
+ for(const l of DATA.layers){
+  if(!state.layers[l.id]||!world.points[l.id]||l.shape==='label')continue;
+  for(const p of world.points[l.id]){if(!matches(p,l.id))continue;const [x,y]=toScreen(p[0],p[1]);if(x<-10||y<-10||x>r.width+10||y>r.height+10)continue;shape(l.id,x,y,l.id==='berrybranch'||l.id==='fishing'?Math.max(1.8,rad*0.6):rad,l.color);}
+ }
+ if(state.layers.places&&world.points.places)for(const p of [...world.points.places].sort((a,b)=>a[7].localeCompare(b[7]))){if(!matches(p,'places'))continue;const [x,y]=toScreen(p[0],p[1]);label(p[2],x+9,y+4,`600 ${size}px Segoe UI,sans-serif`,'#ffffff','start');}
+ if(state.layers.zones&&world.points.zones)for(const p of world.points.zones){if(!matches(p,'zones'))continue;const [x,y]=toScreen(p[0],p[1]);label(p[2],x,y,`600 ${size+1}px Georgia,serif`,layerOf.zones.color,'center');}
+ if(focus){const [x,y]=toScreen(focus[0],focus[1]);ctx.strokeStyle='#ffe28a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,16,0,7);ctx.stroke();}
+}
+function hit(sx,sy){
+ let best=null,bd=12*12;
+ for(const l of [...DATA.layers].reverse()){if(!state.layers[l.id]||!world.points[l.id])continue;
+  for(const p of world.points[l.id]){if(!matches(p,l.id))continue;const [x,y]=toScreen(p[0],p[1]);const dd=(x-sx)**2+(y-sy)**2;if(dd<bd){bd=dd;best={l,p};}}}
+ return best;
+}
+function showTip(sx,sy){
+ const h=hit(sx,sy);if(!h){tip.hidden=true;return;}
+ const {l,p}=h,named=l.id==='places'||l.id==='zones';
+ const parts=[t(l.name),p[7]?tk(p[7]):'',p[3]?`${t('Region')} ${p[3]}`:'',!named&&zoneName(p[6])?`${t('Gebiet')} ${zoneName(p[6])}`:''].filter(Boolean);
+ tip.innerHTML=`<b>${esc(named?p[2]:t(p[2]))}</b><span>${esc(parts.join(' · '))}</span><span>${t('Welt-Koordinaten')}: X ${fmt(p[4])} · Y ${fmt(p[5])}</span><span>${t('Rasterfeld')} ${gridCell(p[0],p[1])}</span>${l.info?`<span>${esc(t(l.info))}</span>`:''}`;
+ tip.hidden=false;const r=map.getBoundingClientRect();
+ tip.style.left=Math.min(sx+14,r.width-tip.offsetWidth-8)+'px';tip.style.top=Math.min(sy+14,r.height-tip.offsetHeight-8)+'px';
+}
+function changed(redrawLists=true){if(redrawLists)syncControls();draw();persist();}
+function applySearch(value){
+ const q=value.trim();focus=null;
+ for(const id of ['places','zones'])for(const p of world.points[id]||[])if(p[2].toLowerCase()===q.toLowerCase()){focus=p;state.layers[id]=true;state.q='';flyTo(p[0],p[1],0.25);changed();return;}
+ const type=DATA.layers.find(l=>t(l.name).toLowerCase()===q.toLowerCase());
+ if(type){state.layers=Object.fromEntries(DATA.layers.map(l=>[l.id,l.id===type.id]));state.q='';changed();return;}
+ state.q=q;changed();
+}
+function init(){
+ defaults();
+ let saved=decode(location.hash);if(!saved){try{saved=decode(localStorage.getItem(STORE)||'');}catch{}}
+ if(saved&&DATA.worlds[saved.w]){if(saved.layers)state.layers=Object.fromEntries(DATA.layers.map(l=>[l.id,!!saved.layers[l.id]]));if(saved.overlays)for(const k of Object.keys(state.overlays))state.overlays[k]=!!saved.overlays[k];state.region=saved.region;state.zone=saved.zone;state.q=saved.q;}
+ $('worlds').innerHTML=Object.keys(DATA.worlds).map(id=>`<button type="button" data-world="${id}" aria-pressed="false">${esc(DATA.worlds[id].title)}</button>`).join('');
+ $('worlds').addEventListener('click',e=>{const b=e.target.closest('button[data-world]');if(b&&b.dataset.world!==worldId){focus=null;setWorld(b.dataset.world,false);persist();}});
+ document.addEventListener('change',e=>{const el=e.target;
+  if(el.dataset.layer){state.layers[el.dataset.layer]=el.checked;changed(false);}
+  else if(el.dataset.overlay){state.overlays[el.dataset.overlay]=el.checked;for(const img of stage.querySelectorAll(`img[data-overlay="${el.dataset.overlay}"]`))img.hidden=!el.checked;changed(false);}
+  else if(el.id==='region-filter'){state.region=el.value;const g=world.regions.find(x=>x.name===el.value);if(g)flyTo((g.x0+g.x1)/2,(g.y0+g.y1)/2,Math.min((map.clientWidth/(g.x1-g.x0)),(map.clientHeight/(g.y1-g.y0)))*0.9);changed();}
+  else if(el.id==='zone-filter'){state.zone=el.value;const z=(world.points.zones||[]).find(p=>p[2]===el.value);if(z){focus=z;flyTo(z[0],z[1],0.12);}changed();}
+  else if(el.id==='search')applySearch(el.value);});
+ $('search').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applySearch(e.target.value);}});
+ $('reset-filters').addEventListener('click',()=>{state.region='';state.zone='';state.q='';focus=null;changed();});
+ $('layers-all').addEventListener('click',()=>{for(const l of DATA.layers)state.layers[l.id]=true;changed();});
+ $('layers-none').addEventListener('click',()=>{for(const l of DATA.layers)state.layers[l.id]=false;changed();});
+ let drag=null;const pointers=new Map();
+ // Bedienelemente (Zoom-Buttons) behalten ihre Klicks; nur die Kartenfläche startet Ziehen/Pointer-Capture.
+ map.addEventListener('pointerdown',e=>{if(e.target.closest('.controls'))return;map.setPointerCapture(e.pointerId);pointers.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,moved:false};map.classList.add('dragging');});
+ map.addEventListener('pointermove',e=>{const r=map.getBoundingClientRect();
+  if(pointers.has(e.pointerId)&&pointers.size===2){const prev=[...pointers.values()];pointers.set(e.pointerId,[e.clientX,e.clientY]);const now=[...pointers.values()];
+   const dist=a=>Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);const f=dist(now)/Math.max(1,dist(prev));const cx=(now[0][0]+now[1][0])/2-r.left,cy=(now[0][1]+now[1][1])/2-r.top;zoomAt(f,cx,cy);drag=null;return;}
+  if(pointers.has(e.pointerId))pointers.set(e.pointerId,[e.clientX,e.clientY]);
+  if(drag&&pointers.size===1){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=moved=true;view.x=drag.vx+dx;view.y=drag.vy+dy;apply();tip.hidden=true;return;}
+  const sx=e.clientX-r.left,sy=e.clientY-r.top,[px,py]=toTex(sx,sy),[wx,wy]=toWorld(px,py);
+  $('readout').textContent=`X ${fmt(wx)} · Y ${fmt(wy)} · ${t('Rasterfeld')} ${gridCell(px,py)}`;
+  if(e.pointerType==='mouse')showTip(sx,sy);});
+ const end=e=>{pointers.delete(e.pointerId);map.classList.remove('dragging');if(drag&&!drag.moved&&e.type==='pointerup'){const r=map.getBoundingClientRect();showTip(e.clientX-r.left,e.clientY-r.top);}drag=pointers.size?drag:null;};
+ map.addEventListener('pointerup',end);map.addEventListener('pointercancel',end);
+ map.addEventListener('pointerleave',()=>{if(!pointers.size)tip.hidden=true;});
+ map.addEventListener('wheel',e=>{e.preventDefault();const r=map.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*0.0015),e.clientX-r.left,e.clientY-r.top);},{passive:false});
+ map.addEventListener('keydown',e=>{const r=map.getBoundingClientRect(),c=[r.width/2,r.height/2],step=80;
+  const k={ArrowLeft:[step,0],ArrowRight:[-step,0],ArrowUp:[0,step],ArrowDown:[0,-step]}[e.key];
+  if(k){moved=true;view.x+=k[0];view.y+=k[1];apply();e.preventDefault();}
+  else if(e.key==='+'||e.key==='='){zoomAt(1.4,...c);e.preventDefault();}else if(e.key==='-'){zoomAt(1/1.4,...c);e.preventDefault();}else if(e.key==='0'){fit();}});
+ const center=()=>{const r=map.getBoundingClientRect();return [r.width/2,r.height/2];};
+ $('zoom-in').addEventListener('click',()=>zoomAt(1.5,...center()));$('zoom-out').addEventListener('click',()=>zoomAt(1/1.5,...center()));$('zoom-fit').addEventListener('click',fit);
+ $('toggle-panel').addEventListener('click',e=>{const p=$('panel');p.classList.toggle('collapsed');e.target.setAttribute('aria-expanded',String(!p.classList.contains('collapsed')));requestAnimationFrame(()=>{draw();updateTiles();});});
+ // Auf schmalen Bildschirmen zuerst die Karte zeigen; die Filter bleiben über den Schalter erreichbar.
+ if(matchMedia('(max-width:760px)').matches){$('panel').classList.add('collapsed');$('toggle-panel').setAttribute('aria-expanded','false');}
+ new ResizeObserver(()=>fitted&&moved?apply():fit()).observe(map);
+ setWorld(saved&&DATA.worlds[saved.w]?saved.w:Object.keys(DATA.worlds)[0],true);
+ if(state.zone){const z=(world.points.zones||[]).find(p=>p[2]===state.zone);if(z){focus=z;requestAnimationFrame(()=>flyTo(z[0],z[1],0.12));}}
+}
+init();
+</script>
+</body>
+</html>

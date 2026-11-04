@@ -1,13 +1,13 @@
-import {installUpdateNotice} from '/update-notice.js?v=ea9c8d18f0df28c99d6e';
-const APP_RELEASE={"version":"0.6.0","buildId":"ea9c8d18f0df28c99d6e"};
-import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=ea9c8d18f0df28c99d6e';
+import {installUpdateNotice} from '/update-notice.js?v=ddecd8503eca6469f92d';
+const APP_RELEASE={"version":"0.7.0","buildId":"ddecd8503eca6469f92d"};
+import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=ddecd8503eca6469f92d';
 // itemThumb, itemSymbol, itemMedia and hydrateItemMedia come from ui/item-media.js (inserted by prepare-source.mjs).
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Number(n).toLocaleString(locale());
 const date = d => new Date(d).toLocaleString(locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 let state, page = 'orders', filter = 'active', search = '', catSearch = '', category = '', polling = false, toastTimer;
-const pageNames = { orders: 'Auftragsbuch', catalog: 'Waren & Rezepte', planner: 'Crafting-Planer', clans: 'Partnerclans', settings: 'Discord & Einrichtung' };
+const pageNames = { orders: 'Auftragsbuch', catalog: 'Waren & Rezepte', planner: 'Crafting-Planer', map: 'Weltkarte', clans: 'Partnerclans', settings: 'Discord & Einrichtung' };
 const symbols = { 'Nahrung': '♨', 'Holz': '♧', 'Erze & Metalle': '◈', 'Materialien': '▱', 'Waffen': '⚔', 'Rüstungen': '♜', 'Kleidung': '♙', 'Pfeile': '➶', 'Belagerung': '♖', 'Tiere': '♞', 'Schiffe & Transport': '⚓' };
 const localCatalog = () => state.catalog.map(i => ({ ...i, name: language === 'en' ? i.id : i.name }));
 const quantityLabel = (n, de, one, many) => language === 'de' ? de : n === 1 ? one : many;
@@ -55,13 +55,13 @@ function renderPage() { if (!state)
         el.setAttribute('aria-current', 'page');
     else
         el.removeAttribute('aria-current');
-} }); $('#breadcrumb').textContent = t(pageNames[page]); if (!access.admin && !['catalog', 'planner'].includes(page)) {
+} }); $('#breadcrumb').textContent = t(pageNames[page]); if (!access.admin && !['catalog', 'planner', 'map'].includes(page)) {
     if (access.requester)
         renderRequests();
     else
         renderVisitor();
     return;
-} ({ orders: renderOrders, catalog: renderCatalog, planner: renderPlanner, clans: renderClans, settings: renderSettings }[page])(); }
+} ({ orders: renderOrders, catalog: renderCatalog, planner: renderPlanner, map: renderMap, clans: renderClans, settings: renderSettings }[page])(); }
 const head = (kicker, title, description, actions = '') => ui `<div class="page-head${page === 'orders' ? ' faction-hero' : ''}"><div><div class="kicker">${esc(kicker)}</div><h1>${esc(title)}</h1><p>${esc(description)}</p></div><div class="head-actions">${actions}</div></div>`;
 function filteredOrders() { return state.orders.filter(o => { const inTab = filter === 'active' ? !['completed', 'cancelled'].includes(o.status) : filter === 'work' ? ['accepted', 'working', 'ready'].includes(o.status) : filter === 'archive' ? ['completed', 'cancelled'].includes(o.status) : o.status === filter; const haystack = ui `${code(o)} ${o.clan_name} ${o.buyer_name} ${o.market} ${o.lines.map(l => ui `${l.item} ${item(l.item)?.name}`).join(' ')}`; return inTab && haystack.toLocaleLowerCase('de').includes(search.toLocaleLowerCase('de')); }); }
 function renderOrders() {
@@ -138,6 +138,31 @@ window.addEventListener('message', event => {
             respond(copied);
         });
     }
+});
+const MAP_STORAGE = 'anvil-kontor-map-v1';
+// The map frame reports its filter state as a URL hash; only plain form-encoded text is accepted.
+const mapHashValid = value => typeof value === 'string' && value.length <= 2000 && /^[A-Za-z0-9=&._%+*\-]*$/.test(value);
+function mapUrl() { let hash = ''; try {
+    const saved = localStorage.getItem(MAP_STORAGE) || '';
+    if (mapHashValid(saved))
+        hash = saved;
+}
+catch { } return ui `/map/index.html?lang=${language}&v=${APP_RELEASE.buildId}` + (hash ? '#' + hash : ''); }
+function renderMap() {
+    const url = mapUrl();
+    $('#main').innerHTML = head(uiText("KARTE & RESSOURCEN"), uiText("Wo liegt was?"), uiText("St\u00E4dte, Banditenlager, Werften, Spawnpunkte, Wald und Gebiete beider Welten auf der Spielkarte.")) + ui `<div class="planner-notes map-notes"><p>Positionen aus dem Playtest-Client vom 02.11.2026: Weltdaten, Kartendefinition und Kartentexturen des Spiels.</p><p>Erzminen, Erzvorkommen an der Oberfläche und Höhleneingänge stehen nicht in den Spieldaten. Der Server erzeugt sie zur Laufzeit; Minen gibt es in den Höhlen.</p><small>Filter und Kartenauswahl werden in diesem Browser gespeichert. <a id="map-open" href="${url}" target="_blank" rel="noopener">Karte im eigenen Tab öffnen ↗</a></small></div><iframe id="map-frame" class="map-frame" src="${url}" title="Interaktive Weltkarte" sandbox="allow-scripts" loading="eager"></iframe>`;
+}
+window.addEventListener('message', event => {
+    const frame = $('#map-frame');
+    if (!frame || event.source !== frame.contentWindow || event.data?.type !== 'kontor-map-state' || !mapHashValid(event.data.hash))
+        return;
+    try {
+        localStorage.setItem(MAP_STORAGE, event.data.hash);
+    }
+    catch { }
+    const link = $('#map-open');
+    if (link)
+        link.href = ui `/map/index.html?lang=${language}&v=${APP_RELEASE.buildId}#${event.data.hash}`;
 });
 let access = { authenticated: false, admin: false, requester: false };
 function showAccessDenied() {
@@ -505,7 +530,7 @@ document.addEventListener('submit', async (e) => {
 setInterval(async () => { if (!state || !access.authenticated || document.hidden || polling || refreshing)
     return; polling = true; try {
     const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName);
-    await refresh(!$('#modal').open && !typing && page !== 'settings' && page !== 'planner');
+    await refresh(!$('#modal').open && !typing && page !== 'settings' && page !== 'planner' && page !== 'map');
 }
 catch { }
 finally {

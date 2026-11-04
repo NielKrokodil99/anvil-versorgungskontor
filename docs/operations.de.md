@@ -14,6 +14,14 @@ Der Reiter **Crafting-Planer** integriert die bereitgestellte Datei `Bauplaner (
 
 Zeitangaben summieren die hinterlegten Herstellzeiten; Sammeln, Transport, Wartezeiten und parallele Fertigung werden nicht eingerechnet. Diese importierte Datengrundlage ist unabhängig vom Wiki-Startkatalog der Bestellverwaltung. Die Planung wird lokal im jeweiligen Browser gespeichert. DE/EN und die grüne Gestaltung sind integriert. Die eingebettete Planeransicht verwendet keine externen Schrift- oder Netzwerkdienste und erhält ausschließlich ihren eigenen Planungsstand.
 
+## Weltkarte
+
+Der Reiter **Weltkarte** zeigt beide Welten aus dem Playtest-Client (Stand 02.11.2026) auf den Kartentexturen des Spiels: Städte und Stadtgebäude, Banditenlager und -festungen, Werften, Spawnpunkte für Beeren & Äste, Beerenbüsche und Angelplätze, Lore-Orte (Statuen, Steinhügel), die Waldverteilung nach Baumtyp sowie benannte Orte (Calligo01) und Gebiete mit Grenzen (Calligo02). Der Tooltip zeigt Typ, Region, Gebiet, Weltkoordinaten und Rasterfeld.
+
+Filter: Jeder Objekttyp lässt sich einzeln ein- und ausblenden (mit „alle“/„keine“), jeder Schalter zeigt die Trefferzahl unter den aktiven Filtern. Die Suche findet Orte, Gebiete und Typen; ein exakter Orts- oder Gebietsname springt dorthin, ein exakter Typname zeigt nur diesen Typ. Zusätzlich lässt sich auf eine Region der Weltdaten oder ein Gebiet einschränken. Welt, Schalter und Filter bleiben im URL-Hash (teilbarer Link) und im Browser gespeichert.
+
+Erzminen, Erzvorkommen (Eisen, Kupfer, Zinn, Kohle, Silber, Stein/Kalkstein) und Höhleneingänge stehen nicht in den Client-Daten; der Server erzeugt sie zur Laufzeit. Minen gibt es in den Höhlen. Die Karte führt diese Typen unter „Nicht in den Spieldaten“ als nicht wählbare Einträge mit Begründung. Herkunft, Abbildung und Dateien beschreibt [Weltkarte](world-map.md).
+
 ## Den Discord-Bot im eigenen Kanal testen
 
 1. Auf der Website **Discord & Einrichtung** öffnen.

@@ -2,6 +2,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {localizeSource} from './scripts/localize-source.mjs';
 import {releaseMetadata} from './scripts/release-metadata.mjs';
 import {preparePlanner} from './scripts/prepare-planner.mjs';
+import {prepareMap} from './scripts/prepare-map.mjs';
 const read=p=>readFileSync(new URL(p,import.meta.url),'utf8'),write=(p,s)=>writeFileSync(new URL(p,import.meta.url),s);
 const release=releaseMetadata();
 write('./lib/release.json',JSON.stringify(release,null,2)+'\n');
@@ -30,16 +31,17 @@ app=app.replaceAll('>${esc(c)}</option>',' value="${esc(c)}">${esc(t(c))}</optio
 app=app.replaceAll('.textContent=pageNames[page]','.textContent=t(pageNames[page])').replaceAll('.textContent=message;','.textContent=t(message);').replaceAll('.textContent=error.message','.textContent=t(error.message)').replaceAll('.textContent=e.message','.textContent=t(e.message)').replaceAll('.textContent=d.state+', '.textContent=t(d.state)+');
 app=app.replace("$('#side-status').textContent=state.discord.state==='verbunden'?'Discord verbunden':'Discord '+(state.discord.configured?'getrennt':'einrichten');", "$('#side-status').textContent=state.discord.state==='verbunden'?t('Discord verbunden'):state.discord.configured?t('Discord getrennt'):t('Discord einrichten');");
 app=app.replace('try{const session=await api(\'/session\');',read('./ui/i18n-controls.js')+"\ntry{const session=await api('/session');");
-app=app.replace("catalog:'Waren & Rezepte',","catalog:'Waren & Rezepte',planner:'Crafting-Planer',");
-app=app.replace('catalog:renderCatalog,','catalog:renderCatalog,planner:renderPlanner,');
-app=app.replace("page!=='settings'","page!=='settings'&&page!=='planner'");
-app=app.replace('function modal(',read('./ui/planner/host.js')+'\nfunction modal(');
+app=app.replace("catalog:'Waren & Rezepte',","catalog:'Waren & Rezepte',planner:'Crafting-Planer',map:'Weltkarte',");
+app=app.replace('catalog:renderCatalog,','catalog:renderCatalog,planner:renderPlanner,map:renderMap,');
+// Embedded pages keep their own state; background refreshes must not rebuild their iframes.
+app=app.replace("page!=='settings'","page!=='settings'&&page!=='planner'&&page!=='map'");
+app=app.replace('function modal(',read('./ui/planner/host.js')+'\n'+read('./ui/map/host.js')+'\nfunction modal(');
 // Public visitors can plan and browse; the existing API still authorizes administration.
 app=app.replace("if(r.status===401&&path!=='/login')showLogin();",'');
 app=app.replace("state=await api('/state');","const payload=await api(state?.catalog?'/bootstrap?catalog=0':'/bootstrap','GET',undefined,{signal:AbortSignal.timeout(15000)});const previous=access;access=payload.access;state={catalog:state?.catalog,recipes:state?.recipes,...payload.state};if(previous.admin!==access.admin||previous.requester!==access.requester){$('#modal').close();render=true;}");
 app=app.replace('if(render)renderPage();else if(page===\'settings\')updateConnectionStatus();',"updateAccessChrome();if(render)renderPage();else if(access.admin&&page==='settings')updateConnectionStatus();");
 app=app.replace('function renderPage(){if(!state)return;',"function renderPage(){if(!state)return;updateAccessChrome();");
-app=app.replace('({orders:renderOrders,',"if(!access.admin&&!['catalog','planner'].includes(page)){if(access.requester)renderRequests();else renderVisitor();return;}({orders:renderOrders,");
+app=app.replace('({orders:renderOrders,',"if(!access.admin&&!['catalog','planner','map'].includes(page)){if(access.requester)renderRequests();else renderVisitor();return;}({orders:renderOrders,");
 app=app.replace('function newOrder(selected){',"function newOrder(selected){if(!access.requester){visitorOrder();return;}");
 app=app.replace('>Artikel bestellen →</button>',">${t(access.requester?'Artikel bestellen':'Anfragen auf der Website')} →</button>");
 app=app.replace("case'new-order':", "case'login':await showLogin();break;case'new-order':");
@@ -62,5 +64,6 @@ const visitorTranslations=JSON.parse(read('./ui/visitors-en.json'));
 write('./public/app.js',`import {installUpdateNotice} from '/update-notice.js?v=${release.buildId}';\nconst APP_RELEASE=${JSON.stringify(release)};\n`+localizeSource(app,{extraKeys:Object.keys(visitorTranslations)}).replace("from '/i18n.js'",`from '/i18n.js?v=${release.buildId}'`)+`\ninstallUpdateNotice(APP_RELEASE);\n`);
 write('./public/i18n.js','const translations='+JSON.stringify({...JSON.parse(read('./ui/en.json')),...visitorTranslations})+';\n'+read('./ui/i18n-runtime.mjs'));
 preparePlanner();
+prepareMap();
 const domain=read('./lib/domain.mjs').split('\n').filter(l=>l.startsWith('export class AppError')||l.startsWith('export const statuses=')||l.startsWith('export const modes=')).join('\n');
 const files={'bridge.mjs':read('./bot/bridge.mjs'),'discord.mjs':read('./bot/discord.mjs'),'forum.mjs':read('./bot/forum.mjs'),'catalog.mjs':read('./lib/catalog.mjs'),'store.mjs':domain,'Start-Bot.cmd':read('./bot/Start-Bot.cmd').replace(/\r?\n/g,'\r\n'),'ANLEITUNG.txt':read('./bot/ANLEITUNG.txt')};write('./lib/bot-bundle.json',JSON.stringify(files));console.log('Website und Bot-Paket vorbereitet (ohne Zugangsdaten im Quellcode).');

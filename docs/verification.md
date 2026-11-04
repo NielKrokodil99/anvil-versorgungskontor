@@ -1,5 +1,29 @@
 # Verification record
 
+## World map review fixes, PR #13 (2026-11-04)
+
+Addresses the review of `73d7ad2`: the map's pointer handler no longer captures pointer events from the zoom controls, so mouse clicks on +, − and fit work again; a saved hash with an empty layer list (`l=`) or overlay list (`o=`) restores as an explicitly empty selection, while a hash without these keys keeps the defaults. The map frame now has a `main` landmark (axe best-practice `landmark-one-main`).
+
+`test/map-browser.mjs` is part of `npm run test:browser`: axe (WCAG 2.0–2.2 A/AA plus best-practice) on the Kontor page and the map frame at 390/1440px in DE/EN, real mouse clicks on all three zoom controls, *none* restored after a reload in the Kontor and from a standalone hash, defaults for a hash without a layer list, and a forged state message ignored. A new map unit test covers the decoding of empty and missing selections.
+
+After merging `main` with release 0.5.0 (PR #12) into the branch: `npm run check` (generated-asset drift, 40 web tests with 39 passed and 1 skipped, root tests, typecheck, `Version 0.7.0 is consistent`) and `npm run build` passed on Node 24.17.0. The full browser suite ran against the disposable `test/start-server.mjs` with headless Microsoft Edge: **149 audits**, zero axe violations, overflow failures or runtime errors, including the 3D viewer checks from 0.5.0 and the new map checks; exit 0. As in earlier records it ran from a temporary copy that only converts screenshot paths with `fileURLToPath` for Windows. Not run locally: `test:api`, `test:worker`, `test:d1`, Docker (CI covers them).
+
+After merging `main` with release 0.6.0 (PR #11, forum tickets) and the dependency follow-ups (PR #22): `npm run check` (55 web tests with 54 passed and 1 skipped, `Version 0.7.0 is consistent`) and `npm run build` passed locally with the previously installed UI package versions; CI verifies the fresh install. The disposable `test/start-server.mjs` served the merged build (`/api/version` 0.7.0, map page and tiles).
+
+## World map filters, `feature/map-filters` (2026-11-04)
+
+Local `npm run check` (generated-asset drift, 33 web tests with 32 passed and 1 skipped, root tests, typecheck, version check) and `npm run build` passed on Node 24.17.0. The six map tests now also verify the eight-field point format and area indexes, that every requested filter type is a layer or listed as missing from the game data (with English texts), and that the Kontor only stores plain, bounded map hashes from its own frame. The map data was regenerated with the extraction pipeline; tiles and overlays are byte-identical to the previous import.
+
+A focused Playwright run with local headless Microsoft Edge against the real Node server (visitor access, port 5199) passed 15 checks: DE/EN at 1440px and DE at 390px without runtime errors or document overflow; axe (WCAG 2.0–2.2 A/AA tags) without violations on the Kontor page and inside the map frame; text search, exact type search, region and area filters with correct match counts; all/none and single toggles; state saved by the Kontor, restored after a reload (frame source and new-tab link) and in a standalone tab from the URL hash; a forged `kontor-map-state` message from outside the frame was ignored; the mobile filter panel opens without overflow. The full `npm run test:browser`, `test:api`, `test:worker`, `test:d1` and Docker checks were not run for this branch.
+
+## World map page, `feature/interactive-map` (2026-11-04)
+
+Local `npm run check` (generated-asset drift, 31 web tests with 30 passed and 1 skipped, root tests, typecheck, version check) and `npm run build` passed on Node 24.17.0 (the Node bundled with Visual Studio; no system Node was available). The four new map tests verify the embedded data, every referenced tile/overlay (all far below 25 MiB), projection consistency of all points, and the Node static allowlist. The Worker build output contains `/map/index.html` and all tiles.
+
+The real Node HTTP server (test runtime, visitor access, port 5199 because 5173 was occupied) served the page, tiles (`image/webp`) and overlays and returned 404 for traversal and `worlds.json`. A focused Playwright run with local headless Microsoft Edge loaded the embedded sandboxed map frame in DE and EN at 1440px and DE at 390px with no runtime errors and no document overflow; axe (WCAG 2.0–2.2 A/AA tags) found no violations on the Kontor page or inside the map frame. World switching, layer toggles and keyboard zoom/pan worked. The full `npm run test:browser`, `test:api`, `test:worker`, `test:d1` and Docker checks were not run for this branch. The in-app preview browser of the agent blocks sandboxed iframes (also the existing planner), so it was not used for the embedded view.
+
+The map projection was validated against the game data: Calligo01 town sites match `RegionConfig` exactly; trees and fishing spots follow the coastlines; a least-squares fit of 103 area centroids from the zone mask gives 124.9 units/px against the game's `Scale` 125.
+
 ## Forum 0.6.0 preparation for main (2026-11-04)
 
 The owner authorized main integration and retargeting PR #11, superseding the former dev-only integration hold. `fafba43` combines the forum feature with main's 0.5.0 viewer/dependency baseline. Authored conflicts retain item images in forum order details and material plans alongside ticket links, support text and recovery actions; outputs were regenerated. A new browser assertion verifies that the combined forum details load their item images.
@@ -161,18 +185,15 @@ New behavioral checks cover visible SemVer, same-version build changes, focus pr
 
 GitHub's release workflow remains the gate for fresh PostgreSQL/D1/Docker execution and GHCR publication. Local results do not assert that the numbered image has been published or deployed; consult the workflow and release page for those subsequent results.
 
-
 ## Stable container alias (2026-11-04)
 
 Workflow-only change: `actionlint` 1.7.7 and Git whitespace checks passed. The pinned Docker metadata-action implementation confirms `latest=auto` emits latest for stable SemVer tags and excludes prereleases, SHA and main/raw tags. The manual promotion workflow’s read-only selection step was executed against GitHub and accepted published release `v0.3.0` with successful tag CI at its current commit. The registry mutation and digest comparison run in the **Promote stable image** workflow using the job-scoped package credential; consult that workflow run for publication results. No application release bump or runtime change is required.
-
 
 ## OAuth SQLite regression, patch 0.3.1 (2026-11-04)
 
 A real deployment exposed `Transaction function cannot return a promise` during Discord account creation. The previous contract seeded user/account rows separately and checked OAuth initiation, so it missed Better Auth’s combined async `createOAuthUser` path. A new test drives the actual sign-in and callback routes with mocked Discord token/profile HTTP responses. Before the fix it reproduced the exact better-sqlite3 transaction stack and `unable_to_create_user` redirect.
 
 The Node runtime now enables Better Auth adapter transactions only for PostgreSQL. SQLite uses the supported sequential adapter fallback, as D1 already did; synchronous migration transactions remain intact. No schema, role, cookie, or secret changes are required. First-time/returning callback completion, persisted session validity, OAuth state replay rejection, role revocation, and the existing API/storage checks pass locally on SQLite, real Miniflare D1, and disposable PostgreSQL 18.6. `npm run check` also passes. Provider HTTP responses are fixtures; this does not assert live Discord callback/refresh success.
-
 
 ## Version feedback and bundled bot instructions, 0.3.2 (2026-11-04)
 
