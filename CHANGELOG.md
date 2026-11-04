@@ -4,6 +4,8 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-11-04
+
 ### Fixed
 
 - Keep the version button stationary when update checks show feedback, and make feedback visible on mobile. Add geometry and viewport checks across four widths in DE/EN.
