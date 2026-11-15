@@ -1,4 +1,5 @@
 import release from '../lib/release.json' with { type: 'json' };
+import prices from '../ui/prices/data.json' with { type: 'json' };
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -33,7 +34,7 @@ const versionResponse = await fetch(`${base}/api/version`);
   const htmlResponse = await fetch(base);
   assert.equal(htmlResponse.headers.get('cache-control'), 'no-store');
   assert.ok((await htmlResponse.text()).includes(`/style.css?v=${release.buildId}`));
-  for (const asset of ['app.js', 'i18n.js', 'update-notice.js', 'style.css', 'planner/index.html']) {
+  for (const asset of ['app.js', 'i18n.js', 'update-notice.js', 'style.css', 'planner/index.html', 'prices.js', 'prices.xlsx']) {
     const response = await fetch(`${base}/${asset}?v=${release.buildId}`);
     assert.equal(response.status, 200, asset);
     assert.equal(response.headers.get('cache-control'), 'no-cache', asset);
@@ -44,6 +45,10 @@ const versionResponse = await fetch(`${base}/api/version`);
   const itemIcon = await fetch(`${base}/art/items/IconCookedBread.png`);
   assert.equal(itemIcon.status, 200);
   assert.equal(itemIcon.headers.get('content-type'), 'image/png');
+  const priceIcon = await fetch(base + prices.items.find(item => item.images.length).images[0].src);
+  assert.equal(priceIcon.status, 200);
+  assert.equal(priceIcon.headers.get('content-type'), 'image/png');
+  assert.match((await fetch(`${base}/prices.xlsx`)).headers.get('content-type'), /spreadsheetml/);
   const threeModule = await fetch(`${base}/vendor/three/build/three.module.min.js`);
   assert.equal(threeModule.status, 200);
   assert.equal(threeModule.headers.get('access-control-allow-origin'), '*');

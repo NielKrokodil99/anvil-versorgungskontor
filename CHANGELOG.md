@@ -4,6 +4,10 @@ This project follows [Semantic Versioning](https://semver.org/). Versions cover 
 
 ## [Unreleased]
 
+### Added
+
+- Price book in the shared navigation, with 248 simulated prices across 14 categories, wiki icons for 184 entries, always-visible item names, search, filters, local favorites, quantity calculator and Excel download. Original prices and notes are preserved.
+
 ## [0.7.3] - 2026-11-04
 
 ### Fixed

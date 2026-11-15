@@ -1,5 +1,17 @@
 # Verification record
 
+## Price book integration (2026-11-16)
+
+On Windows with Node 24.22.1 and local Chrome:
+
+- Compared all 248 imported category/name/price/note tuples and all seven model assumptions against the original extracted Excel source: identical. The generated XLSX download is byte-for-byte identical to the prepared input workbook.
+- `npm run generate` and `npm run check` passed, including generated-file consistency, 2 repository tests, 69 web tests, TypeScript and version checks. One PostgreSQL test was skipped because no test PostgreSQL service was configured. The original installer encountered a Windows SQLite build fallback; installing with `npm ci --ignore-scripts` made the packaged prebuilt SQLite runtime available, and the SQLite authentication/persistence contract passed.
+- `npm run build` passed. Existing framework source-map/configuration warnings remain.
+- `node apps/web/test/prices-browser.mjs` passed against the normal Node HTTP server and anonymous bootstrap, in DE/EN at 390px and 1440px. It covers all 248 visible names, 184 pictured cards, category/search/sort, favorite persistence, valid and invalid calculator quantities, missing prices, model notes, navigation, no horizontal overflow, every referenced image, XLSX MIME/content and source-path denial. Axe WCAG A/AA audits for the page and item dialog reported no violations. Desktop/mobile screenshots were visually reviewed. The test is included in the existing `test:browser` command for CI.
+- Built Worker smoke assertions passed, including both price assets, image MIME, XLSX MIME, cache revalidation, D1 bridge and auth boundaries. The command then exited nonzero during temporary-directory cleanup with Windows `EPERM`; this is a cleanup limitation, not a claimed clean Worker test run.
+
+The unrelated full browser suite, Docker and PostgreSQL checks were not rerun locally. No live Discord, hosted deployment, release or container publication was performed.
+
 ## Forum rejection retry hotfix, 0.7.3 (2026-11-04)
 
 The owner confirmed the live site was running 0.7.2 with both containers up. Stored bot status showed connected with Discord HTTP 403/code 50001 (Missing access), while unsynced order versions had reached 142 and 213. After correcting forum permissions, the owner confirmed delivery worked. This is an owner-reported live result on 0.7.2, not an agent-run Discord smoke test or proof of 0.7.3 deployment.

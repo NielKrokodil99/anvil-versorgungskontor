@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync,writeFileSync,copyFileSync} from 'node:fs';
 import {localizeSource} from './scripts/localize-source.mjs';
 import {releaseMetadata} from './scripts/release-metadata.mjs';
 import {preparePlanner} from './scripts/prepare-planner.mjs';
@@ -18,7 +18,7 @@ app=app.replace("if(form.id==='bot-form'){submit.textContent='Bot verbinden';awa
 app=app.replace("state.discord.state!=='verbunden'","!state.discord.live||state.discord.state!=='verbunden'");
 app=app.replace('Verbinde den Auftragskanal und schalte Partnerclans frei. Lokale Aufträge kannst du schon jetzt anlegen.','Richte deinen Discord-Testkanal ein und probiere einen Testauftrag aus. Dein privates Auftragsbuch ist bereit.');
 app=app.replace('Alles für euren nächsten Zug.','Handwerk für euren Feldzug.').replace('Gemeinsam mehr bewegen.','Euer Bund. Eure Verbündeten.').replace('Termin, Qualität, Fraktion, Route oder Verkaufswünsche','Pagan-Ausrüstung, Qualität, Termin, Route oder Verkaufswünsche');
-write('./public/app.js',app);write('./public/style.css',read('./ui/base-style.css')+'\n'+read('./ui/pagan-theme.css'));
+write('./public/app.js',app);write('./public/style.css',read('./ui/base-style.css')+'\n'+read('./ui/pagan-theme.css')+'\n'+read('./ui/prices/style.css'));
 app=app.replaceAll("toLocaleString('de-DE')","toLocaleString(locale())").replaceAll("toLocaleString('de-DE',","toLocaleString(locale(),").replaceAll("toLocaleDateString('de-DE',","toLocaleDateString(locale(),");
 app=app.replaceAll('state.catalog','localCatalog()');
 app=app.replace("const item=id=>", "const localCatalog=()=>state.catalog.map(i=>({...i,name:language==='en'?i.id:i.name}));\nconst item=id=>");
@@ -31,17 +31,17 @@ app=app.replaceAll('>${esc(c)}</option>',' value="${esc(c)}">${esc(t(c))}</optio
 app=app.replaceAll('.textContent=pageNames[page]','.textContent=t(pageNames[page])').replaceAll('.textContent=message;','.textContent=t(message);').replaceAll('.textContent=error.message','.textContent=t(error.message)').replaceAll('.textContent=e.message','.textContent=t(e.message)').replaceAll('.textContent=d.state+', '.textContent=t(d.state)+');
 app=app.replace("$('#side-status').textContent=state.discord.state==='verbunden'?'Discord verbunden':'Discord '+(state.discord.configured?'getrennt':'einrichten');", "$('#side-status').textContent=state.discord.state==='verbunden'?t('Discord verbunden'):state.discord.configured?t('Discord getrennt'):t('Discord einrichten');");
 app=app.replace('try{const session=await api(\'/session\');',read('./ui/i18n-controls.js')+"\ntry{const session=await api('/session');");
-app=app.replace("catalog:'Waren & Rezepte',","catalog:'Waren & Rezepte',planner:'Crafting-Planer',map:'Weltkarte',");
-app=app.replace('catalog:renderCatalog,','catalog:renderCatalog,planner:renderPlanner,map:renderMap,');
+app=app.replace("catalog:'Waren & Rezepte',","catalog:'Waren & Rezepte',prices:'Preiskontor',planner:'Crafting-Planer',map:'Weltkarte',");
+app=app.replace('catalog:renderCatalog,','catalog:renderCatalog,prices:renderPrices,planner:renderPlanner,map:renderMap,');
 // Embedded pages keep their own state; background refreshes must not rebuild their iframes.
-app=app.replace("page!=='settings'","page!=='settings'&&page!=='planner'&&page!=='map'");
-app=app.replace('function modal(',read('./ui/planner/host.js')+'\n'+read('./ui/map/host.js')+'\nfunction modal(');
+app=app.replace("page!=='settings'","page!=='settings'&&page!=='planner'&&page!=='map'&&page!=='prices'");
+app=app.replace('function modal(',read('./ui/planner/host.js')+'\n'+read('./ui/map/host.js')+'\nfunction renderPrices(){showPrices(document.getElementById("main"),language);}'+'\nfunction modal(');
 // Public visitors can plan and browse; the existing API still authorizes administration.
 app=app.replace("if(r.status===401&&path!=='/login')showLogin();",'');
 app=app.replace("state=await api('/state');","const payload=await api(state?.catalog?'/bootstrap?catalog=0':'/bootstrap','GET',undefined,{signal:AbortSignal.timeout(15000),...(background?{headers:{'X-Kontor-Background':'1'}}:{})});if(!payload)return;const previous=access;access=payload.access;state={catalog:state?.catalog,recipes:state?.recipes,...payload.state};if(previous.admin!==access.admin||previous.requester!==access.requester){$('#modal').close();render=true;}");
 app=app.replace('if(render)renderPage();else if(page===\'settings\')updateConnectionStatus();',"updateAccessChrome();if(render)renderPage();else if(access.admin&&page==='settings')updateConnectionStatus();");
 app=app.replace('function renderPage(){if(!state)return;',"function renderPage(){if(!state)return;updateAccessChrome();");
-app=app.replace('({orders:renderOrders,',"if(!access.admin&&!['catalog','planner','map'].includes(page)){if(access.requester)renderRequests();else renderVisitor();return;}({orders:renderOrders,");
+app=app.replace('({orders:renderOrders,',"if(!access.admin&&!['catalog','planner','map','prices'].includes(page)){if(access.requester)renderRequests();else renderVisitor();return;}({orders:renderOrders,");
 app=app.replace('function newOrder(selected){',"function newOrder(selected){if(!access.requester){visitorOrder();return;}");
 app=app.replace('>Artikel bestellen →</button>',">${t(access.requester?'Artikel bestellen':'Anfragen auf der Website')} →</button>");
 app=app.replace("case'new-order':", "case'login':await showLogin();break;case'new-order':");
@@ -61,7 +61,9 @@ app=app.replace("if(state){$('#breadcrumb')", "if(access.admin&&state){$('#bread
 app+="\nwindow.addEventListener('hashchange',()=>navigate(location.hash.slice(1)));\n";
 app=app.replace('Deine Website bleibt privat.','Öffentliche Website · geschützte Verwaltung').replace('Du öffnest dein Kontor mit deinem ChatGPT-Konto. Partner sehen die Website nicht. Sie können über Discord bestellen, sobald du ihre Clanrolle unter „Partnerclans“ freigeschaltet hast.','Die Website ist öffentlich. Waren und Crafting-Planer sind ohne Anmeldung nutzbar. Die Verwaltung erfordert ein Discord-Konto mit freigegebener Rolle auf unserem Community-Server. Mitglieder und freigegebene Partner stellen Anfragen auf der Website. Die Mitgliedsrolle erlaubt das Übernehmen in Discord.');
 const visitorTranslations=JSON.parse(read('./ui/visitors-en.json'));
-write('./public/app.js',`import {installUpdateNotice} from '/update-notice.js?v=${release.buildId}';\nconst APP_RELEASE=${JSON.stringify(release)};\n`+localizeSource(app,{extraKeys:Object.keys(visitorTranslations)}).replace("from '/i18n.js'",`from '/i18n.js?v=${release.buildId}'`)+`\ninstallUpdateNotice(APP_RELEASE);\n`);
+write('./public/prices.js','const PRICE_DATA='+JSON.stringify(JSON.parse(read('./ui/prices/data.json')))+';\n'+read('./ui/prices/view.js'));
+copyFileSync(new URL('./resources/prices/prices.xlsx',import.meta.url),new URL('./public/prices.xlsx',import.meta.url));
+write('./public/app.js',`import {showPrices} from '/prices.js?v=${release.buildId}';\nimport {installUpdateNotice} from '/update-notice.js?v=${release.buildId}';\nconst APP_RELEASE=${JSON.stringify(release)};\n`+localizeSource(app,{extraKeys:Object.keys(visitorTranslations)}).replace("from '/i18n.js'",`from '/i18n.js?v=${release.buildId}'`)+`\ninstallUpdateNotice(APP_RELEASE);\n`);
 write('./public/i18n.js','const translations='+JSON.stringify({...JSON.parse(read('./ui/en.json')),...visitorTranslations})+';\n'+read('./ui/i18n-runtime.mjs'));
 preparePlanner();
 prepareMap();

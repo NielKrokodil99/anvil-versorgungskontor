@@ -1,6 +1,8 @@
 # Maintainer handoff
 
-Updated: 2026-11-04
+Updated: 2026-11-16
+
+Price book integration: `feature/preiskontor` starts from current `dev` at 423f266. The owner authorized integrating the previously prepared local price app into GitHub, while retaining local use rather than Sites publication. `/#prices` now provides 248 unchanged simulated prices/notes in 14 categories, 184 pictured entries, always-visible names, DE/EN controls, local favorites, filters, quantity calculator and the prepared Excel download. See `docs/price-book.md` and the newest verification entry. The separate local app remains usable. No release/version change, merge into stable main, Docker publication or hosted deployment is part of this integration. PR targets `dev` under the normal workflow.
 
 Forum follow-up 0.7.3: live 0.7.2 bot was connected but stored 403/50001 (Missing access); the owner confirmed forum delivery works after correcting channel permissions. A reproduced application bug independently incremented the order version when releasing a definitely rejected creation reservation, causing stale-version error/backoff writes to be discarded. The dev fix preserves version for automatic release, keeps explicit manual recovery behavior, logs safe per-order sync diagnostics and corrects the misleading automatic-retry message on failed submissions. Check/build/API/D1/Worker and focused startup/setup Chromium tests passed; see verification.md. Version 0.7.3 is prepared for the continuing main/image rollout. Existing ambiguous order 2 must not be blindly recreated: check active/archive posts before the admin recovery action. Event-based membership authorization remains a discussion, not implemented. Unsaved mutations are not automatically queued or replayed.
 
