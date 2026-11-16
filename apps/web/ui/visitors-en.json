@@ -132,5 +132,6 @@
   "Rollen & Zugriff": "Roles & access",
   "Der Auftragskanal wird über DISCORD_CHANNEL_ID festgelegt.": "The request channel is configured through DISCORD_CHANNEL_ID.",
   "DISCORD_GUILD_ID und DISCORD_CHANNEL_ID in der Web-Umgebung konfigurieren.": "Configure DISCORD_GUILD_ID and DISCORD_CHANNEL_ID in the web environment.",
-  "Ungültige DISCORD_CHANNEL_ID.": "Invalid DISCORD_CHANNEL_ID."
+  "Ungültige DISCORD_CHANNEL_ID.": "Invalid DISCORD_CHANNEL_ID.",
+  "Preiskontor": "Price book"
 }

@@ -7,7 +7,7 @@ import release from '../lib/release.json' with { type: 'json' };
 import markup from '../lib/shell-markup.json' with { type: 'json' };
 
 const publicRoot = fileURLToPath(new URL('../public/', import.meta.url));
-const types = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
+const types = { '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 // World map: page, tile pyramid and overlay images imported from the game client.
 const mapAsset = /^\/map\/(index\.html|tiles\/[A-Za-z0-9]+\/\d{1,2}\/\d{1,3}_\d{1,3}\.webp|overlays\/[A-Za-z0-9_-]+\.webp)$/;
 // The sandboxed planner has an opaque origin, so its viewer and three.js imports and model fetches are cross-origin requests.
@@ -42,7 +42,7 @@ export function createHttpServer(runtime, env) {
       } else if (url.pathname === '/') response = new Response(shell, { headers: { 'Content-Type': types['.html'], 'Cache-Control': 'no-store' } });
       else {
         const path = decodeURIComponent(url.pathname);
-        const allowed = ['/update-notice.js', '/app.js', '/style.css', '/i18n.js', '/favicon.svg', '/planner/index.html'].includes(path) || /^\/art\/[a-z0-9-]+\.svg$/i.test(path) || /^\/art\/(structures|items)\/[a-z0-9_-]+\.png$/i.test(path) || crossOrigin(path) || mapAsset.test(path);
+        const allowed = ['/update-notice.js', '/app.js', '/style.css', '/i18n.js', '/favicon.svg', '/planner/index.html', '/prices.js', '/prices.xlsx'].includes(path) || /^\/art\/[a-z0-9-]+\.svg$/i.test(path) || /^\/art\/(structures|items|prices)\/[a-z0-9_-]+\.png$/i.test(path) || crossOrigin(path) || mapAsset.test(path);
         const filename = resolve(publicRoot, `.${path}`);
         if (!allowed || !filename.startsWith(publicRoot + (publicRoot.endsWith(sep) ? '' : sep))) response = new Response('Not found', { status: 404 });
         else {
