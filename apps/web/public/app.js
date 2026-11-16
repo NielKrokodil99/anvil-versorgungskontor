@@ -1,7 +1,7 @@
-import {showPrices} from '/prices.js?v=06e9af00abf79278b968';
-import {installUpdateNotice} from '/update-notice.js?v=06e9af00abf79278b968';
-const APP_RELEASE={"version":"0.7.3","buildId":"06e9af00abf79278b968"};
-import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=06e9af00abf79278b968';
+import {showPrices} from '/prices.js?v=ca0716d5a246454dfc9e';
+import {installUpdateNotice} from '/update-notice.js?v=ca0716d5a246454dfc9e';
+const APP_RELEASE={"version":"0.7.4","buildId":"ca0716d5a246454dfc9e"};
+import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=ca0716d5a246454dfc9e';
 // itemThumb, itemSymbol, itemMedia and hydrateItemMedia come from ui/item-media.js (inserted by prepare-source.mjs).
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

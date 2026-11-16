@@ -63,8 +63,12 @@ jobs:
           curl --fail --silent http://127.0.0.1:5173/api/session > /dev/null
           npm run test:api
           npm run test:browser
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - name: Save browser diagnostics (optional)
+        id: browser-artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
+        # A full artifact quota must not skip Docker verification or fail a tested release.
+        continue-on-error: true
         with:
           name: browser-verification
           path: |
@@ -73,6 +77,9 @@ jobs:
             apps/web/test-output/devserver.log
           if-no-files-found: ignore
           retention-days: 14
+      - name: Report unavailable browser diagnostics
+        if: always() && steps.browser-artifacts.outcome == 'failure'
+        run: echo '::warning::Browser diagnostics could not be uploaded. Check artifact storage; application and Docker checks remain required.'
       - name: Docker build, SQLite startup, and Compose PostgreSQL configuration
         run: npm run test:docker
 

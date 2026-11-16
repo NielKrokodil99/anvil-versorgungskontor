@@ -1,5 +1,11 @@
 # Verification record
 
+## v0.7.4 release preparation (2026-11-16)
+
+PR #30 [verification run 43774197423](https://github.com/NielKrokodil99/anvil-versorgungskontor/actions/runs/43774197423) passed the full application checks (including PostgreSQL), build, Worker, D1, API, existing browser suite and new price-book browser checks. The run failed only when GitHub rejected the optional 128-file diagnostic upload because the account artifact-storage quota was full. Docker verification was skipped after that upload failure. The workflow now treats diagnostic upload as optional and emits a visible warning on failure; test failures still block publication, and Docker remains required. No stored artifacts were deleted and no billing settings were changed.
+
+The owner explicitly authorized merging and publishing, then selected v0.7.4 because the existing v0.7.3 tag already points to the earlier forum hotfix. Normal release verification and container publication remain required for the new tag; their final outcome must be checked before claiming a published image. No live host deployment is included.
+
 ## Price book integration (2026-11-16)
 
 On Windows with Node 24.22.1 and local Chrome:
