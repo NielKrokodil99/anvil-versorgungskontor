@@ -35,6 +35,8 @@ The forum feature stores durable thread/message bindings and separate help flags
 
 ## Startup and refresh
 
+The [price book](price-book.md) is another public browsing view at `/#prices`. Its imported simulation and locally stored wiki icons are independent of the order/catalog data. The generated `public/prices.js` renders the view inside the shared navigation; `public/prices.xlsx` provides the original prepared Excel download. Favorites stay in browser storage. The price view preserves filters across navigation and language changes and is not rebuilt by background refreshes.
+
 The shell contains a loading indicator before JavaScript arrives. `GET /api/bootstrap` returns the current access flags and the appropriate public, own-request, or admin snapshot together, using one fresh Discord membership check for signed-in users. Anonymous bootstrap does not read domain storage. Responses remain `no-store`; permissions and private data are never cached in the browser. Subsequent refreshes use `?catalog=0` and retain only the unchanged public catalog/recipes in page memory. The deployed-build notice prompts a reload when those assets change.
 
 Startup retries transient network/server failures with a 15-second request deadline and exponential backoff from about one to thirty seconds, honoring longer `Retry-After` values. Retries pause offline or in hidden tabs and resume automatically. Expired authorization asks for sign-in; other permanent client errors stop with an explanatory message. Recovery fetches data without navigating or clearing plans, preferences, or cookies. User-triggered refreshes are serialized, and polling skips an active refresh. Mutations are not automatically retried.

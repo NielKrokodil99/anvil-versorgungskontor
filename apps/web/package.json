@@ -1,6 +1,6 @@
 {
   "name": "@anvil-versorgungskontor/web",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "private": true,
   "engines": {
     "node": ">=24"
@@ -18,7 +18,7 @@
     "test": "node --test test/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "test:api": "node test/visitor-api-check.mjs && node test/local-api-check.mjs",
-    "test:browser": "node test/browser-check.mjs",
+    "test:browser": "node test/browser-check.mjs && node test/prices-browser.mjs",
     "db:migrate:local": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 migrations apply DB --local --config dist/server/wrangler.json --persist-to .wrangler/state",
     "start:node": "node server/index.mjs",
     "build:cloudflare": "node scripts/cloudflare.mjs build",

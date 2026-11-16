@@ -19,3 +19,8 @@
 /models/structures/*
   Access-Control-Allow-Origin: *
   Cache-Control: no-cache
+
+/prices.js
+  Cache-Control: no-cache
+/prices.xlsx
+  Cache-Control: no-cache

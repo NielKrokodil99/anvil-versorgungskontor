@@ -1,13 +1,14 @@
-import {installUpdateNotice} from '/update-notice.js?v=306473360cbc4d1ed286';
-const APP_RELEASE={"version":"0.7.3","buildId":"306473360cbc4d1ed286"};
-import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=306473360cbc4d1ed286';
+import {showPrices} from '/prices.js?v=ca0716d5a246454dfc9e';
+import {installUpdateNotice} from '/update-notice.js?v=ca0716d5a246454dfc9e';
+const APP_RELEASE={"version":"0.7.4","buildId":"ca0716d5a246454dfc9e"};
+import {language,locale,setLanguage,t,uiText,ui} from '/i18n.js?v=ca0716d5a246454dfc9e';
 // itemThumb, itemSymbol, itemMedia and hydrateItemMedia come from ui/item-media.js (inserted by prepare-source.mjs).
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const num = n => Number(n).toLocaleString(locale());
 const date = d => new Date(d).toLocaleString(locale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 let state, page = 'orders', filter = 'active', search = '', catSearch = '', category = '', polling = false, toastTimer;
-const pageNames = { orders: 'Auftragsbuch', catalog: 'Waren & Rezepte', planner: 'Crafting-Planer', map: 'Weltkarte', clans: 'Partnerclans', settings: 'Discord & Einrichtung' };
+const pageNames = { orders: 'Auftragsbuch', catalog: 'Waren & Rezepte', prices: 'Preiskontor', planner: 'Crafting-Planer', map: 'Weltkarte', clans: 'Partnerclans', settings: 'Discord & Einrichtung' };
 const symbols = { 'Nahrung': '♨', 'Holz': '♧', 'Erze & Metalle': '◈', 'Materialien': '▱', 'Waffen': '⚔', 'Rüstungen': '♜', 'Kleidung': '♙', 'Pfeile': '➶', 'Belagerung': '♖', 'Tiere': '♞', 'Schiffe & Transport': '⚓' };
 const localCatalog = () => state.catalog.map(i => ({ ...i, name: language === 'en' ? i.id : i.name }));
 const quantityLabel = (n, de, one, many) => language === 'de' ? de : n === 1 ? one : many;
@@ -82,13 +83,13 @@ function renderPage() { if (!state)
         el.setAttribute('aria-current', 'page');
     else
         el.removeAttribute('aria-current');
-} }); $('#breadcrumb').textContent = t(pageNames[page]); if (!access.admin && !['catalog', 'planner', 'map'].includes(page)) {
+} }); $('#breadcrumb').textContent = t(pageNames[page]); if (!access.admin && !['catalog', 'planner', 'map', 'prices'].includes(page)) {
     if (access.requester)
         renderRequests();
     else
         renderVisitor();
     return;
-} ({ orders: renderOrders, catalog: renderCatalog, planner: renderPlanner, map: renderMap, clans: renderClans, settings: renderSettings }[page])(); }
+} ({ orders: renderOrders, catalog: renderCatalog, prices: renderPrices, planner: renderPlanner, map: renderMap, clans: renderClans, settings: renderSettings }[page])(); }
 const head = (kicker, title, description, actions = '') => ui `<div class="page-head${page === 'orders' ? ' faction-hero' : ''}"><div><div class="kicker">${esc(kicker)}</div><h1>${esc(title)}</h1><p>${esc(description)}</p></div><div class="head-actions">${actions}</div></div>`;
 function filteredOrders() { return state.orders.filter(o => { const inTab = filter === 'active' ? !['completed', 'cancelled'].includes(o.status) : filter === 'work' ? ['accepted', 'working', 'ready'].includes(o.status) : filter === 'archive' ? ['completed', 'cancelled'].includes(o.status) : o.status === filter; const haystack = ui `${code(o)} ${o.clan_name} ${o.buyer_name} ${o.market} ${o.lines.map(l => ui `${l.item} ${item(l.item)?.name}`).join(' ')}`; return inTab && haystack.toLocaleLowerCase('de').includes(search.toLocaleLowerCase('de')); }); }
 function renderOrders() {
@@ -230,6 +231,7 @@ window.addEventListener('message', event => {
     if (link)
         link.href = ui `/map/index.html?lang=${language}&v=${APP_RELEASE.buildId}#${event.data.hash}`;
 });
+function renderPrices() { showPrices(document.getElementById("main"), language); }
 let access = { authenticated: false, admin: false, requester: false };
 function showAccessDenied() {
     if (!access.authenticated || access.requester)
@@ -599,7 +601,7 @@ document.addEventListener('submit', async (e) => {
 setInterval(async () => { if (!state || !access.authenticated || document.hidden || !navigator.onLine || polling || refreshing || Date.now() < Math.max(pollNextAt, bootstrapRetryAt))
     return; polling = true; pollNextAt = Date.now() + 60000; try {
     const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName);
-    await refresh(!$('#modal').open && !typing && page !== 'settings' && page !== 'planner' && page !== 'map', true);
+    await refresh(!$('#modal').open && !typing && page !== 'settings' && page !== 'planner' && page !== 'map' && page !== 'prices', true);
 }
 catch { }
 finally {
